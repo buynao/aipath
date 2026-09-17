@@ -4,6 +4,30 @@ import { useLang, useUI } from "../i18n/LangContext.jsx";
 
 // 毛玻璃吸顶导航。品牌回首页；区块链接在首页内平滑滚动，跨页则先回首页再滚动。
 // 窄屏：三个区块链接收进汉堡抽屉；语言切换与 GitHub 常驻。
+const THEME_CONFIG = {
+  white: {
+    next: "paper",
+    labelZh: "⚪ 纯白",
+    labelEn: "⚪ White",
+    titleZh: "当前：纯白亮色（点击切换为暖纸浅色）",
+    titleEn: "Current: Pure White (Click for Warm Paper)",
+  },
+  paper: {
+    next: "dark",
+    labelZh: "📜 暖纸",
+    labelEn: "📜 Paper",
+    titleZh: "当前：暖纸浅色（点击切换为原版暗色）",
+    titleEn: "Current: Warm Paper (Click for Dark Theme)",
+  },
+  dark: {
+    next: "white",
+    labelZh: "🌙 暗色",
+    labelEn: "🌙 Dark",
+    titleZh: "当前：原版暗色（点击切换为纯白亮色）",
+    titleEn: "Current: Dark Theme (Click for Pure White)",
+  },
+};
+
 export default function Nav() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -30,6 +54,27 @@ export default function Nav() {
     }
   }
 
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem("aipath-theme");
+      if (THEME_CONFIG[saved]) return saved;
+    } catch {}
+    return "dark";
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem("aipath-theme", theme);
+    } catch {}
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => THEME_CONFIG[prev]?.next || "white");
+  };
+
+  const currentTheme = THEME_CONFIG[theme] || THEME_CONFIG.white;
+
   return (
     <nav className="nav">
       <div className="nav-inner">
@@ -50,6 +95,14 @@ export default function Nav() {
         </div>
 
         <div className="nav-actions">
+          <button
+            className="nav-theme"
+            onClick={toggleTheme}
+            aria-label={lang === "zh" ? "切换主题" : "Switch Theme"}
+            title={lang === "zh" ? currentTheme.titleZh : currentTheme.titleEn}
+          >
+            {lang === "zh" ? currentTheme.labelZh : currentTheme.labelEn}
+          </button>
           <button
             className="nav-lang"
             onClick={toggle}
