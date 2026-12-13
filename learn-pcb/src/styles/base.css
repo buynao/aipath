@@ -1,0 +1,131 @@
+@import "./paper-tokens.css";
+
+/* ============================================================
+   Paper & Ink 设计系统 — 基础样式
+   暖纸质感 + 墨色单色品牌 + 克制语义色
+   用法:整份复制进新项目(如 assets/style.css),页面专属样式
+   写在各页面 <style> 中,只引用此处定义的 CSS 变量。
+   ============================================================ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+    "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg-0);
+  color: var(--fg-0);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+.container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+.container-narrow { max-width: 760px; margin: 0 auto; padding: 0 24px; }
+
+/* ---------- 字阶(字号 + 两档字重 + 颜色做层级) ---------- */
+h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+h2 { font-size: clamp(24px, 3.4vw, 32px); font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; }
+h3 { font-size: 17px; font-weight: 600; }
+.subhead { font-size: 17px; color: var(--fg-1); }
+.footnote { font-size: 13px; color: var(--fg-2); }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 600; color: var(--fg-2);
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+/* ---------- 导航:毛玻璃吸顶 ---------- */
+.nav {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--nav-glass);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--hairline);
+}
+.nav-inner {
+  max-width: 1080px; margin: 0 auto; padding: 0 24px;
+  height: 60px; display: flex; align-items: center; justify-content: space-between;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; color: var(--fg-0); text-decoration: none; }
+.brand-dot {
+  width: 26px; height: 26px; border-radius: var(--r-sm);
+  background: var(--accent); color: var(--on-accent);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700;
+}
+.nav-links { display: flex; gap: 22px; align-items: center; }
+.nav-links a { font-size: 15px; font-weight: 500; color: var(--fg-1); text-decoration: none; }
+.nav-links a:hover { color: var(--fg-0); }
+
+/* ---------- 按钮:主 CTA = 墨色胶囊;次级 = ghost-glass ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  height: 50px; padding: 0 26px; border-radius: var(--r-pill);
+  font-size: 16px; font-weight: 600; text-decoration: none; border: none;
+  cursor: pointer; transition: transform 0.18s ease, opacity 0.18s ease;
+  color: var(--fg-0);
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { opacity: 0.88; }
+.btn-glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid var(--hairline-strong);
+}
+.btn-glass:hover { border-color: var(--fg-2); }
+
+/* ---------- 卡片 ---------- */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+}
+.card-pad { padding: 24px; }
+
+/* ---------- 药丸标签(语义色仅在此使用) ---------- */
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 10px; border-radius: var(--r-pill);
+  font-size: 12px; font-weight: 600; line-height: 1.7;
+  white-space: nowrap;
+}
+.pill-sky        { color: var(--sky);        background: var(--sky-bg); }
+.pill-terracotta { color: var(--terracotta); background: var(--terracotta-bg); }
+.pill-amber      { color: var(--amber);      background: var(--amber-bg); }
+.pill-sage       { color: var(--sage);       background: var(--sage-bg); }
+.pill-ink        { color: var(--fg-1);       background: var(--bg-inset); }
+
+/* ---------- 程度点(墨色,语义色留给标签) ---------- */
+.dots { display: inline-flex; gap: 4px; align-items: center; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--hairline-strong); }
+.dot.on { background: var(--fg-0); }
+
+/* ---------- 列表行(行间细线分隔) ---------- */
+.row-list { display: flex; flex-direction: column; }
+.row-list > * + * { border-top: 1px solid var(--hairline); }
+
+/* ---------- 内嵌引用/示例块 ---------- */
+.inset-block {
+  background: var(--bg-inset);
+  border-radius: var(--r-md);
+  padding: 14px 18px;
+}
+.inset-block + .inset-block { margin-top: 10px; }
+
+/* ---------- 正误/优劣对照 ---------- */
+.wrong-right { display: flex; flex-direction: column; gap: 8px; }
+.wr-line { display: flex; gap: 10px; align-items: baseline; font-size: 16px; }
+.wr-mark { font-weight: 700; flex: none; width: 1.4em; text-align: center; }
+.wr-line.bad  .wr-mark { color: var(--terracotta); }
+.wr-line.good .wr-mark { color: var(--sage); }
+.wr-line.bad  .wr-text { color: var(--fg-1); text-decoration: line-through; text-decoration-color: var(--terracotta); text-decoration-thickness: 1.5px; }
+.wr-line.good .wr-text { font-weight: 600; }
+
+/* ---------- 页脚 ---------- */
+footer {
+  border-top: 1px solid var(--hairline);
+  margin-top: 80px; padding: 36px 0 56px;
+  color: var(--fg-2); font-size: 13px;
+}
+footer .container { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
