@@ -1,0 +1,150 @@
+/* Paper & Ink: canonical source in learn-portal/assets/paper-tokens.css. Sync with scripts/sync-ui.py. */
+:root {
+  /* surfaces (paper) */
+  --bg-0: #F4EFE2;                       /* 页面背景 */
+  --bg-card: rgba(250, 246, 238, 0.96);  /* 卡片表面 */
+  --bg-lift: #FDFBF6;                    /* 弹层/抬升表面 */
+  --bg-inset: #F1EBDC;                   /* 内嵌表面(例句块、代码块底) */
+  /* ink text (bark) */
+  --fg-0: #1A1410;                       /* 主文字 */
+  --fg-1: #4A4238;                       /* 次级文字 */
+  --fg-2: #70675B;                       /* 说明文字 */
+  /* brand = ink */
+  --accent: #1A1410;
+  --on-accent: #FAF6EC;
+  /* hairlines */
+  --hairline: rgba(26, 20, 16, 0.08);
+  --hairline-strong: rgba(26, 20, 16, 0.14);
+  /* glass */
+  --glass: rgba(255, 255, 255, 0.55);
+  --nav-glass: rgba(244, 239, 226, 0.86);
+  /* status hues — 只用于状态/标签,不做品牌色 */
+  --sage: #50764A;
+  --terracotta: #B84F48;
+  --amber: #93652E;
+  --sky: #3D6F96;
+  --sage-bg: rgba(127, 163, 120, 0.12);
+  --terracotta-bg: rgba(184, 79, 72, 0.10);
+  --amber-bg: rgba(186, 134, 81, 0.12);
+  --sky-bg: rgba(92, 136, 176, 0.12);
+  /* radius scale */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(26,20,16,0.04), 0 8px 28px rgba(26,20,16,0.06);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
+  --content-width: 1080px; --reading-width: 760px;
+
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(.light) {
+    --bg-0: #141414;
+    --bg-card: #1f1f1f;
+    --bg-lift: #232325;
+    --bg-inset: #0E0E0E;
+    --fg-0: #FAF6EC;
+    --fg-1: rgba(250, 246, 238, 0.60);
+    --fg-2: #A59E92;
+    --accent: #FAF6EC;
+    --on-accent: #1A0F08;
+    --hairline: rgba(255, 255, 255, 0.08);
+    --hairline-strong: rgba(255, 255, 255, 0.14);
+    --glass: rgba(255, 255, 255, 0.06);
+    --nav-glass: rgba(20, 20, 20, 0.82);
+    --sage: #9DC097;
+    --terracotta: #E0625A;
+    --amber: #E8A866;
+    --sky: #7AA8D4;
+    --sage-bg: rgba(157, 192, 151, 0.14);
+    --terracotta-bg: rgba(224, 98, 90, 0.13);
+    --amber-bg: rgba(232, 168, 102, 0.13);
+    --sky-bg: rgba(122, 168, 212, 0.14);
+    --shadow-card: 0 1px 2px rgba(0,0,0,0.3), 0 8px 28px rgba(0,0,0,0.35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"], :root.dark {
+    --bg-0: #141414;
+    --bg-card: #1f1f1f;
+    --bg-lift: #232325;
+    --bg-inset: #0E0E0E;
+    --fg-0: #FAF6EC;
+    --fg-1: rgba(250, 246, 238, 0.60);
+    --fg-2: #A59E92;
+    --accent: #FAF6EC;
+    --on-accent: #1A0F08;
+    --hairline: rgba(255, 255, 255, 0.08);
+    --hairline-strong: rgba(255, 255, 255, 0.14);
+    --glass: rgba(255, 255, 255, 0.06);
+    --nav-glass: rgba(20, 20, 20, 0.82);
+    --sage: #9DC097;
+    --terracotta: #E0625A;
+    --amber: #E8A866;
+    --sky: #7AA8D4;
+    --sage-bg: rgba(157, 192, 151, 0.14);
+    --terracotta-bg: rgba(224, 98, 90, 0.13);
+    --amber-bg: rgba(232, 168, 102, 0.13);
+    --sky-bg: rgba(122, 168, 212, 0.14);
+    --shadow-card: 0 1px 2px rgba(0,0,0,0.3), 0 8px 28px rgba(0,0,0,0.35);
+  color-scheme: dark;
+}
+:root[data-theme="light"], :root.light {
+  /* surfaces (paper) */
+  --bg-0: #F4EFE2;                       /* 页面背景 */
+  --bg-card: rgba(250, 246, 238, 0.96);  /* 卡片表面 */
+  --bg-lift: #FDFBF6;                    /* 弹层/抬升表面 */
+  --bg-inset: #F1EBDC;                   /* 内嵌表面(例句块、代码块底) */
+  /* ink text (bark) */
+  --fg-0: #1A1410;                       /* 主文字 */
+  --fg-1: #4A4238;                       /* 次级文字 */
+  --fg-2: #70675B;                       /* 说明文字 */
+  /* brand = ink */
+  --accent: #1A1410;
+  --on-accent: #FAF6EC;
+  /* hairlines */
+  --hairline: rgba(26, 20, 16, 0.08);
+  --hairline-strong: rgba(26, 20, 16, 0.14);
+  /* glass */
+  --glass: rgba(255, 255, 255, 0.55);
+  --nav-glass: rgba(244, 239, 226, 0.86);
+  /* status hues — 只用于状态/标签,不做品牌色 */
+  --sage: #50764A;
+  --terracotta: #B84F48;
+  --amber: #93652E;
+  --sky: #3D6F96;
+  --sage-bg: rgba(127, 163, 120, 0.12);
+  --terracotta-bg: rgba(184, 79, 72, 0.10);
+  --amber-bg: rgba(186, 134, 81, 0.12);
+  --sky-bg: rgba(92, 136, 176, 0.12);
+  /* radius scale */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(26,20,16,0.04), 0 8px 28px rgba(26,20,16,0.06);
+  color-scheme: light;
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* Shared mobile reading and controls: wrap content rather than clipping it. */
+@media (max-width: 600px) {
+  body .pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  body .quiz-option > span, body .quiz-q > span { min-width: 0; overflow-wrap: anywhere; }
+  body .dual-grid > * { min-width: 0; }
+  body :is(.prose, .lesson-content, .section-body) :not(pre) > code { overflow-wrap: anywhere; }
+  body .content-table, body .prose > table { display: block; width: 100%; max-width: 100%; overflow-x: auto; }
+  body h1 { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 600px) {
+  body :is(.chapter-prose, .prose, .section) { overflow-wrap: anywhere; }
+  body .chapter-prose :not(pre) > code, body .inline-code { white-space: normal; overflow-wrap: anywhere; }
+  body :is(.code-block-title, .code-block-head, .codeblock-bar) { flex-wrap: wrap; overflow-wrap: anywhere; }
+  body .chapter-prose table { display: block; max-width: 100%; overflow-x: auto; }
+}
+@media (max-width: 600px) {
+  body article, body .lesson-section { overflow-wrap: anywhere; }
+}
