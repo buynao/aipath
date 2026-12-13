@@ -88,6 +88,16 @@ export const stages = [
       en: 'Goal: stress-test the principles from class against real-world star products — one system teardown per lesson, seeing where top teams actually excel. This section keeps growing over time.',
     },
   },
+  {
+    num: { zh: '选修 C', en: 'Elective C' },
+    title: { zh: '专题篇 · 大模型推理与计费', en: 'Deep Dive · LLM Inference & Pricing' },
+    short: { zh: '推理与缓存', en: 'Inference & Cache' },
+    track: 'elective',
+    goal: {
+      zh: '目标：打通“模型训好之后怎么跑、API 账单怎么算”的工程盲区 —— 读懂 Prefill、Decode、KV Cache 与 Prompt Caching，建议学完第 10、17 课后再来。',
+      en: 'Goal: close the gap on how trained models actually serve requests and how API bills work — Prefill, Decode, KV Cache, and Prompt Caching. Best taken after Lessons 10 and 17.',
+    },
+  },
 ]
 
 // 语义色药丸快捷构造（text 双语）
@@ -232,6 +242,11 @@ export const lessons = [
   { id: 34, slug: '34-inside-character-ai', stage: 7, level: lv.adv, dots: 3, tags: [terra], ready: true, minutes: 23,
     title: { zh: 'Character.AI 拆解：海量陪聊的成本怎么压下来', en: 'Inside Character.AI: Keeping Mass Companion-Chat Cheap' },
     desc: { zh: '把推理瓶颈从“算力”重新定义为 KV cache，再用 MQA、滑动窗口、跨层共享一层层榨干成本。', en: 'Redefine the inference bottleneck from “compute” to the KV cache, then wring out cost with MQA, sliding windows, and cross-layer sharing.' } },
+
+  // ---------- 选修 C · 大模型推理与计费 ----------
+  { id: 38, no: 'INF 1', slug: 'inference-and-caching', stage: 8, level: lv.adv, dots: 2, tags: [], ready: true, minutes: 20,
+    title: { zh: '大模型推理与计费：Prefill、KV Cache 与 Prompt Caching', en: 'LLM Inference & Pricing: Prefill, KV Cache & Prompt Caching' },
+    desc: { zh: '为什么输出比输入贵 4 倍？为什么 GPT 和 DeepSeek 的“缓存命中”能打 1 折？从一次请求的推理过程，彻底看懂 API 账单。', en: 'Why does output cost 4× more than input? Why do GPT and DeepSeek cache hits drop up to 90%? Decode the API bill from the physics of inference.' } },
 ]
 
 // 便捷查询

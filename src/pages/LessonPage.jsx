@@ -51,6 +51,7 @@ const REGISTRY = {
   '32-inside-cursor': lazy(() => import('../lessons/L32.jsx')),
   '33-inside-deepseek': lazy(() => import('../lessons/L33.jsx')),
   '34-inside-character-ai': lazy(() => import('../lessons/L34.jsx')),
+  'inference-and-caching': lazy(() => import('../lessons/LInf1.jsx')),
 }
 
 // 尚未迁移课程的占位内容
