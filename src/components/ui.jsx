@@ -3,6 +3,7 @@
 // ============================================================
 import { useState } from 'react'
 import { useUI } from '../i18n/LangContext.jsx'
+import { Reveal } from './motion.jsx'
 
 // 语义色药丸：type ∈ sky | terracotta | amber | sage | ink
 export function Pill({ type = 'ink', children }) {
@@ -20,14 +21,14 @@ export function Dots({ n = 1, total = 3 }) {
   )
 }
 
-// 课程小节：标题 + 可选导语
+// 课程小节：标题 + 可选导语。滚动进入视口时淡入上浮（只播一次）。
 export function Lsec({ title, lead, children }) {
   return (
-    <section className="lsec">
+    <Reveal as="section" className="lsec">
       <h2>{title}</h2>
       {lead && <p className="lead">{lead}</p>}
       {children}
-    </section>
+    </Reveal>
   )
 }
 

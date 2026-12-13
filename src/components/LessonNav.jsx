@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { stages, lessons, lessonNo } from '../data/lessons.js'
 import { useLang, useUI } from '../i18n/LangContext.jsx'
 import { pick } from '../i18n/pick.js'
+import { useProgress } from '../data/progress.js'
 
 // 课程页目录：宽屏为左侧固定栏；窄屏隐藏侧栏，改用右下角「目录」按钮唤出抽屉。
 export default function LessonNav({ currentSlug, collapsed = false, onToggleCollapsed }) {
@@ -14,6 +15,7 @@ export default function LessonNav({ currentSlug, collapsed = false, onToggleColl
   const { pathname } = useLocation()
   const { lang } = useLang()
   const t = useUI()
+  const progress = useProgress()
   const tocInteractive = wide ? !collapsed : open
   const peekInteractive = wide && collapsed
 
@@ -142,16 +144,18 @@ export default function LessonNav({ currentSlug, collapsed = false, onToggleColl
                 .filter((l) => l.stage === si)
                 .map((l) => {
                   const active = l.slug === currentSlug
+                  const done = progress.isDone(l.slug)
                   return (
                     <li key={l.id}>
                       <Link
                         ref={active ? activeRef : null}
-                        className={`toc-item${active ? ' active' : ''}`}
+                        className={`toc-item${active ? ' active' : ''}${done ? ' done' : ''}`}
                         to={`/lesson/${l.slug}`}
                         onClick={() => setOpen(false)}
                       >
                         <span className="toc-no">{lessonNo(l)}</span>
                         <span className="toc-name">{pick(l.title, lang)}</span>
+                        {done && <span className="toc-done" aria-label={t.lessonNav.doneAria}>✓</span>}
                       </Link>
                     </li>
                   )

@@ -14,7 +14,7 @@
 
 <p align="center"><sub>↑ The homepage hero (Lesson 15 · the next-token game): an LLM guesses one token at a time — turn the temperature and watch its top-5 candidates reshape, from focused to “wild.”</sub></p>
 
-> A from-scratch AI course designed for absolute beginners — **6 stages, 30 lessons**. No piles of formulas, no jargon dumps. It packs the core principles of AI into intuition through visualizations and interactive demos, then has you write real code to build an AI app that actually runs.
+> A from-scratch AI course designed for absolute beginners — **a 6-stage, 30-lesson core path plus 7 elective deep dives (the Advanced RAG trilogy + real-world teardowns)**. No piles of formulas, no jargon dumps. It packs the core principles of AI into intuition through visualizations and interactive demos, then has you write real code to build an AI app that actually runs.
 
 From "what is a neural network" to "building a RAG knowledge base with your own hands," this course takes you the whole way from **AI-news bystander** to **AI-app builder**. Each lesson is about 20 minutes, beginner-friendly, and barely touches math.
 
@@ -67,7 +67,8 @@ learn-x/
 ├── src/
 │   ├── main.jsx                # mount + global style imports
 │   ├── App.jsx                 # route table (data-driven, auto-registered from lessons)
-│   ├── data/lessons.js         # catalog metadata for 6 stages × 30 lessons (single source of truth)
+│   ├── data/lessons.js         # catalog metadata: 6 core stages × 30 lessons + electives (single source of truth)
+│   ├── data/progress.js        # learning progress (localStorage only)
 │   ├── styles/                 # style.css · lesson.css · app.css (home / per-lesson styles)
 │   ├── components/             # shared component library
 │   │   ├── Nav.jsx · Footer.jsx · Pager.jsx

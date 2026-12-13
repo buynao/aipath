@@ -32,6 +32,7 @@ if (typeof Node === 'function' && Node.prototype) {
 import './styles/style.css'
 import './styles/lesson.css'
 import './styles/app.css'
+import './styles/motion.css'
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

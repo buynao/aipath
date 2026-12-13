@@ -38,11 +38,11 @@ export default function Nav() {
         </Link>
 
         <div className={`nav-links${menuOpen ? " open" : ""}`}>
-          <a href="/#idea" onClick={(e) => goSection(e, "idea")}>
-            {t.nav.idea}
-          </a>
           <a href="/#path" onClick={(e) => goSection(e, "path")}>
             {t.nav.path}
+          </a>
+          <a href="/#idea" onClick={(e) => goSection(e, "idea")}>
+            {t.nav.idea}
           </a>
           <a href="/#usage" onClick={(e) => goSection(e, "usage")}>
             {t.nav.usage}

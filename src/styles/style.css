@@ -1,69 +1,10 @@
+@import "./paper-tokens.css";
+
 /* ============================================================
    AI 通识课 — 设计系统
    视觉语言对齐 learn-english / tuoci-app：
    暖纸质感 + 墨色单色品牌 + 克制语义色
    ============================================================ */
-
-:root {
-  color-scheme: light dark; /* 原生控件（滚动条等）跟随明暗主题 */
-  /* surfaces (paper) */
-  --bg-0: #F4EFE2;                       /* pageBackground · paper600 */
-  --bg-card: rgba(250, 246, 238, 0.96);  /* pageCard · paper850 */
-  --bg-lift: #FDFBF6;                    /* modal lift · paper880 */
-  --bg-inset: #F1EBDC;                   /* 浅色内嵌表面 · paper650 */
-  /* ink text (bark) */
-  --fg-0: #1A1410;                       /* textPrimary · bark900 */
-  --fg-1: #4A4238;                       /* textSecondary · bark700 */
-  --fg-2: #8B8275;                       /* caption · bark600 */
-  /* brand = ink pill */
-  --accent: #1A1410;
-  --on-accent: #FAF6EC;
-  /* hairlines */
-  --hairline: rgba(26, 20, 16, 0.08);
-  --hairline-strong: rgba(26, 20, 16, 0.14);
-  /* glass */
-  --glass: rgba(255, 255, 255, 0.55);
-  --nav-glass: rgba(244, 239, 226, 0.86);
-  /* status hues — 只用于状态/标签/图示，不做品牌色 */
-  --sage: #7FA378;
-  --terracotta: #B84F48;
-  --amber: #BA8651;
-  --sky: #5C88B0;
-  --sage-bg: rgba(127, 163, 120, 0.12);
-  --terracotta-bg: rgba(184, 79, 72, 0.10);
-  --amber-bg: rgba(186, 134, 81, 0.12);
-  --sky-bg: rgba(92, 136, 176, 0.12);
-  /* radius scale */
-  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-pill: 999px;
-  --shadow-card: 0 1px 2px rgba(26,20,16,0.04), 0 8px 28px rgba(26,20,16,0.06);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-0: #141414;
-    --bg-card: #1f1f1f;
-    --bg-lift: #232325;
-    --bg-inset: #0E0E0E;
-    --fg-0: #FAF6EC;
-    --fg-1: rgba(250, 246, 238, 0.60);
-    --fg-2: rgba(250, 246, 238, 0.40);
-    --accent: #FAF6EC;
-    --on-accent: #1A0F08;
-    --hairline: rgba(255, 255, 255, 0.08);
-    --hairline-strong: rgba(255, 255, 255, 0.14);
-    --glass: rgba(255, 255, 255, 0.06);
-    --nav-glass: rgba(20, 20, 20, 0.82);
-    --sage: #9DC097;
-    --terracotta: #E0625A;
-    --amber: #E8A866;
-    --sky: #7AA8D4;
-    --sage-bg: rgba(157, 192, 151, 0.14);
-    --terracotta-bg: rgba(224, 98, 90, 0.13);
-    --amber-bg: rgba(232, 168, 102, 0.13);
-    --sky-bg: rgba(122, 168, 212, 0.14);
-    --shadow-card: 0 1px 2px rgba(0,0,0,0.3), 0 8px 28px rgba(0,0,0,0.35);
-  }
-}
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }

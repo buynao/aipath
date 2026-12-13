@@ -1,0 +1,123 @@
+/* ============================================================
+   动效底座 —— 全站统一的时长 / 缓动 / 入场 / 步进播放器
+   约定：只动 transform 与 opacity；所有动效在 prefers-reduced-motion 下关闭。
+   ============================================================ */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1);     /* 入场、位移：快起慢停 */
+  --ease-inout: cubic-bezier(0.4, 0, 0.2, 1);      /* 布局过渡 */
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); /* 轻微回弹：命中 / 选中 */
+  --dur-1: 0.16s;  /* 悬停、按压 */
+  --dur-2: 0.32s;  /* 状态切换 */
+  --dur-3: 0.6s;   /* 位移、流程推进 */
+}
+
+/* ---------- 滚动入场：小节 / 卡片进入视口时淡入上浮（只播一次） ---------- */
+.rv { opacity: 0; transform: translateY(14px); }
+.rv.in {
+  opacity: 1; transform: none;
+  transition: opacity 0.55s var(--ease-out) var(--rv-delay, 0s), transform 0.55s var(--ease-out) var(--rv-delay, 0s);
+}
+
+/* ---------- 内容切换：说明文字 / 面板换内容时重新淡入（配合 <Swap>） ---------- */
+.swap-in { animation: swap-in var(--dur-2) var(--ease-out) both; }
+@keyframes swap-in { from { opacity: 0; transform: translateY(5px); } }
+
+/* ---------- 通用小动效 ---------- */
+/* 新出现的元素：轻微放大弹入 */
+.pop-in { animation: pop-in 0.34s var(--ease-spring) both; }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.86); } }
+/* 新出现的行：自下滑入 */
+.rise-in { animation: rise-in var(--dur-2) var(--ease-out) both; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+/* 流动虚线：表示“数据正在沿这条线走” */
+.flow-dash { stroke-dasharray: 6 5; animation: flow-dash 0.9s linear infinite; }
+@keyframes flow-dash { to { stroke-dashoffset: -22; } }
+/* 当前焦点：呼吸描边 */
+.pulse-now { animation: pulse-now 1.4s ease-in-out infinite; }
+@keyframes pulse-now { 50% { opacity: 0.55; } }
+/* SVG 元素以自身中心缩放 */
+.svg-origin { transform-box: fill-box; transform-origin: center; }
+
+/* ---------- 步进播放器（<Stepper>）：播放 / 上一步 / 下一步 / 重置 + 进度点 ---------- */
+.stepper { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stepper .chip { display: inline-flex; align-items: center; gap: 6px; }
+.stepper .chip:disabled { opacity: 0.4; cursor: default; }
+.stepper .chip.icon { width: 34px; height: 34px; padding: 0; justify-content: center; font-size: 14px; }
+.stepper .chip.play { background: var(--accent); color: var(--on-accent); border-color: var(--accent); min-width: 84px; justify-content: center; }
+.stepper .chip.play:hover { opacity: 0.88; }
+.stepper-dots { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; }
+.stepper-dot {
+  width: 9px; height: 9px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--hairline-strong); background: var(--bg-inset);
+  transition: background var(--dur-2) ease, border-color var(--dur-2) ease, transform var(--dur-2) var(--ease-spring);
+}
+.stepper-dot:hover { border-color: var(--fg-2); }
+.stepper-dot.done { background: var(--fg-2); border-color: var(--fg-2); }
+.stepper-dot.now { background: var(--fg-0); border-color: var(--fg-0); transform: scale(1.35); }
+.stepper-label { font-size: 13px; color: var(--fg-2); font-variant-numeric: tabular-nums; margin-left: 2px; }
+/* 自动播放时的本步倒计时条 */
+.stepper-timer { flex-basis: 100%; height: 2px; border-radius: 2px; background: var(--hairline); overflow: hidden; margin-top: 2px; }
+.stepper-timer i { display: block; height: 100%; width: 100%; background: var(--fg-2); transform-origin: left; animation: stepper-timer linear both; }
+@keyframes stepper-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ---------- 课程页顶部阅读进度条 ---------- */
+.read-progress { position: fixed; top: 60px; left: 0; right: 0; height: 2px; z-index: 49; pointer-events: none; }
+.read-progress i { display: block; height: 100%; background: var(--fg-0); transform-origin: left; transform: scaleX(var(--p, 0)); opacity: 0.55; }
+
+/* ============================================================
+   课程通用块的入场编排（对全部课程生效，无需逐课改）
+   小节入场后，内部的卡片 / 清单 / 流程步骤再依次错峰出现。
+   ============================================================ */
+.lsec.rv:not(.in) :is(.goal-item, .use-grid > *, .flip-grid > *, .contrast > *, .flow-step, .bridge-flow-item, .steps3 .step, .pipe > *) { opacity: 0; }
+/* 用 animation（fill: backwards）而非 transition：入场结束后不残留，卡片自身的 hover / 按压过渡不受影响 */
+.lsec.rv.in :is(.goal-item, .use-grid > *, .flip-grid > *, .contrast > *, .flow-step, .bridge-flow-item, .steps3 .step, .pipe > *) {
+  animation: rise-in 0.5s var(--ease-out) backwards;
+  animation-delay: calc(0.1s + var(--n, 0) * 0.07s);
+}
+.lsec :is(.goal-item, .use-grid > *, .flip-grid > *, .contrast > *, .flow-step, .bridge-flow-item, .steps3 .step, .pipe > *):nth-child(2) { --n: 1; }
+.lsec :is(.goal-item, .use-grid > *, .flip-grid > *, .contrast > *, .flow-step, .bridge-flow-item, .steps3 .step, .pipe > *):nth-child(3) { --n: 2; }
+.lsec :is(.goal-item, .use-grid > *, .flip-grid > *, .contrast > *, .flow-step, .bridge-flow-item, .steps3 .step, .pipe > *):nth-child(4) { --n: 3; }
+.lsec :is(.goal-item, .use-grid > *, .flip-grid > *, .contrast > *, .flow-step, .bridge-flow-item, .steps3 .step, .pipe > *):nth-child(5) { --n: 4; }
+.lsec :is(.goal-item, .use-grid > *, .flip-grid > *, .contrast > *, .flow-step, .bridge-flow-item, .steps3 .step, .pipe > *):nth-child(6) { --n: 5; }
+.lsec :is(.goal-item, .use-grid > *, .flip-grid > *, .contrast > *, .flow-step, .bridge-flow-item, .steps3 .step, .pipe > *):nth-child(n + 7) { --n: 6; }
+
+/* 静态图解按讲解顺序逐块出现：给元素加 .seq-in 并用 --n 指定次序 */
+.rv:not(.in) .seq-in { opacity: 0; }
+.rv.in .seq-in { animation: seq-in 0.5s var(--ease-out) backwards; animation-delay: calc(0.2s + var(--n, 0) * 0.2s); }
+@keyframes seq-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* 曲线 / 连线“画出来”：元素需带 pathLength="1" */
+.rv .draw-in { stroke-dasharray: 1; }
+.rv:not(.in) .draw-in { stroke-dashoffset: 1; }
+.rv.in .draw-in { animation: draw-in 0.9s var(--ease-inout) backwards; animation-delay: calc(0.35s + var(--n, 0) * 0.2s); }
+@keyframes draw-in { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* 目标清单的对勾：随条目弹出 */
+.lsec.rv.in .goal-item .tick { display: inline-block; animation: pop-in 0.4s var(--ease-spring) backwards; animation-delay: calc(0.3s + var(--n, 0) * 0.07s); }
+
+/* 点击揭晓卡 / 展开答案 / 再挖一铲：内容展开时滑入，而不是硬切 */
+.flip-card.revealed .fc-a { animation: rise-in var(--dur-2) var(--ease-out) both; }
+.flip-card:not(.revealed):hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(26, 20, 16, 0.05), 0 12px 32px rgba(26, 20, 16, 0.09); }
+.flip-card .fc-tap { transition: transform var(--dur-1) ease; }
+.flip-card:not(.revealed):hover .fc-tap { transform: translateX(3px); }
+.quiz-item details[open] .ans, .dig[open] .dig-body { animation: rise-in var(--dur-2) var(--ease-out) both; }
+
+/* 演示面板：切换胶囊按下时的回弹；滑块数值稳定不抖 */
+.chip { transition: border-color var(--dur-1) ease, background var(--dur-2) ease, color var(--dur-2) ease, transform var(--dur-1) ease, opacity var(--dur-1) ease; }
+.chip:not(:disabled):active { transform: scale(0.95); }
+.demo-side .tags .pill { animation: pop-in 0.3s var(--ease-spring) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv, .rv.in { opacity: 1; transform: none; transition: none; }
+  .swap-in, .pop-in, .rise-in, .flow-dash, .pulse-now { animation: none; }
+  .stepper-dot { transition: none; }
+  .stepper-timer { display: none; }
+  .lsec.rv:not(.in) :is(.goal-item, .use-grid > *, .flip-grid > *, .contrast > *, .flow-step, .bridge-flow-item, .steps3 .step, .pipe > *) { opacity: 1; }
+  .lsec.rv.in :is(.goal-item, .use-grid > *, .flip-grid > *, .contrast > *, .flow-step, .bridge-flow-item, .steps3 .step, .pipe > *),
+  .lsec.rv.in .goal-item .tick, .rv.in .seq-in { animation: none; }
+  .rv:not(.in) .seq-in { opacity: 1; }
+  .rv .draw-in { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
+  .flip-card.revealed .fc-a, .quiz-item details[open] .ans, .dig[open] .dig-body, .demo-side .tags .pill { animation: none; }
+  .flip-card:not(.revealed):hover { transform: none; }
+}

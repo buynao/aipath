@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Nav from '../components/Nav.jsx'
 import LessonNav from '../components/LessonNav.jsx'
@@ -7,6 +7,7 @@ import Pager from '../components/Pager.jsx'
 import LessonErrorBoundary from '../components/LessonErrorBoundary.jsx'
 import { Pill, Dots } from '../components/ui.jsx'
 import { stageOf } from '../data/lessons.js'
+import { markVisited, markDone, useProgress } from '../data/progress.js'
 import { useLang, useUI } from '../i18n/LangContext.jsx'
 import { META } from '../i18n/strings.js'
 import { pick } from '../i18n/pick.js'
@@ -66,6 +67,36 @@ function Placeholder({ lesson, t }) {
   )
 }
 
+// 顶部阅读进度条 + 学习进度记录：打开即记「最近在学」，读到文末记「已学完」。
+// 只有正文真正渲染出来（页面明显长于一屏）后才判定读完，避免懒加载占位期间误判。
+function useReadingProgress(slug) {
+  const barRef = useRef(null)
+  useEffect(() => {
+    markVisited(slug)
+    let raf = 0
+    const measure = () => {
+      raf = 0
+      const doc = document.documentElement
+      const max = doc.scrollHeight - window.innerHeight
+      const p = max > 0 ? Math.min(1, window.scrollY / max) : 0
+      barRef.current?.style.setProperty('--p', p.toFixed(4))
+      if (p > 0.9 && doc.scrollHeight > window.innerHeight * 2) markDone(slug)
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure)
+    }
+    measure()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [slug])
+  return barRef
+}
+
 export default function LessonPage({ lesson }) {
   const Body = REGISTRY[lesson.slug]
   const stage = stageOf(lesson)
@@ -73,6 +104,8 @@ export default function LessonPage({ lesson }) {
   const t = useUI()
   const title = pick(lesson.title, lang)
   const [tocCollapsed, setTocCollapsed] = useState(false)
+  const barRef = useReadingProgress(lesson.slug)
+  const done = useProgress().isDone(lesson.slug)
 
   // 课程页标题带课名：「<课题> | <品牌>」（zh→AI 通识课 / en→AI Essentials），随语言切换更新（在 LangProvider 的全站 title 之后覆写）
   useEffect(() => {
@@ -84,6 +117,7 @@ export default function LessonPage({ lesson }) {
   return (
     <>
       <Nav />
+      <div className="read-progress" ref={barRef} aria-hidden="true"><i /></div>
       <div className={`lesson-layout${tocCollapsed ? ' toc-collapsed' : ''}`}>
         <LessonNav
           currentSlug={lesson.slug}
@@ -92,7 +126,7 @@ export default function LessonPage({ lesson }) {
         />
         <div className="lesson-content">
           <main className="container-narrow lesson-main">
-            <header className="lesson-hero">
+            <header className="lesson-hero" key={lesson.slug}>
               <div className="crumb">
                 <Link to="/">{t.lesson.crumbHome}</Link> /{' '}
                 <span>{pick(stage.num, lang)} · {pick(stage.title, lang).split(' · ')[0]}</span> /{' '}
@@ -107,6 +141,7 @@ export default function LessonPage({ lesson }) {
                   <Pill key={i} type={tag.type}>{pick(tag.text, lang)}</Pill>
                 ))}
                 <span className="footnote">{t.lesson.minutes(lesson.minutes ?? 20)}</span>
+                {done && <Pill type="sage">{t.lesson.doneBadge}</Pill>}
               </div>
             </header>
 

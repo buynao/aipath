@@ -75,7 +75,8 @@ table.match td.ex { color: var(--fg-1); }
 .dig { margin-top: 10px; }
 .dig summary { font-size: 13px; font-weight: 600; color: var(--sky); cursor: pointer; list-style: none; }
 .dig summary::-webkit-details-marker { display: none; }
-.dig summary::before { content: "⛏ "; }
+.dig summary::before { content: "＋ "; }
+.dig[open] summary::before { content: "－ "; }
 .dig .dig-body { font-size: 14.5px; line-height: 1.8; margin-top: 6px; padding: 12px 16px; background: var(--bg-inset); border-radius: var(--r-md); color: var(--fg-1); }
 .dig .dig-body b { color: var(--fg-0); }
 .dig .dig-body code { font-size: 13px; }
@@ -175,3 +176,15 @@ table.match td.ex { color: var(--fg-1); }
   .demo-side { border-left: none; border-top: 1px solid var(--hairline); }
   .flip-grid { grid-template-columns: 1fr; }
 }
+
+/* 窄屏：对照表不再把页面撑宽（body 是 overflow-x: clip，撑宽的部分会被直接裁掉看不到）。
+   单元格允许换行；实在放不下时在卡片内部横向滚动。 */
+@media (max-width: 700px) {
+  .card:has(> table.match) { overflow-x: auto; }
+  table.match { font-size: 14px; }
+  table.match th, table.match td { padding: 10px 12px; overflow-wrap: anywhere; }
+  table.match td.be { white-space: normal; font-size: 15px; }
+  table.match.card { display: block; overflow-x: auto; }
+}
+/* 网格 / 弹性子项默认 min-width:auto，会被不可断的长内容撑破；统一允许收缩 */
+.use-grid > *, .contrast > *, .flip-grid > *, .demo-body > *, .pipe-grid > *, .term-grid > * { min-width: 0; }

@@ -7,6 +7,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts'
+import { useLang } from '../i18n/LangContext.jsx'
 
 // ============================================================
 // Recharts 损失下降曲线 —— 图表库示范组件
@@ -14,10 +15,11 @@ import {
 // 颜色走设计 token（var(--xxx)），自动跟随深浅色主题
 // ============================================================
 export default function LossChart({ data, height = 150 }) {
+  const zh = useLang().lang !== 'en'
   return (
     <div style={{ width: '100%', height, marginTop: 10 }}>
       <ResponsiveContainer>
-        <LineChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: -28 }}>
+        <LineChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: -6 }}>
           <CartesianGrid stroke="var(--hairline)" vertical={false} />
           <XAxis
             dataKey="step"
@@ -29,7 +31,8 @@ export default function LossChart({ data, height = 150 }) {
             tick={{ fontSize: 10, fill: 'var(--fg-2)' }}
             stroke="var(--hairline-strong)"
             tickLine={false}
-            width={48}
+            width={36}
+            tickFormatter={(v) => Number(v).toFixed(1)}
             domain={[0, 'auto']}
           />
           <Tooltip
@@ -40,8 +43,8 @@ export default function LossChart({ data, height = 150 }) {
               fontSize: 12,
               color: 'var(--fg-0)',
             }}
-            labelFormatter={(v) => `第 ${v} 步`}
-            formatter={(v) => [Number(v).toFixed(3), '损失']}
+            labelFormatter={(v) => (zh ? `第 ${v} 步` : `Step ${v}`)}
+            formatter={(v) => [Number(v).toFixed(3), zh ? '损失' : 'Loss']}
           />
           <Line
             type="monotone"
