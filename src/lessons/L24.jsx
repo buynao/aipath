@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, Pill, FlipCard, QuizItem } from '../components/ui.jsx'
+import { Swap } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // 双语内容层：结构 / class / 交互 / 数值 / SVG 几何均不变，仅可见文本按语言取用。
@@ -10,7 +11,7 @@ const C = {
     tools: ['文件系统', '数据库', '浏览器', 'GitHub', '日历'],
     extra: '搜索引擎',
     demo: {
-      title: '🎛️ 交互演示 · 集成数量大对比',
+      title: '交互演示 · 集成数量大对比',
       hint: '切换模式 · 点击节点高亮连线',
       svgAria: 'AI 应用与工具的连线对比图：没有标准时两两连线，有了 MCP 总线后只需 N+M 条',
       appsAxis: (N) => <>AI 应用 × {N}</>,
@@ -41,14 +42,14 @@ const C = {
       { q: 'Cursor（IDE 里的 AI 编程助手）', pill: { type: 'sky', text: '应用层' }, why: '你直接使用的产品都在应用层。它同时也是 MCP 里的 Host —— 可以装各种 server 来扩展能力。' },
       { q: 'Anthropic / OpenAI 的官方 Python SDK', pill: { type: 'amber', text: '框架层' }, why: 'SDK 把 HTTP 请求包装成几行代码，是通往模型层的便桥 —— 第 26 课会用到。' },
     ],
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       '看出第 19 课留下的尾巴：模型会“开申请单”了，但每个应用接每个工具仍要单独写胶水代码 —— N 个应用 × M 个工具 = N×M 套集成，乘法让生态长不大',
       '一句话说清 MCP：AI 应用与外部世界之间的统一插口（比喻 USB-C）—— 工具方按协议写一次 MCP server，所有支持 MCP 的应用即插即用，乘法变加法',
       '分清 MCP 的三种能力（Tools / Resources / Prompts）和三个角色（Host / Client / Server），用人话说出各自是谁',
       '在“模型层 → 框架层 → 协议层 → 应用层”的生态地图上定位自己：第 26-28 课动手主要打交道的是模型层 API，用现成 MCP server 是低代码扩展能力的捷径',
     ],
-    conceptTitle: '💡 核心概念：插口统一之前，每台设备自带一套线',
+    conceptTitle: '核心概念：插口统一之前，每台设备自带一套线',
     conceptLead: '接着第 19 课往下说。那一课的结论是：模型只开“申请单”，真正执行工具的是宿主程序。但有个问题当时按下没表 —— 宿主和每个工具之间的对接代码，谁来写？查天气要对接天气 API、读文件要对接文件系统、连仓库要对接 GitHub……在没有标准的年代，每个应用团队都得为每个工具单独写一套“胶水代码”。数一数账就知道这条路走不远：',
     contrastMess: {
       pill: '没有标准',
@@ -72,7 +73,7 @@ const C = {
         。
       </>
     ),
-    capTitle: '📖 拆开一个 MCP server：三种能力，三个角色',
+    capTitle: '拆开一个 MCP server：三种能力，三个角色',
     capLead: '统一插口里到底流过什么？MCP 规定 server 可以向应用提供三类东西 —— 第一类你其实已经认识了：',
     caps: [
       { label: '能力一 · 可调用的动作', term: <>Tools <b>工具</b></>, body: '发消息、查数据库、跑代码。就是第 19 课 function calling 那一套 —— 模型开申请单、宿主执行；只是工具现在长在 server 里，按统一格式自我介绍。' },
@@ -86,7 +87,7 @@ const C = {
       { be: 'Client 客户端', who: 'Host 体内的“连接器”，专职和某一个 server 通话，一对一配对 —— 用户全程感觉不到它的存在', ex: '应用内置的 MCP 连接模块' },
       { be: 'Server 服务器', who: '工具方写的“提供方”：把工具/数据/模板按协议包装好挂出来，跑在本地或远程都行', ex: '文件系统 server、GitHub server、数据库 server' },
     ],
-    mapTitle: '📖 生态全景：四层地图，找到你的位置',
+    mapTitle: '生态全景：四层地图，找到你的位置',
     mapLead: '把镜头拉远。MCP 只是 AI 工程生态里的一层 —— 从模型到你手里的产品，中间隔着清晰的四层分工。从地基往上看：',
     layers: [
       { pill: { type: 'terracotta', text: '第 1 层' }, term: <>模型<b>层</b></>, body: '各家大模型 API：GPT、Claude、Gemini、DeepSeek……智能的源头，按 token 计费（第 11 课），上面三层全建在它之上。' },
@@ -96,9 +97,9 @@ const C = {
     ],
     mapNote: <>给你定位两句话：<b>第 26-28 课动手时，你主要打交道的是模型层 API</b>（申请 key、发请求、读响应）；而想给手边的 AI 应用快速加能力 —— 查 GitHub、连数据库、读本地文件 —— <b>用现成的 MCP server 是低代码捷径</b>：社区已有大量现成 server（清单以官方目录为准），装上即用，一行胶水代码都不用写。</>,
     flipLead: <>练练眼力：下面 6 个东西各属于哪一层？先自己判断，再点卡片揭晓。</>,
-    demoTitle: '🎛️ 交互演示：数一数，蜘蛛网 vs 总线',
+    demoTitle: '交互演示：数一数，蜘蛛网 vs 总线',
     demoLead: '把核心概念那笔账画出来。左边 4 个 AI 应用，右边 5 个工具/数据源 —— 切换两种世界，点击任意节点看它背着多少条线；再试试“上线一个新工具”，感受乘法和加法的差距。',
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: 'MCP 是 Anthropic 发布的一个新模型',
@@ -111,10 +112,10 @@ const C = {
         why: <><b>病因：</b>把“接口打通”误当“权限全开”。回忆第 19 课的安全边界：模型只开申请单，执行前有宿主把关 —— MCP 没有改变这一点。server 只暴露被允许的目录和动作，host 对危险操作仍要弹窗让你确认，两道闸缺一不可。真正要警惕的是装来路不明的 server —— 就像别把捡来的 U 盘往电脑上插。</>,
       },
     ],
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '生态地图的地基是“模型层”——可这层里其实挤着两条路线完全不同的玩家：GPT、Claude、Gemini 这样闭源、只给 API 的，和 Llama、Qwen、DeepSeek 这样把权重开源、能下载自部署的。它们各自适合什么场景、怎么按需选型？这正是“前沿篇”最后一课要回答的：开源与闭源的大模型版图。',
     bridgeSteps: ['MCP 站在协议层', '地基是模型层', '模型层有两条路线', '下一课：开源与闭源版图'],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 公司里有 10 个 AI 应用，市面上有 8 个常用工具。没有标准时要写多少套集成？全走 MCP 呢？第 9 个工具上线时，两种世界各要做什么？',
@@ -136,7 +137,7 @@ const C = {
     tools: ['File system', 'Database', 'Browser', 'GitHub', 'Calendar'],
     extra: 'Search engine',
     demo: {
-      title: '🎛️ Interactive · Integration Count Showdown',
+      title: 'Interactive · Integration Count Showdown',
       hint: 'Switch modes · click a node to highlight its wires',
       svgAria: 'A wiring comparison between AI apps and tools: without a standard, everything connects pairwise; with the MCP bus, only N+M connections are needed',
       appsAxis: (N) => <>AI apps × {N}</>,
@@ -167,14 +168,14 @@ const C = {
       { q: 'Cursor (the AI coding assistant in the IDE)', pill: { type: 'sky', text: 'Application layer' }, why: 'The products you use directly all live in the application layer. It is also a Host in MCP — you can install various servers to extend its capabilities.' },
       { q: "Anthropic / OpenAI's official Python SDK", pill: { type: 'amber', text: 'Framework layer' }, why: 'An SDK wraps HTTP requests into a few lines of code — a convenient bridge to the model layer, which you will use in Lesson 26.' },
     ],
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       'Spot the loose end Lesson 19 left behind: the model can "file a request" now, but each app still has to write glue code for each tool — N apps × M tools = N×M integrations, and multiplication keeps the ecosystem from growing',
       'State MCP in one sentence: a unified port between AI apps and the outside world (think USB-C) — a tool provider writes one MCP server per the protocol, and every MCP-supporting app plugs and plays, turning multiplication into addition',
       'Tell apart MCP\'s three capabilities (Tools / Resources / Prompts) and three roles (Host / Client / Server), and say in plain words who each is',
       'Locate yourself on the ecosystem map "model layer → framework layer → protocol layer → application layer": in Lessons 26-28 you mostly deal with the model-layer API, and using off-the-shelf MCP servers is the low-code shortcut to extending capabilities',
     ],
-    conceptTitle: '💡 Core Idea: Before Ports Were Unified, Every Device Brought Its Own Cables',
+    conceptTitle: 'Core Idea: Before Ports Were Unified, Every Device Brought Its Own Cables',
     conceptLead: 'Picking up where Lesson 19 left off. That lesson concluded: the model only "files a request"; the host program is what actually executes the tool. But one question was set aside back then — who writes the integration code between the host and each tool? Checking the weather means integrating a weather API, reading files means integrating the file system, connecting to a repo means integrating GitHub… In the days without a standard, every app team had to write a separate set of "glue code" for every tool. Count it up and you can see this road doesn\'t go far:',
     contrastMess: {
       pill: 'No standard',
@@ -198,7 +199,7 @@ const C = {
         .
       </>
     ),
-    capTitle: '📖 Inside an MCP server: Three Capabilities, Three Roles',
+    capTitle: 'Inside an MCP server: Three Capabilities, Three Roles',
     capLead: 'What actually flows through the unified port? MCP specifies three kinds of things a server can offer an app — and you already know the first one:',
     caps: [
       { label: 'Capability 1 · Callable actions', term: <>Tools <b>tools</b></>, body: 'Send a message, query a database, run code. It\'s the same function-calling setup from Lesson 19 — the model files a request, the host executes; only now the tools live inside a server and introduce themselves in a unified format.' },
@@ -212,7 +213,7 @@ const C = {
       { be: 'Client', who: 'The "connector" inside the Host, dedicated to talking with one specific server, paired one-to-one — the user never feels its presence', ex: 'The app\'s built-in MCP connection module' },
       { be: 'Server', who: 'The "provider" written by the tool side: it packages tools/data/templates per the protocol and exposes them, running locally or remotely', ex: 'File-system server, GitHub server, database server' },
     ],
-    mapTitle: '📖 Ecosystem Panorama: A Four-Layer Map, Find Your Spot',
+    mapTitle: 'Ecosystem Panorama: A Four-Layer Map, Find Your Spot',
     mapLead: 'Pull the camera back. MCP is just one layer in the AI engineering ecosystem — from the model to the product in your hands, there is a clear four-layer division of labor in between. Looking up from the foundation:',
     layers: [
       { pill: { type: 'terracotta', text: 'Layer 1' }, term: <>Model <b>layer</b></>, body: 'The large-model APIs of each vendor: GPT, Claude, Gemini, DeepSeek… the source of intelligence, billed per token (Lesson 11), with the three layers above all built on top of it.' },
@@ -222,9 +223,9 @@ const C = {
     ],
     mapNote: <>Two sentences to place yourself: <b>when you get hands-on in Lessons 26-28, you mainly deal with the model-layer API</b> (request a key, send a request, read the response); and to quickly add capabilities to an AI app at hand — query GitHub, connect a database, read local files — <b>using an off-the-shelf MCP server is the low-code shortcut</b>: the community already has plenty of ready-made servers (treat the official directory as the authoritative list), install and go, without writing a single line of glue code.</>,
     flipLead: <>Train your eye: which layer does each of the 6 things below belong to? Decide for yourself first, then tap a card to reveal.</>,
-    demoTitle: '🎛️ Interactive Demo: Count Them — Spider Web vs. Bus',
+    demoTitle: 'Interactive Demo: Count Them — Spider Web vs. Bus',
     demoLead: 'Let\'s draw out the arithmetic from the core idea. On the left are 4 AI apps, on the right 5 tools/data sources — switch between the two worlds, click any node to see how many wires it carries; then try "launch a new tool" and feel the gap between multiplication and addition.',
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'MCP is a new model released by Anthropic',
@@ -237,10 +238,10 @@ const C = {
         why: <><b>Cause:</b> mistaking "the interface is connected" for "all permissions are open." Recall the safety boundary from Lesson 19: the model only files a request, and the host gates it before execution — MCP did not change this. A server only exposes the allowed directories and actions, and the host still pops up a confirmation for dangerous operations; both gates are essential. What you really need to watch out for is installing a server of unknown origin — just like not plugging a found USB stick into your computer.</>,
       },
     ],
-    bridgeTitle: '➡️ How This Leads to Lesson 25',
+    bridgeTitle: 'How This Leads to Lesson 25',
     bridgeLead: 'The foundation of the ecosystem map is the "model layer" — but that layer actually holds two very different kinds of players: closed, API-only ones like GPT, Claude, and Gemini, and open-weight ones like Llama, Qwen, and DeepSeek that you can download and self-host. What is each suited for, and how do you choose? That is exactly what the final lesson of the "Frontier" stage answers: the landscape of open vs. closed large models.',
     bridgeSteps: ['MCP sits at the protocol layer', 'The foundation is the model layer', 'Two routes inside it', 'Next: Open vs. Closed landscape'],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. A company has 10 AI apps, and there are 8 commonly used tools on the market. How many integrations must be written without a standard? And with MCP all the way? When the 9th tool launches, what does each world have to do?',
@@ -270,9 +271,10 @@ function spread(n, top, bottom) {
 function EcoNode({ x, cy, w, label, fill, stroke, type, idx, sel, onSel }) {
   const isSel = sel && sel.type === type && (type === 'bus' || sel.idx === idx)
   return (
-    <g className={`eco-node${isSel ? ' sel' : ''}`} onClick={(e) => { e.stopPropagation(); onSel({ type, idx }) }}>
-      <rect x={x} y={cy - 15} width={w} height="30" rx="8" fill={fill} stroke={stroke} />
-      <text x={x + w / 2} y={cy + 4.5} textAnchor="middle" fontSize="12.5" fontWeight="600" fill="var(--fg-0)">{label}</text>
+    // 纵向位置用 transform 给：多加一个工具时，其余节点是“让开”而不是瞬移
+    <g className={`eco-node${isSel ? ' sel' : ''}`} style={{ transform: `translateY(${cy}px)` }} onClick={(e) => { e.stopPropagation(); onSel({ type, idx }) }}>
+      <rect x={x} y={-15} width={w} height="30" rx="8" fill={fill} stroke={stroke} />
+      <text x={x + w / 2} y={4.5} textAnchor="middle" fontSize="12.5" fontWeight="600" fill="var(--fg-0)">{label}</text>
     </g>
   )
 }
@@ -354,15 +356,15 @@ function EcoDemo({ c }) {
             {/* 连线 */}
             {mode === 'mess'
               ? APPS.flatMap((_, a) => tools.map((__, t) => (
-                  <line key={`${a}-${t}`} className={wireCls(a, t)} x1="134" y1={aY[a]} x2="326" y2={tY[t]} />
+                  <line key={`m${M}-${a}-${t}`} pathLength="1" style={{ animationDelay: `${(a * M + t) * 22}ms` }} className={wireCls(a, t)} x1="134" y1={aY[a]} x2="326" y2={tY[t]} />
                 )))
               : [
-                  ...APPS.map((_, a) => <line key={`a${a}`} className={wireCls(a, null)} x1="134" y1={aY[a]} x2="216" y2={aY[a]} />),
-                  ...tools.map((_, t) => <line key={`t${t}`} className={wireCls(null, t)} x1="244" y1={tY[t]} x2="326" y2={tY[t]} />),
+                  ...APPS.map((_, a) => <line key={`a${a}`} pathLength="1" style={{ animationDelay: `${a * 60}ms` }} className={wireCls(a, null)} x1="134" y1={aY[a]} x2="216" y2={aY[a]} />),
+                  ...tools.map((_, t) => <line key={`t${M}-${t}`} pathLength="1" style={{ animationDelay: `${t * 60}ms` }} className={wireCls(null, t)} x1="244" y1={tY[t]} x2="326" y2={tY[t]} />),
                 ]}
             {/* MCP 总线 */}
             {mode === 'mcp' && (
-              <g className={`eco-node${sel && sel.type === 'bus' ? ' sel' : ''}`} onClick={(e) => { e.stopPropagation(); setSel({ type: 'bus', idx: 0 }) }}>
+              <g className={`eco-node eco-bus${sel && sel.type === 'bus' ? ' sel' : ''}`} onClick={(e) => { e.stopPropagation(); setSel({ type: 'bus', idx: 0 }) }}>
                 <rect x="216" y="34" width="28" height="293" rx="14" fill="var(--sage-bg)" stroke="var(--sage)" />
                 {['M', 'C', 'P'].map((c, i) => <text key={c} x="230" y={166 + i * 18} textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--fg-0)">{c}</text>)}
               </g>
@@ -378,9 +380,11 @@ function EcoDemo({ c }) {
               <button key={k} className={`chip${k === mode ? ' active' : ''}`} onClick={() => { setMode(k); setSel(null) }}>{label}</button>
             ))}
           </div>
-          <h4>{title}</h4>
-          <div className="period" id="mcp-formula">{formula}</div>
-          <p>{desc}</p>
+          <Swap id={mode + (extra ? '+' : '')}>
+            <h4>{title}</h4>
+            <div className="period" id="mcp-formula">{formula}</div>
+          </Swap>
+          <Swap id={`${mode}-${extra}-${sel ? sel.type + sel.idx : ''}`} as="p">{desc}</Swap>
           <div className="chips mt14">
             <button className={`chip${extra ? ' active' : ''}`} onClick={toggleExtra}>{extra ? d.extraOff(EXTRA) : d.extraOn(EXTRA)}</button>
           </div>

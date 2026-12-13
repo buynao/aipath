@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, Pill, FlipCard, QuizItem } from '../components/ui.jsx'
+import { Swap, usePlayer, Stepper } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // ============================================================
@@ -25,7 +26,7 @@ const C = {
     },
     defaultStatus: '不加任何条件时，“百科条目式”是最安全的延续 —— 这就是答案“又水又泛”的来源：不是模型不行，是续写范围太宽，它只能取平均。',
     prRows: [['role', '＋ 你是科普专栏作者，', 73], ['aud', '＋ 讲给完全没学过物理的高中生听：', 94], ['fmt', '＋ 多用比喻，不出现公式，300 字以内。', 115], ['bnd', '＋ 拿不准的进展直说“尚无定论”，不要夸大。', 136]],
-    zonePanelTitle: '🎛️ 交互演示 · 续写区“圈地机”',
+    zonePanelTitle: '交互演示 · 续写区“圈地机”',
     zonePanelHint: '点右侧配料增删 · 左图分布实时联动',
     zoneSvgAria: '交互图：当前 prompt 与五种续写文体的概率条',
     zonePromptHead: '你写下的 prompt（灰色 = 还没加上）',
@@ -54,7 +55,7 @@ const C = {
       sys: ['第 1 轮：同样 2 句 —— 但原因不同：这次是“人物小传”在压阵。', '第 2 轮：话题展开，依然不超过 3 句。system 不随对话滚动，永远排在最前面。', '第 3 轮：面对「逐本介绍 5 本」的强势请求，它选择只挑 3 本 —— 对齐训练教过它：system 的规矩优先于 user 的要求。', '第 4 轮：全程没破功。全局约束放 system，靠的不是玄学，是“位置固定 + 指令层级训练”的双保险。'],
     },
     suBadgeUnit: ' 句',
-    suPanelTitle: '🎛️ 交互演示 · 约束放哪才“管用”',
+    suPanelTitle: '交互演示 · 约束放哪才“管用”',
     suPanelHint: '切换约束位置 · 点「再聊一轮」步进对比',
     suChatAria: '模拟对话记录',
     suSysText: '你是“云帆书店”客服助手，友好简洁，每次回答不超过 3 句。',
@@ -64,7 +65,7 @@ const C = {
     suWhereSys: '约束的位置：system · 不随对话滚动，永远压在每次续写上',
     suWhereUser: (step) => `约束的位置：user 历史第 1 条 · 已被压在 ${step} 轮对话之下`,
     suNextDone: '聊完了 · 换个位置再试',
-    suNextMore: '▸ 再聊一轮',
+    suNextMore: '再聊一轮 ›',
     suReset: '↺ 重新开始',
 
     ruler: [
@@ -76,7 +77,7 @@ const C = {
       { q: '「给你两个我满意的范例，照这个风格来」', pill: { type: 'sage', text: '工程 · 稳定' }, why: '技法②（few-shot）：范例在上下文里划出一片窄分布，模式延续是模型最强的本事 —— 连你说不清的“feel”都能学走。' },
     ],
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       '一句话说清 prompt 的本质：给“文字接龙”设定续写条件 —— 从此能自己鉴别任何提示技巧是工程还是玄学',
       '掌握五大技法：设角色受众、给示例、给步骤、定格式、划边界 —— 每一招都知道它为什么有效',
@@ -84,7 +85,7 @@ const C = {
       '会写结构化长 prompt（信息分区 + 重点放两头），并能亲手把「帮我写点东西」改造成能直接交付的好 prompt',
     ],
 
-    conceptTitle: '💡 核心概念：你打出的每个字，都在给 AI 划“续写区”',
+    conceptTitle: '核心概念：你打出的每个字，都在给 AI 划“续写区”',
     conceptLead: '网上流传着无数“ChatGPT 神级咒语大全”，仿佛和 AI 对话靠的是背口诀。先把底牌亮出来：第 12 课你已经知道，大模型唯一会做的事是接着前文往下接龙 —— 每生成一个 token 之前，它都要对词表里几万个候选算一遍概率（第 14 课）。那么 prompt 是什么？它不是“命令”，而是接龙的前文。你写下的每一个字，都在改变“接下来最可能出现什么”的概率表。',
     contrastTag1: '直觉印象',
     contrastBig1: <>prompt 是下给 AI 的命令 <span className="gap">→</span> 措辞够“讨喜”，它就愿意好好干</>,
@@ -107,7 +108,7 @@ const C = {
     ],
     conceptLead5: <>理解到这一层，你手里就有了一把<b>万能检验尺</b>：以后再看到任何“提示词技巧”，先问一句 —— <b>它有没有把分布推向我想要的区域？</b>讲得通，才值得收藏；讲不通，多半是时灵时不灵的偏方。还有一个细节先埋下：prompt 不只是你刚打的那行字，<b>整个对话历史（包括模型自己之前的回答）都是续写条件</b> —— 这件事的代价和边界，第 17 课讲上下文窗口时算总账。</>,
 
-    fiveTitle: '📖 五大技法：每一招都讲得通，才招招稳定',
+    fiveTitle: '五大技法：每一招都讲得通，才招招稳定',
     fiveLead: '这五招覆盖日常九成的场景。每招给你三样东西：一个反例、一个正例、一句“为什么有效”。注意一个共同点：正例里没有任何花哨措辞，全是朴素的信息增量 —— 你是谁、给谁看、长什么样、什么不能做。改变信息而不是改变语气，这正是工程和玄学的分界线。',
     fiveItems: [
       {
@@ -150,7 +151,7 @@ const C = {
         。
       </>
     ),
-    sysTitle: '📖 system 提示词：导演递给演员的人物小传',
+    sysTitle: 'system 提示词：导演递给演员的人物小传',
     sysLead: '打开任何一个大模型 API（第 26 课你会亲手调），你会发现发给模型的消息分成三种角色：system、user、assistant。一个比喻就够了：这是一出戏 —— system 是开拍前导演递给演员的人物小传（你是谁、什么性格、哪些事绝不能做），user 是开拍后观众递上来的一句句台词。',
     sysCards: [
       { label: '幕后 · 整场有效', en: <>system：<b>人物小传</b></>, zh: <>放<b>全局行为约束</b>：身份与口吻、做事准则、安全红线、固定的输出格式。先入为主、压在每一次续写上，普通用户通常看不见它。</> },
@@ -162,7 +163,7 @@ const C = {
     sysLead3: <>为什么全局约束放 system 比塞进 user 里更“管用”？两个原因。其一是位置：system 永远排在对话最前面，整场不动。其二更关键 —— <b>训练使然</b>：第 13 课的对齐阶段，模型被专门调教成按“system 要求优先于 user 要求”的层级行事（厂商管这叫指令层级）。所以同一句“回答不超过 3 句”，写在 user 里聊几轮就可能被冲淡，写在 system 里要稳得多。</>,
     sysLead4: '空口无凭，做个对照实验：同一条约束「每次回答不超过 3 句」，一次写进 user 的第一句话，一次写进 system，然后往下多聊几轮 —— 看哪边先失效：',
 
-    longTitle: '🧱 长 prompt 结构化：把提示词当文档写，而不是当聊天发',
+    longTitle: '长 prompt 结构化：把提示词当文档写，而不是当聊天发',
     longLead: '任务一复杂，prompt 就会长到几百上千字：背景、要求、材料、范例搅成一锅粥。这时最常见的失败不是“模型不会”，而是“模型没注意到” —— 你明明写了“别超过 100 字”，它就是当没看见。两条结构原则，治的就是这个病：',
     longCards: [
       { label: '原则一', en: <>信息<b>分区</b></>, zh: <>背景 / 任务 / 约束 / 示例各立门户，用小标题或分隔线隔开。结构清晰的前文对应训练数据里说明书、需求文档那片“高质量后文”区域；分区也让模型生成时更容易“回头对照”相应区块（注意力的拿手活，第 9 课）。</> },
@@ -187,7 +188,7 @@ const C = {
         。
       </>
     ),
-    practiceTitle: '🛠️ 实战改造：从「帮我写点东西」到能直接交付',
+    practiceTitle: '实战改造：从「帮我写点东西」到能直接交付',
     practiceLead: '把全课串起来。真实场景：你帮一家咖啡馆运营公众号，想让 AI 写新品推送。看一个烂 prompt 如何四步进化 —— 每一步只用本课讲过的技法，没有一句咒语。',
     steps: [
       {
@@ -202,7 +203,7 @@ const C = {
       },
       {
         pillType: 'sky', pillText: '第 2 版 · 技法②④', name: '加示例与格式',
-        en: <>前文 + 「<span className="hl">参考这条上次反响最好的推送：『天冷了，焦糖云朵降落本店☁️ 老位置给你留着。』格式：第一行 8 字以内标题，正文不超过 80 字，结尾一个 emoji。</span>」</>,
+        en: <>前文 + 「<span className="hl">参考这条上次反响最好的推送：『天冷了，焦糖云朵降落本店，老位置给你留着。』格式：第一行 8 字以内标题，正文不超过 80 字，结尾一个 emoji。</span>」</>,
         verdict: <><b>输出质量：</b>有了范本和模板，文风与结构一次到位，八成可以直接发。剩下两个小毛病：偶尔<b>编造不存在的优惠</b>，而且每次只给一个版本，不合心意就得重抽。</>,
       },
       {
@@ -212,7 +213,7 @@ const C = {
       },
     ],
 
-    rulerTitle: '🧪 检验尺上手：工程还是玄学？',
+    rulerTitle: '检验尺上手：工程还是玄学？',
     rulerLead: '开课时发的那把检验尺，现在拿出来用：下面 6 条网上流传的提示技巧，先自己判断 —— 它有没有把分布推向想要的区域？有没有增加真实的信息？想好了再点卡片对答案。',
 
     rulerSourceNote: (
@@ -224,7 +225,7 @@ const C = {
         —— 它是模型自动搜出来的措辞，并非人凭直觉想出的“咒语”。
       </>
     ),
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: '“给你 100 美元小费”“深呼吸再回答”这类网传咒语是提示工程的精髓，照抄就灵',
@@ -238,10 +239,10 @@ const C = {
       },
     ],
 
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '这一课你学会了用 prompt 给模型“圈地”，还留了个尾巴：续写条件不只是你刚打的那行字，整段对话历史都算数。可历史不能无限堆 —— 它装在一个有上限的“工作记忆”里，叫上下文窗口。为什么聊久了 AI 会突然“失忆”？为什么贴一份长文档会变贵变慢？“重点放两头”又是被什么机制逼出来的？下一课就把这个窗口拆开看。',
     bridgeSteps: ['学会用 prompt 圈地', '对话历史也是续写条件', '但记忆有上限', '下一课：上下文窗口'],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 同事的 prompt 是「帮我总结这份报告」，结果输出又长又泛。请用五大技法至少改三处，并用“分布”的语言说明每一处为什么有效。',
@@ -261,9 +262,9 @@ const C = {
   en: {
     // ① The "land-claim machine" of continuation
     styles: [
-      { key: 'wiki', label: 'Encyclopedia entry', base: 34, preview: '"Quantum computing is a computational paradigm that processes information using the principles of quantum mechanics, with the qubit as its basic unit…"' },
+      { key: 'wiki', label: 'Encyclopedia', base: 34, preview: '"Quantum computing is a computational paradigm that processes information using the principles of quantum mechanics, with the qubit as its basic unit…"' },
       { key: 'paper', label: 'Academic survey', base: 20, preview: '"In recent years, with longer qubit coherence times and progress in error-correcting codes, noisy intermediate-scale quantum (NISQ) devices…"' },
-      { key: 'pop', label: 'High-school popular science', base: 15, preview: '"Picture a coin still spinning in the air — it is neither heads nor tails, but both possibilities existing at once…"' },
+      { key: 'pop', label: 'Pop-science', base: 15, preview: '"Picture a coin still spinning in the air — it is neither heads nor tails, but both possibilities existing at once…"' },
       { key: 'forum', label: 'Forum wisecrack', base: 17, preview: '"In short: it\'s fast, absurdly fast. How fast exactly? Fast enough that your home Wi-Fi password can\'t keep up. Get it?"' },
       { key: 'hype', label: 'Marketing hype', base: 14, preview: '"Quantum computing! The biggest opportunity of the next decade! Getting it now is like getting the internet back in 1999…"' },
     ],
@@ -275,13 +276,13 @@ const C = {
     },
     defaultStatus: 'With no conditions added, the "encyclopedia entry" is the safest continuation — and that\'s where the "watery and generic" answer comes from: not that the model is weak, but that the continuation range is too wide, so it can only take the average.',
     prRows: [['role', '＋ You are a science columnist,', 73], ['aud', '＋ explaining to high-schoolers who never studied physics:', 94], ['fmt', '＋ use plenty of metaphors, no formulas, within 300 words.', 115], ['bnd', '＋ for uncertain progress, say outright "no consensus yet," don\'t exaggerate.', 136]],
-    zonePanelTitle: '🎛️ Interactive · The "land-claim machine" of continuation',
+    zonePanelTitle: 'Interactive · The "land-claim machine" of continuation',
     zonePanelHint: 'Add/remove ingredients on the right · the chart on the left updates live',
     zoneSvgAria: 'Interactive chart: the current prompt and the probability bars for five continuation styles',
     zonePromptHead: 'The prompt you write (gray = not added yet)',
     zonePromptFirst: 'Explain quantum computing.',
     zoneNextHead: 'Most likely continuation —',
-    zoneRangeLabel: 'Continuation range',
+    zoneRangeLabel: 'Range',
     statusAll4: ' All four ingredients in: the continuation range narrows to a slit, and the output basically "goes where you point" — the remaining randomness is left to temperature in Lesson 14.',
     statusRemoved: 'Remove one ingredient and the distribution springs right back — every character in the prompt is "voting" on the continuation; lose the characters, lose the votes.',
     gaugeWide: 'Wide · whole-web average',
@@ -304,7 +305,7 @@ const C = {
       sys: ['Turn 1: also 2 sentences — but for a different reason: this time the "character bio" is holding the line.', 'Turn 2: the topic opens up, still no more than 3 sentences. The system message doesn\'t scroll with the dialogue; it always sits at the very front.', 'Turn 3: faced with the forceful request to "introduce all 5 books one by one," it chooses just 3 — alignment training taught it: the system\'s rules outrank the user\'s requests.', 'Turn 4: it never broke character. Putting global constraints in system relies not on magic but on a double safeguard: "fixed position + instruction-hierarchy training."'],
     },
     suBadgeUnit: ' sentences',
-    suPanelTitle: '🎛️ Interactive · Where does a constraint actually "stick"?',
+    suPanelTitle: 'Interactive · Where does a constraint actually "stick"?',
     suPanelHint: 'Switch the constraint\'s location · click "One more turn" to step through the comparison',
     suChatAria: 'Simulated dialogue log',
     suSysText: 'You are the customer-service assistant for "Yunfan Bookstore," friendly and concise, with no more than 3 sentences per reply.',
@@ -314,7 +315,7 @@ const C = {
     suWhereSys: 'Constraint location: system · doesn\'t scroll with the dialogue, always pressing on every continuation',
     suWhereUser: (step) => `Constraint location: user history #1 · already buried under ${step} turns of dialogue`,
     suNextDone: 'Done chatting · switch location and try again',
-    suNextMore: '▸ One more turn',
+    suNextMore: 'One more turn ›',
     suReset: '↺ Restart',
 
     ruler: [
@@ -326,7 +327,7 @@ const C = {
       { q: '"Here are two examples I\'m happy with; follow this style"', pill: { type: 'sage', text: 'Engineering · stable' }, why: 'Technique ② (few-shot): examples carve out a narrow distribution in the context, and pattern continuation is the model\'s strongest skill — it can even pick up the "feel" you can\'t put into words.' },
     ],
 
-    goalsTitle: '🎯 What You\'ll Learn',
+    goalsTitle: 'What You\'ll Learn',
     goals: [
       'State the essence of a prompt in one sentence: setting continuation conditions for a "word-chaining game" — so you can judge for yourself whether any prompting trick is engineering or superstition',
       'Master the five techniques: set role and audience, give examples, give steps, fix the format, draw boundaries — and know why each one works',
@@ -334,7 +335,7 @@ const C = {
       'Write a structured long prompt (sectioned information + key points at both ends), and turn "write me something" into a deliverable, ready-to-use prompt with your own hands',
     ],
 
-    conceptTitle: '💡 Core Idea: every character you type draws AI\'s "continuation zone"',
+    conceptTitle: 'Core Idea: every character you type draws AI\'s "continuation zone"',
     conceptLead: 'Countless "ultimate ChatGPT spellbooks" circulate online, as if talking to AI were about reciting incantations. Let\'s lay the cards on the table first: from Lesson 12 you already know that the only thing a large model does is continue the preceding text — before generating each token, it computes a probability over the tens of thousands of candidates in the vocabulary (Lesson 14). So what is a prompt? It\'s not a "command," but the preceding text of the continuation. Every character you write changes the probability table for "what is most likely to come next."',
     contrastTag1: 'Intuitive impression',
     contrastBig1: <>A prompt is a command to the AI <span className="gap">→</span> phrase it "pleasingly" enough and it\'s willing to work hard</>,
@@ -357,7 +358,7 @@ const C = {
     ],
     conceptLead5: <>Once you understand this layer, you hold a <b>universal test ruler</b>: whenever you see any "prompting trick" from now on, ask first — <b>does it push the distribution toward the region I want?</b> If it holds up, it\'s worth keeping; if it doesn\'t, it\'s most likely a hit-or-miss folk remedy. One more detail to plant here: a prompt isn\'t just the line you just typed — <b>the entire conversation history (including the model\'s own previous answers) is the continuation condition</b> — the cost and limits of this we\'ll settle up when Lesson 17 covers the context window.</>,
 
-    fiveTitle: '📖 The Five Techniques: only when each holds up does each stay stable',
+    fiveTitle: 'The Five Techniques: only when each holds up does each stay stable',
     fiveLead: 'These five cover ninety percent of everyday scenarios. Each gives you three things: a counterexample, a positive example, and one line on "why it works." Note a common thread: the positive examples have no fancy wording at all — all plain information gain — who you are, who it\'s for, what it looks like, what it must not do. Changing information rather than changing tone — that\'s exactly the line between engineering and superstition.',
     fiveItems: [
       {
@@ -400,7 +401,7 @@ const C = {
         .
       </>
     ),
-    sysTitle: '📖 The system Prompt: the character bio the director hands the actor',
+    sysTitle: 'The system Prompt: the character bio the director hands the actor',
     sysLead: 'Open any large-model API (you\'ll call one yourself in Lesson 26) and you\'ll find the messages sent to the model split into three roles: system, user, assistant. One metaphor is enough: this is a play — system is the character bio the director hands the actor before shooting (who you are, what your personality is, what you must never do), and user is the lines the audience passes up one by one after shooting starts.',
     sysCards: [
       { label: 'Backstage · in effect the whole show', en: <>system: <b>character bio</b></>, zh: <>Put <b>global behavioral constraints</b> here: identity and tone, conduct rules, safety red lines, a fixed output format. Set from the start, pressing on every continuation, usually invisible to ordinary users.</> },
@@ -412,7 +413,7 @@ const C = {
     sysLead3: <>Why does putting global constraints in system "stick" better than stuffing them into user? Two reasons. First, position: system always sits at the very front of the dialogue and doesn\'t move all show. Second, and more crucial — <b>training makes it so</b>: in the alignment stage of Lesson 13, the model was specifically tuned to follow a hierarchy where "system requirements outrank user requirements" (vendors call this the instruction hierarchy). So the same "no more than 3 sentences per reply," written in user, can get diluted after a few turns, while written in system it\'s far more stable.</>,
     sysLead4: 'No empty talk — let\'s run a controlled experiment: the same constraint "no more than 3 sentences per reply," once written as the first user sentence, once written into system, then keep chatting a few turns — and see which fails first:',
 
-    longTitle: '🧱 Structuring a Long Prompt: write it like a document, not like a chat message',
+    longTitle: 'Structuring a Long Prompt: write it like a document, not like a chat message',
     longLead: 'The moment a task gets complex, a prompt grows to hundreds or thousands of words: background, requirements, materials, examples all stirred into one pot. The most common failure here isn\'t "the model can\'t do it" but "the model didn\'t notice" — you clearly wrote "no more than 100 words" and it just acts as if it didn\'t see it. Two structural principles cure exactly this ailment:',
     longCards: [
       { label: 'Principle 1', en: <><b>Section</b> the information</>, zh: <>Background / task / constraints / examples each get their own house, separated by subheadings or dividers. Cleanly structured preceding text maps to the "high-quality following-text" region of manuals and requirement documents in the training data; sectioning also makes it easier for the model to "look back and cross-check" the relevant block while generating (attention\'s forte, Lesson 9).</> },
@@ -437,7 +438,7 @@ const C = {
         .
       </>
     ),
-    practiceTitle: '🛠️ Hands-on Makeover: from "write me something" to ready-to-deliver',
+    practiceTitle: 'Hands-on Makeover: from "write me something" to ready-to-deliver',
     practiceLead: 'Let\'s tie the whole lesson together. A real scenario: you run a coffee shop\'s social-media account and want AI to write a new-product post. Watch a bad prompt evolve in four steps — each step uses only the techniques from this lesson, not a single spell.',
     steps: [
       {
@@ -452,7 +453,7 @@ const C = {
       },
       {
         pillType: 'sky', pillText: 'Version 2 · Techniques ②④', name: 'Add example and format',
-        en: <>Above + "<span className="hl">Use this best-received post from last time for reference: ‘It’s getting cold, and caramel clouds have landed at our shop ☁️ your usual seat is saved for you.’ Format: a title within 8 characters on the first line, body within 80 characters, one emoji at the end.</span>"</>,
+        en: <>Above + "<span className="hl">Use this best-received post from last time for reference: ‘It’s getting cold, and caramel clouds have landed at our shop — your usual seat is saved for you.’ Format: a title within 8 characters on the first line, body within 80 characters, one emoji at the end.</span>"</>,
         verdict: <><b>Output quality:</b> with a sample and a template, style and structure are right in one go, and eighty percent of the time it\'s ready to post directly. Two small flaws remain: it occasionally <b>fabricates a nonexistent promotion</b>, and it only gives one version each time, so you have to reroll if it doesn\'t suit you.</>,
       },
       {
@@ -462,7 +463,7 @@ const C = {
       },
     ],
 
-    rulerTitle: '🧪 Using the Test Ruler: engineering or superstition?',
+    rulerTitle: 'Using the Test Ruler: engineering or superstition?',
     rulerLead: 'The test ruler handed out at the start of the course — now put it to use: for the 6 prompting tricks circulating online below, judge for yourself first — does it push the distribution toward the region you want? Does it add real information? Decide, then tap a card to check the answer.',
 
     rulerSourceNote: (
@@ -474,7 +475,7 @@ const C = {
         — it was a phrasing the model itself searched out, not a "spell" dreamed up by human intuition.
       </>
     ),
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'Internet spells like "I\'ll tip you $100" and "take a deep breath before answering" are the essence of prompt engineering — copy them and they just work',
@@ -488,10 +489,10 @@ const C = {
       },
     ],
 
-    bridgeTitle: '➡️ How This Leads to Lesson 17',
+    bridgeTitle: 'How This Leads to Lesson 17',
     bridgeLead: 'This lesson taught you to "claim territory" with a prompt, and left one loose end: the continuation condition isn\'t just the line you typed — the whole conversation history counts. But history can\'t pile up forever — it sits in a capped "working memory" called the context window. Why does AI suddenly "lose its memory" in a long chat? Why does pasting a long document make it slower and pricier? And what mechanism forced the "put key points at both ends" rule? The next lesson opens up this window.',
     bridgeSteps: ['Learned to claim territory with prompts', 'History is also a continuation condition', 'But memory is capped', 'Next: The Context Window'],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. A colleague\'s prompt is "summarize this report for me," and the output comes out long and generic. Use at least three of the five techniques to revise it, and explain in the language of "distribution" why each change works.',
@@ -530,6 +531,7 @@ function computePr(active, STYLES, ING) {
 }
 
 const PR_BAR_MAX = 270
+const PR_GAUGE_MAX = 316 // 续写范围量表占满整行，文字标注放到下一行，不再压住量表
 const PR_ROW_Y = { wiki: 171, paper: 201, pop: 231, forum: 261, hype: 291 }
 const ING_MULT = {
   role: { pop: 2.8, wiki: 0.65, paper: 0.35, forum: 0.5, hype: 0.85 },
@@ -567,7 +569,7 @@ function ZoneDemo({ c }) {
     status = c.statusRemoved
   } else status = c.defaultStatus
 
-  const gaugeW = Math.max(12, ((eff - 1) / 4) * PR_BAR_MAX)
+  const gaugeW = Math.max(12, ((eff - 1) / 4) * PR_GAUGE_MAX)
   const gaugeWord = eff >= 3 ? c.gaugeWide : eff >= 1.8 ? c.gaugeNarrowing : c.gaugeNarrow
 
   return (
@@ -578,7 +580,7 @@ function ZoneDemo({ c }) {
       </div>
       <div className="demo-body">
         <div className="demo-stage">
-          <svg id="pr-svg" viewBox="0 0 460 352" width="440" aria-label={c.zoneSvgAria}>
+          <svg id="pr-svg" viewBox="0 0 460 366" width="440" aria-label={c.zoneSvgAria}>
             <text x="20" y="20" fontSize="12" fill="var(--fg-2)">{c.zonePromptHead}</text>
             <rect x="20" y="28" width="420" height="112" rx="8" fill="var(--bg-inset)" />
             <text className="pf on" x="32" y="52" fontSize="12.5" fill="var(--fg-0)">{c.zonePromptFirst}</text>
@@ -598,9 +600,9 @@ function ZoneDemo({ c }) {
               )
             })}
             <text x="20" y="338" fontSize="12" fill="var(--fg-2)">{c.zoneRangeLabel}</text>
-            <rect x="124" y="330" width="270" height="9" rx="4.5" fill="var(--hairline)" />
+            <rect x="124" y="330" width={PR_GAUGE_MAX} height="9" rx="4.5" fill="var(--hairline)" />
             <rect className="gauge-fill" x="124" y="330" width={gaugeW} height="9" rx="4.5" fill="var(--amber)" />
-            <text x="440" y="338" textAnchor="end" fontSize="11.5" fill="var(--fg-1)">{gaugeWord}</text>
+            <text x="440" y="358" textAnchor="end" fontSize="11.5" fontWeight="600" fill="var(--amber)">{gaugeWord}</text>
           </svg>
         </div>
         <div className="demo-side">
@@ -612,8 +614,8 @@ function ZoneDemo({ c }) {
           </div>
           <h4>{c.zoneTopPrefix}{top.label}</h4>
           <div className="period">{c.zoneTopMeta(Math.round(probs[top.key] * 100), count)}</div>
-          <div className="pr-preview">{top.preview}</div>
-          <p>{status}</p>
+          <Swap id={top.key} className="pr-preview">{top.preview}</Swap>
+          <Swap id={status} as="p">{status}</Swap>
         </div>
       </div>
     </div>
@@ -637,10 +639,11 @@ function SystemDemo({ c }) {
   const SU_TURNS = c.suTurns
   const SU_EXPL = c.suExpl
   const [mode, setMode] = useState('user')
-  const [step, setStep] = useState(1)
+  const player = usePlayer({ count: SU_TURNS.length - 1, interval: 2600 })
+  const step = player.step + 1
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.suPanelTitle}</span>
         <span className="demo-hint">{c.suPanelHint}</span>
@@ -665,17 +668,14 @@ function SystemDemo({ c }) {
               <button key={k} className={`chip${k === mode ? ' active' : ''}`} onClick={() => setMode(k)}>{label}</button>
             ))}
           </div>
-          <h4>{c.suStepHead(step, SU_TURNS.length)}</h4>
-          <p>{SU_EXPL[mode][step - 1]}</p>
-          <div className="su-where">
-            {mode === 'sys' ? c.suWhereSys : c.suWhereUser(step)}
-          </div>
-          <div className="demo-actions">
-            <button className="chip" disabled={step >= SU_TURNS.length} onClick={() => setStep((s) => Math.min(SU_TURNS.length, s + 1))}>
-              {step >= SU_TURNS.length ? c.suNextDone : c.suNextMore}
-            </button>
-            <button className="chip" onClick={() => setStep(1)}>{c.suReset}</button>
-          </div>
+          <Stepper player={player} nextLabel={c.suNextMore} label={false} className="mt14" />
+          <Swap id={`${mode}-${step}`}>
+            <h4 style={{ marginTop: 14 }}>{c.suStepHead(step, SU_TURNS.length)}</h4>
+            <p>{SU_EXPL[mode][step - 1]}</p>
+            <div className="su-where">
+              {mode === 'sys' ? c.suWhereSys : c.suWhereUser(step)}
+            </div>
+          </Swap>
         </div>
       </div>
     </div>

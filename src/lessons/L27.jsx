@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, Pill, QuizItem } from '../components/ui.jsx'
+import { Swap, useTween } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 function Code({ html }) {
@@ -32,38 +33,38 @@ Sure! "The weather is nice today."`,
       fp16: {
         title: 'FP16 · 出厂原版',
         period: '每参数 16 位（2 字节）· 7B 本体 ≈ 14 GB',
-        analogy: '🎧 类比：录音棚无损 WAV —— 一点不丢，体积最大',
+        analogy: '类比：录音棚无损 WAV —— 一点不丢，体积最大',
         desc: '模型出厂时，每个参数都是一个 16 位的小数，精度拉满。但 7B 模型光本体就要 14 GB，多数笔记本直接装不下 —— 所以本地玩家几乎不跑原版，先压缩再说。',
         tags: ['体积 100%', '精度损失：无'],
       },
       q8: {
         title: 'Q8 · 体积砍半',
         period: '每参数 8 位（1 字节）· 7B 本体 ≈ 7 GB',
-        analogy: '🎧 类比：高码率 mp3 —— 体积减半，耳朵基本听不出',
+        analogy: '类比：高码率 mp3 —— 体积减半，耳朵基本听不出',
         desc: '把每个参数压到 8 位，整个模型体积砍半，回答质量几乎无损 —— 内存富余时的稳妥之选。',
         tags: ['体积 50%', '精度损失：几乎无感'],
       },
       q4: {
         title: 'Q4 · 本地玩家默认档',
         period: '每参数 4 位（0.5 字节）· 7B 本体 ≈ 3.5 GB',
-        analogy: '🎧 类比：普通 mp3 —— 体积只剩 1/4，日常听照样香',
+        analogy: '类比：普通 mp3 —— 体积只剩 1/4，日常听照样香',
         desc: '压到 4 位，体积只剩 1/4，精度损一点点 —— 日常对话、翻译、总结基本无感。省下的内存还能换大一号的模型，这正是 Q4 成为默认选择的原因。',
         tags: ['体积 25%', '精度损失：一点点'],
       },
     },
-    qaDemoTitle: '🎛️ 小演示 · 量化显微镜',
+    qaDemoTitle: '小演示 · 量化显微镜',
     qaDemoHint: '点按钮切换压缩档位，看体积和精度怎么变',
     qaSvgAria: '量化示意：一个参数占用的二进制位数，以及整个 7B 模型的内存占用变化',
-    qaMicro: '🔬 显微镜下：一个参数（权重）占多少位',
+    qaMicro: '显微镜下：一个参数（权重）占多少位',
     qaValPrefix: '这个参数存下的数值：',
     qaValSuffix: '（示意）',
-    qaFar: '🗺️ 拉远看：整个 7B 模型占多少内存',
+    qaFar: '拉远看：整个 7B 模型占多少内存',
     qaBodyPrefix: '7B 模型本体 ≈ ',
     qaBodySuffix: ' GB',
     qaNote: '位块与数值为示意 · 真实量化按块混合进行',
     qaChips: [['fp16', 'FP16 原版'], ['q8', '压成 Q8'], ['q4', '压成 Q4']],
 
-    calcDemoTitle: '🎛️ 交互演示 · 本地模型内存计算器',
+    calcDemoTitle: '交互演示 · 本地模型内存计算器',
     calcDemoHint: '选参数量 × 量化档，看标尺上的圆点变色',
     calcSvgAria: '内存需求估算：所需内存在 8GB 到 64GB 常见配置标尺上的位置',
     calcNeedMid: '（十亿参数）× ',
@@ -86,7 +87,7 @@ Sure! "The weather is nice today."`,
     },
     calcFootnote: '粗略估算：长对话的 KV cache 会再吃几 GB，"吃力"档需要关闭大程序、调小上下文碰运气。以实测为准。',
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       '三步把一个开源大模型跑在自己电脑上 —— 不要 API key、不要网络、不要钱',
       '看懂模型下载页上的黑话：7B 是参数量、Q4/Q8 是量化档、GGUF 是文件格式',
@@ -94,7 +95,7 @@ Sure! "The weather is nice today."`,
       '给本地模型摆正预期：哪些活交给它、哪些活仍然留给云端旗舰',
     ],
 
-    conceptTitle: '💡 核心概念：把大模型"请回家"的三个理由',
+    conceptTitle: '核心概念：把大模型"请回家"的三个理由',
     conceptLead: '上一课的聊天机器人有两根"脐带"：网线和账单 —— 每句话都要发去云端，每个 token 都在计费。这一课我们把脐带剪了：模型整个搬进你的电脑。值得这么折腾的理由有三个。',
     reasons: [
       { label: '理由一 · 隐私', en: <>数据<b>不出门</b></>, zh: '病历、合同、日记、公司代码 —— 推理全程发生在你的内存里，断网照样跑，一个字节都不上传。这是任何云端条款都给不了的硬保证。' },
@@ -103,17 +104,17 @@ Sure! "The weather is nice today."`,
     ],
     conceptP: <>这扇门是被<b>开源权重模型</b>（第 25 课）推开的：Llama、Qwen、DeepSeek 们把训练好的参数公开放出来，任何人都能下载。于是问题只剩一个 —— 动辄几百亿参数的庞然大物，怎么塞进你这台内存有限的电脑？这正是本课的主线。</>,
 
-    runTitle: '🚀 三行命令，模型进家门',
+    runTitle: '三行命令，模型进家门',
     runLead: <>先尝到甜头再讲原理。<b>Ollama</b> 是目前最省心的本地模型管家：下载、运行、管理一条龙，三步开聊（其实要敲的只有一条命令）。</>,
-    runDemoTitle: '⌨️ 终端 · 从零到开聊',
+    runDemoTitle: '终端 · 从零到开聊',
     runDemoHint: '首次运行会自动下载几个 GB 的模型文件',
     runFootnote: '模型名会不断更新换代（写到这里时 qwen3 系列是热门选择），跑之前去 Ollama 官网的模型库抄最新名字。完全不想碰命令行？LM Studio 提供同样能力的图形界面，鼠标点点即可。',
     runP1: <>接着是本课最爽的一刻：<b>Ollama 装好后，会在你电脑的 11434 端口常驻一个服务，对外说的正是"OpenAI 兼容 API"这门普通话</b>。也就是说，第 26 课那 30 行 chat.py，改两行就从云端切到了本地：</>,
-    switchDemoTitle: '📄 chat.py · 只改两行，云端切本地',
+    switchDemoTitle: 'chat.py · 只改两行，云端切本地',
     switchDemoHint: '其余 28 行原封不动',
     runP2: <>这就是"OpenAI 兼容"五个字的全部含义：<b>应用代码一行不改，模型随便换</b>。开发调试用本地模型免费试错，上线再换回云端旗舰；下一课搭 RAG，这个开关还会再扳一次。</>,
 
-    jargonTitle: '🔤 黑话解码：7B、Q4、GGUF 是什么意思',
+    jargonTitle: '黑话解码：7B、Q4、GGUF 是什么意思',
     jargonLead: '打开 Ollama 的模型库，你会看到一排让人头大的名字：qwen3:8b、llama3.3:70b-q4_K_M……别慌，黑话总共就四个，这张表是本课的核心价值：',
     jargonTh: ['黑话', '一句话人话', '多说一句'],
     jargonRows: [
@@ -142,13 +143,13 @@ Sure! "The weather is nice today."`,
       </>
     ),
 
-    calcTitle: '🎛️ 交互演示：我的电脑能跑哪个模型？',
+    calcTitle: '交互演示：我的电脑能跑哪个模型？',
     calcLead: <>本地跑模型的第一道门槛不是显卡多强，而是<b>模型能不能整个装进内存</b>。好消息：看名字就能口算。本课唯一的式子 ——</>,
     formula: '所需内存（GB）≈ 参数量（B）× 每参数字节数 × 1.2',
     calcP1: <>三个数各是什么：<b>参数量</b>就是名字里的 7、14、70（单位十亿）；<b>每参数字节数</b>由量化档决定 —— FP16 是 2 字节、Q8 是 1 字节、Q4 是 0.5 字节；<b>× 1.2</b> 是给运行时开销留的两成余量。例：7B 的 Q4 版 ≈ 7 × 0.5 × 1.2 ≈ 4.2 GB —— 8GB 内存的电脑就能跑。下面的计算器替你算全了：</>,
     calcP2: <>标尺上还藏着一个反常识：跑本地模型，<b>Mac 反而是甜点机器</b>。台式机的独立显卡，显存和内存是两块分开的（显卡标 12GB 显存，那就是上限）；而 Mac 的<b>统一内存显存内存一体</b>，买 64GB 就能拿出一大半喂给模型 —— 这正是上面 64GB 那一档常被 Mac 玩家点亮的原因。</>,
 
-    expectTitle: '🪞 诚实预期：跑得起 ≠ 跑得好',
+    expectTitle: '诚实预期：跑得起 ≠ 跑得好',
     expectLead: '第 25 课说过开源在追赶，但请认清：你电脑里跑的 7B 量化版，既不是开源最强（最强的那档你也装不下），更不是云端前沿 —— 中间隔着明显的代差。它像一台家用打印机：印作业、印合同利索得很，别指望印出版级画册。',
     expectLocalTag: '交给本地',
     expectLocalBig: <>量大、简单、<span className="hl">敏感</span>的活</>,
@@ -158,7 +159,7 @@ Sure! "The weather is nice today."`,
     expectCloudNote: '多步推理、长程 Agent 任务、高质量长文 —— 这些是前沿模型的主场。本地 7B 硬刚，只会刷新你对"幻觉"的认识。',
     expectP: <>幸运的是，你已经掌握了两全的姿势：同一份代码，<b>base_url 一换就能在本地和云端之间切换</b>。敏感数据走本地，硬骨头丢云端 —— 这才是工程师的答案，而不是站队。</>,
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: '装上 Ollama，等于白嫖了一个 ChatGPT',
@@ -172,10 +173,10 @@ Sure! "The weather is nice today."`,
       },
     ],
 
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '现在你手里有了两把武器：会调云端 API（第 26 课），也会跑本地模型（这一课）。但模型再强，也只知道训练数据里的世界，答不了“我们公司的文档里写了什么”。下一课把第 18 课那张 RAG 流程图变成真代码：读文档、切块、向量化、检索、拼进 prompt——亲手搭一个能用的私人知识库问答应用。',
     bridgeSteps: ['会调云端、也会跑本地', '但模型不懂你的私有文档', '把 RAG 流程图变真代码', '下一课：实战 RAG'],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quizLead: '前两题口算就行，第三题留给你的终端。',
     quiz: [
       {
@@ -212,38 +213,38 @@ Sure! "The weather is nice today."`,
       fp16: {
         title: 'FP16 · factory original',
         period: '16 bits per parameter (2 bytes) · 7B body ≈ 14 GB',
-        analogy: '🎧 Analogy: studio lossless WAV — nothing lost, biggest in size',
+        analogy: 'Analogy: studio lossless WAV — nothing lost, biggest in size',
         desc: 'As it ships, every parameter is a 16-bit decimal, precision maxed out. But a 7B model is already 14 GB of body alone, more than most laptops can hold — so local players almost never run the original; compress it first.',
         tags: ['Size 100%', 'Precision loss: none'],
       },
       q8: {
         title: 'Q8 · size halved',
         period: '8 bits per parameter (1 byte) · 7B body ≈ 7 GB',
-        analogy: '🎧 Analogy: high-bitrate mp3 — half the size, your ears barely notice',
+        analogy: 'Analogy: high-bitrate mp3 — half the size, your ears barely notice',
         desc: 'Squeeze each parameter down to 8 bits and the whole model halves in size with almost no loss in answer quality — the safe pick when memory is plentiful.',
         tags: ['Size 50%', 'Precision loss: barely noticeable'],
       },
       q4: {
         title: 'Q4 · the local default',
         period: '4 bits per parameter (0.5 byte) · 7B body ≈ 3.5 GB',
-        analogy: '🎧 Analogy: ordinary mp3 — only 1/4 the size, still great for daily listening',
+        analogy: 'Analogy: ordinary mp3 — only 1/4 the size, still great for daily listening',
         desc: 'Squeezed to 4 bits, the size drops to just 1/4 with a tiny bit of precision lost — barely felt for everyday chat, translation, and summaries. The memory saved can buy a size-up model, which is exactly why Q4 became the default choice.',
         tags: ['Size 25%', 'Precision loss: a tiny bit'],
       },
     },
-    qaDemoTitle: '🎛️ Mini Demo · the quantization microscope',
+    qaDemoTitle: 'Mini Demo · the quantization microscope',
     qaDemoHint: 'Tap a button to switch compression level and watch size and precision change',
     qaSvgAria: 'Quantization illustration: the number of binary bits one parameter takes, and how the memory footprint of the whole 7B model changes',
-    qaMicro: '🔬 Under the microscope: how many bits one parameter (weight) takes',
+    qaMicro: 'Under the microscope: how many bits one parameter (weight) takes',
     qaValPrefix: 'Value stored in this parameter: ',
     qaValSuffix: ' (illustrative)',
-    qaFar: '🗺️ Zoom out: how much memory the whole 7B model takes',
+    qaFar: 'Zoom out: how much memory the whole 7B model takes',
     qaBodyPrefix: '7B model body ≈ ',
     qaBodySuffix: ' GB',
     qaNote: 'Bit blocks and values are illustrative · real quantization mixes block by block',
     qaChips: [['fp16', 'FP16 original'], ['q8', 'Compress to Q8'], ['q4', 'Compress to Q4']],
 
-    calcDemoTitle: '🎛️ Interactive · local model memory calculator',
+    calcDemoTitle: 'Interactive · local model memory calculator',
     calcDemoHint: 'Pick parameter count × quantization level and watch the dots on the ruler change color',
     calcSvgAria: 'Memory requirement estimate: where the needed memory sits on a ruler of common 8GB-to-64GB configurations',
     calcNeedMid: ' (billion params) × ',
@@ -266,7 +267,7 @@ Sure! "The weather is nice today."`,
     },
     calcFootnote: 'Rough estimate: the KV cache of a long conversation eats a few more GB; the "Tight" tier means closing big apps and shrinking the context to chance it. Trust real-world testing.',
 
-    goalsTitle: '🎯 What You\'ll Learn',
+    goalsTitle: 'What You\'ll Learn',
     goals: [
       'Run an open-source LLM on your own computer in three steps — no API key, no network, no money',
       'Read the jargon on a model download page: 7B is parameter count, Q4/Q8 are quantization levels, GGUF is the file format',
@@ -274,7 +275,7 @@ Sure! "The weather is nice today."`,
       'Set the right expectations for local models: which jobs to hand them, which still go to the cloud flagships',
     ],
 
-    conceptTitle: '💡 Core Idea: three reasons to "bring the big model home"',
+    conceptTitle: 'Core Idea: three reasons to "bring the big model home"',
     conceptLead: 'Last lesson\'s chatbot had two "umbilical cords": the network cable and the bill — every line goes to the cloud, every token is metered. This lesson we cut both cords: the whole model moves into your computer. There are three reasons it\'s worth the trouble.',
     reasons: [
       { label: 'Reason 1 · Privacy', en: <>Data <b>never leaves</b></>, zh: 'Medical records, contracts, diaries, company code — inference happens entirely in your own memory, runs fine offline, and not a single byte is uploaded. That\'s a hard guarantee no cloud terms can give you.' },
@@ -283,17 +284,17 @@ Sure! "The weather is nice today."`,
     ],
     conceptP: <>This door was pushed open by <b>open-weight models</b> (Lesson 25): Llama, Qwen, and DeepSeek release their trained parameters publicly, and anyone can download them. So only one question remains — how do you fit a behemoth with tens of billions of parameters into your computer with its limited memory? That's exactly the through-line of this lesson.</>,
 
-    runTitle: '🚀 Three lines of command, and the model is home',
+    runTitle: 'Three lines of command, and the model is home',
     runLead: <>Taste the payoff first, theory later. <b>Ollama</b> is currently the most hassle-free local model manager: download, run, and manage all in one — three steps to start chatting (really there\'s only one command to type).</>,
-    runDemoTitle: '⌨️ Terminal · from zero to chatting',
+    runDemoTitle: 'Terminal · from zero to chatting',
     runDemoHint: 'The first run automatically downloads a model file of several GB',
     runFootnote: 'Model names keep getting updated and replaced (the qwen3 series was a popular choice at the time of writing); before running, copy the latest name from the model library on Ollama\'s official site. Don\'t want to touch the command line at all? LM Studio offers the same capability with a graphical interface — just click around with the mouse.',
     runP1: <>Next comes the most satisfying moment of this lesson: <b>once Ollama is installed, it keeps a service resident on port 11434 of your computer, and the language it speaks to the outside is exactly the "OpenAI-compatible API"</b>. In other words, those 30 lines of chat.py from Lesson 26 switch from cloud to local with just two lines changed:</>,
-    switchDemoTitle: '📄 chat.py · change just two lines, cloud to local',
+    switchDemoTitle: 'chat.py · change just two lines, cloud to local',
     switchDemoHint: 'The other 28 lines stay untouched',
     runP2: <>That's the whole meaning of "OpenAI-compatible": <b>not a single line of app code changes, swap models freely</b>. Use a local model for free trial-and-error during development and debugging, then switch back to a cloud flagship for production; next lesson we build RAG, and this switch gets flipped once more.</>,
 
-    jargonTitle: '🔤 Jargon Decoded: what do 7B, Q4, GGUF mean',
+    jargonTitle: 'Jargon Decoded: what do 7B, Q4, GGUF mean',
     jargonLead: 'Open Ollama\'s model library and you\'ll see a row of head-spinning names: qwen3:8b, llama3.3:70b-q4_K_M… Don\'t panic, there are only four bits of jargon in total, and this table is the core value of the lesson:',
     jargonTh: ['Jargon', 'In one plain sentence', 'A bit more'],
     jargonRows: [
@@ -322,13 +323,13 @@ Sure! "The weather is nice today."`,
       </>
     ),
 
-    calcTitle: '🎛️ Interactive: which model can my computer run?',
+    calcTitle: 'Interactive: which model can my computer run?',
     calcLead: <>The first hurdle to running a model locally isn\'t how strong your GPU is, but <b>whether the model fits entirely into memory</b>. Good news: you can estimate it from the name. The lesson\'s one and only formula ——</>,
     formula: 'Memory needed (GB) ≈ parameter count (B) × bytes per parameter × 1.2',
     calcP1: <>What each of the three numbers is: <b>parameter count</b> is the 7, 14, 70 in the name (unit: billion); <b>bytes per parameter</b> is set by the quantization level — FP16 is 2 bytes, Q8 is 1 byte, Q4 is 0.5 byte; <b>× 1.2</b> leaves a 20% margin for runtime overhead. Example: the Q4 version of 7B ≈ 7 × 0.5 × 1.2 ≈ 4.2 GB — a computer with 8GB of memory can run it. The calculator below does all the math for you:</>,
     calcP2: <>The ruler also hides a counterintuitive fact: for running local models, <b>a Mac is actually the sweet-spot machine</b>. A desktop\'s dedicated GPU keeps VRAM and RAM as two separate blocks (a GPU labeled 12GB VRAM means that\'s the ceiling); whereas a Mac\'s <b>unified memory merges VRAM and RAM</b>, so buy 64GB and you can hand a large chunk of it to the model — exactly why that 64GB tier above is so often lit up by Mac players.</>,
 
-    expectTitle: '🪞 Honest Expectations: can run ≠ runs well',
+    expectTitle: 'Honest Expectations: can run ≠ runs well',
     expectLead: 'Lesson 25 said open source is catching up, but be clear-eyed: the 7B quantized version running on your computer is neither the strongest open-source model (you can\'t fit that tier either) nor the cloud frontier — there\'s a clear generation gap in between. It\'s like a home printer: brilliant at printing homework and contracts, but don\'t expect publication-grade art prints.',
     expectLocalTag: 'Hand to local',
     expectLocalBig: <>High-volume, simple, <span className="hl">sensitive</span> jobs</>,
@@ -338,7 +339,7 @@ Sure! "The weather is nice today."`,
     expectCloudNote: 'Multi-step reasoning, long-running Agent tasks, high-quality long-form writing — these are the home turf of frontier models. A local 7B trying to muscle through will only refresh your understanding of "hallucination."',
     expectP: <>Luckily, you\'ve already mastered the best-of-both stance: with the same code, <b>just swap base_url to switch between local and cloud</b>. Sensitive data goes local, the hard bones get tossed to the cloud — that\'s the engineer\'s answer, not picking a side.</>,
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'Installing Ollama means scoring a free ChatGPT',
@@ -352,10 +353,10 @@ Sure! "The weather is nice today."`,
       },
     ],
 
-    bridgeTitle: '➡️ How This Leads to Lesson 28',
+    bridgeTitle: 'How This Leads to Lesson 28',
     bridgeLead: 'You now hold two weapons: calling a cloud API (Lesson 26) and running a model locally (this lesson). But no matter how strong the model, it only knows the world in its training data — it can\'t answer "what do our company\'s documents say." The next lesson turns Lesson 18\'s RAG flowchart into real code: read documents, chunk, embed, retrieve, stitch into the prompt — and build a working private knowledge-base Q&A app with your own hands.',
     bridgeSteps: ['Can call cloud & run local', 'But it doesn\'t know your private docs', 'Turn the RAG flowchart into code', 'Next: RAG in practice'],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quizLead: 'The first two you can do in your head; the third is left to your terminal.',
     quiz: [
       {
@@ -388,7 +389,9 @@ function QaDemo({ c, lang }) {
   const g = QMODES[key]
   const m = c.qmodes[key]
   const savedTxt = key === 'fp16' ? '' : g.savedTxt[lang] || g.savedTxt.zh
-  const wf = (340 * g.size) / 14
+  // 模型体积条与数字一起“缩水”，而不是瞬间换一张图
+  const size = useTween(g.size, 600)
+  const wf = (340 * size) / 14
   return (
     <div className="card demo" style={{ marginTop: 14 }}>
       <div className="demo-head">
@@ -400,23 +403,20 @@ function QaDemo({ c, lang }) {
           <svg id="qa-svg" viewBox="0 0 400 250" width="390" aria-label={c.qaSvgAria}>
             <text x="30" y="22" fontSize="11" fontWeight="600" fill="var(--fg-2)">{c.qaMicro}</text>
             <g>
-              {Array.from({ length: 16 }, (_, i) =>
-                i < g.bits ? (
-                  <rect key={i} x={30 + i * 21.4} y="34" width="18" height="22" rx="4" fill="var(--sky)" fillOpacity="0.85" />
-                ) : (
-                  <rect key={i} x={30 + i * 21.4} y="34" width="18" height="22" rx="4" fill="none" stroke="var(--fg-2)" strokeDasharray="3 3" opacity="0.4" />
-                )
-              )}
+              {Array.from({ length: 16 }, (_, i) => (
+                // 被砍掉的 bit 从高位往回依次熄灭
+                <rect key={i} className={`qbit${i < g.bits ? ' on' : ''}`} style={{ transitionDelay: `${(15 - i) * 22}ms` }} x={30 + i * 21.4} y="34" width="18" height="22" rx="4" />
+              ))}
             </g>
             <text x="30" y="92" fontSize="12" fill="var(--fg-0)">{c.qaValPrefix + g.val + (key === 'fp16' ? '' : c.qaValSuffix)}</text>
             <text x="30" y="124" fontSize="11" fontWeight="600" fill="var(--fg-2)">{c.qaFar}</text>
             <g>
               <rect x="30" y="134" width={wf} height="26" rx="5" fill="var(--sky)" fillOpacity="0.8" />
-              {g.size < 14 && (
-                <rect x={30 + wf + 3} y="134" width={340 - wf - 3} height="26" rx="5" fill="none" stroke="var(--fg-2)" strokeDasharray="4 4" opacity="0.45" />
+              {size < 13.9 && (
+                <rect x={30 + wf + 3} y="134" width={Math.max(0, 340 - wf - 3)} height="26" rx="5" fill="none" stroke="var(--fg-2)" strokeDasharray="4 4" opacity="0.45" />
               )}
             </g>
-            <text x="30" y="182" fontSize="11.5" fill="var(--fg-0)">{c.qaBodyPrefix + g.size + c.qaBodySuffix}</text>
+            <text x="30" y="182" fontSize="11.5" fill="var(--fg-0)">{c.qaBodyPrefix + (Math.abs(size - g.size) < 0.05 ? g.size : size.toFixed(1)) + c.qaBodySuffix}</text>
             <text x="370" y="182" textAnchor="end" fontSize="11.5" fill="var(--sage)">{savedTxt}</text>
             <text x="30" y="218" fontSize="12.5" fill="var(--fg-1)">{m.analogy}</text>
             <text x="30" y="240" fontSize="10" fill="var(--fg-2)">{c.qaNote}</text>
@@ -428,10 +428,12 @@ function QaDemo({ c, lang }) {
               <button key={k} className={`chip${k === key ? ' active' : ''}`} onClick={() => setKey(k)}>{label}</button>
             ))}
           </div>
-          <h4 style={{ marginTop: 14 }}>{m.title}</h4>
-          <div className="period">{m.period}</div>
-          <p>{m.desc}</p>
-          <div className="tags">{m.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          <Swap id={key}>
+            <h4 style={{ marginTop: 14 }}>{m.title}</h4>
+            <div className="period">{m.period}</div>
+            <p>{m.desc}</p>
+            <div className="tags">{m.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          </Swap>
         </div>
       </div>
     </div>
@@ -464,6 +466,7 @@ function CalcDemo({ c }) {
   const [p, setP] = useState(14)
   const [q, setQ] = useState(1)
   const need = p * q * 1.2
+  const needShown = useTween(need, 450)
   let minOk = null
   const rows = CONFIGS.map((mem) => {
     const v = verdictOf(need, mem)
@@ -486,9 +489,9 @@ function CalcDemo({ c }) {
       <div className="demo-body">
         <div className="demo-stage">
           <svg id="calc-svg" viewBox="0 0 400 240" width="400" aria-label={c.calcSvgAria}>
-            <text x="200" y="52" textAnchor="middle" fontSize="30" fontWeight="700" fill="var(--fg-0)">{'≈ ' + fmt(need) + ' GB'}</text>
+            <text x="200" y="52" textAnchor="middle" fontSize="30" fontWeight="700" fill="var(--fg-0)">{'≈ ' + fmt(needShown) + ' GB'}</text>
             <text x="200" y="76" textAnchor="middle" fontSize="11.5" fill="var(--fg-2)">{p + c.calcNeedMid + q + c.calcNeedSuffix}</text>
-            <g id="calc-needle" transform={`translate(${xOf(need).toFixed(1)},0)`}>
+            <g id="calc-needle" style={{ transform: `translateX(${xOf(need).toFixed(1)}px)` }}>
               <line x1="0" y1="92" x2="0" y2="136" stroke="var(--fg-0)" strokeWidth="1.5" strokeDasharray="3 3" />
               <path d="M -6 136 L 6 136 L 0 148 Z" fill="var(--fg-0)" />
             </g>
@@ -530,7 +533,7 @@ function CalcDemo({ c }) {
           <div className="stat-pills">
             {rows.map(({ mem, v }) => <Pill key={mem} type={V[v].pill}>{mem + 'GB → ' + c.calcVerdict[v]}</Pill>)}
           </div>
-          <p style={{ fontSize: 13 }}>{note}</p>
+          <Swap id={note} as="p" style={{ fontSize: 13 }}>{note}</Swap>
           <p className="footnote" style={{ marginTop: 10 }}>{c.calcFootnote}</p>
         </div>
       </div>

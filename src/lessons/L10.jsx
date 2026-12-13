@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lsec, Pill, QuizItem } from '../components/ui.jsx'
+import { Swap, useInView } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -25,7 +26,7 @@ const C = {
         desc: '从概率分布里挑一个词（怎么挑、“温度”如何影响选择，第 14 课讲），接到句尾变成「今天天气真好」—— 然后整条流水线对新句子再跑一遍，预测下下个词。ChatGPT 逐字往外蹦，就是这么来的 —— 下面的“自回归生成器”可以亲手玩这件事。', tags: ['自回归', '第 14 课预告'] },
     },
     pipeAria: 'Transformer 流水线分层图：自下而上依次是输入文本、分词、向量化加位置编码、N 个 Transformer 块、Softmax 输出层、预测下一个 token',
-    pipeTitle: '🏭 Transformer 流水线 · 自下而上',
+    pipeTitle: 'Transformer 流水线 · 自下而上',
     pipeHint: '点击图中各层或右侧按钮切换',
     svg: {
       predictTitle: '⑥ 预测下一个 token',
@@ -45,7 +46,7 @@ const C = {
       inputSub: '「今天天气真」→ 请预测下一个词',
     },
     pipeChips: [['input', '① 输入'], ['token', '② 分词'], ['embed', '③ 向量+位置'], ['block', '④ Transformer 块'], ['softmax', '⑤ Softmax'], ['predict', '⑥ 预测']],
-    walkPause: '⏸ 暂停',
+    walkPause: '‖ 暂停',
     walkPlay: '▶ 自动走一遍流水线',
 
     // ② 自回归生成器
@@ -57,11 +58,11 @@ const C = {
       { note: '「出去走走」是高频搭配，分布又变陡了。每生成一个 token，流水线就完整重跑一遍 —— 没有缓存、没有腹稿。' },
       { note: '句号概率最高 —— 模型判断这句话说完了。真实的大模型里还有一个看不见的「结束」token，生成到它，回答就停笔。' },
     ],
-    genTitle: '⌨️ 文字接龙 · 一次一个 token',
+    genTitle: '文字接龙 · 一次一个 token',
     genHint: '点「蹦出下一个字」逐步生成',
     genHintBars: '模型已就位 —— 点「蹦出下一个字」，看它先给候选词打分、再挑一个',
     genNext: '▸ 蹦出下一个字',
-    genAutoPause: '⏸ 暂停',
+    genAutoPause: '‖ 暂停',
     genAutoPlay: '▶▶ 自动生成',
     genReset: '⟲ 重来',
     genSide0: { title: '第 0 步 · 一切就绪', period: '提示词：「今天天气真」', desc: '点左边的按钮，让模型完整跑一遍流水线：给词表里所有 token 打分、压成概率，再从中挑一个接到句尾。每点一次 = 一次完整的前向计算。（概率为教学示意，量级参考真实模型的典型行为。）', tags: ['提示词 3 个 token', '待生成'] },
@@ -71,7 +72,7 @@ const C = {
     genStepTag: '打分 → 压成概率 → 掷骰子',
 
     // ③ 视野对比
-    scopeTitle: '👀 视野对比 · 同一句话，两种读法',
+    scopeTitle: '视野对比 · 同一句话，两种读法',
     scopeHint: '先选家族，再点任意一个词',
     scopeModes: [['bert', 'BERT · 完形填空'], ['gpt', 'GPT · 文字接龙']],
     scopeAria: '句子：猫把鱼叼回了窝里，点击任意词查看模型视野',
@@ -91,7 +92,7 @@ const C = {
     }),
 
     // 正文
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>说清 2017 年《Attention Is All You Need》为什么是 AI 史的分水岭 —— GPT 和 BERT 的 T，都是 Transformer</>,
       <>沿流水线走完一遍：一句话如何被分词、变向量、反复加工，最后变成“下一个词”的概率分布</>,
@@ -99,7 +100,7 @@ const C = {
       <>用两个硬理由解释 Transformer 为什么淘汰了 RNN：并行训练、长距离依赖</>,
       <>把你在 ChatGPT / Claude 里亲眼见过的现象 —— 逐字蹦出、上下文有上限、同题不同答 —— 一一连回流水线上的具体机制</>,
     ],
-    conceptTitle: '💡 核心概念：不要循环，注意力就够了',
+    conceptTitle: '核心概念：不要循环，注意力就够了',
     conceptLead: '2017 年，Google 的八位研究员发表了一篇论文，标题狂得像宣言 ——《Attention Is All You Need》：注意力就是你需要的一切。潜台词是：统治语言 AI 多年的循环网络（RNN）可以扔了，光靠第 9 课讲的注意力机制，就能搭出更强的架构。他们造出的新架构叫 Transformer。事实证明这不是狂言：GPT 的 T、BERT 的 T 都是它，Claude 和 Gemini 也是它的后代 —— 你今天用到的几乎每个大模型，骨架都是这一副。',
     contrastBefore: '2017 之前 · RNN 时代',
     contrastBeforeBig: <>像传纸条：一个词一个词往后传，<span className="gap">传到后面忘了前面</span></>,
@@ -123,9 +124,9 @@ const C = {
         。
       </>
     ),
-    demo1Title: '🎛️ 交互演示 · 词语加工流水线',
+    demo1Title: '交互演示 · 词语加工流水线',
     demo1Lead: '输入「今天天气真」，看一条 Transformer 流水线怎样把它逐层向上加工，最后给出「好 58% / 不错 21% / 冷 9%」的概率分布。流水线自下而上：从底部的输入文本开始，点击每一层（或右侧按钮）查看它的职责，也可以让它自动走一遍。',
-    mechTitle: '📖 深入展开 · 拆开发动机舱：块里的三件套',
+    mechTitle: '深入展开 · 拆开发动机舱：块里的三件套',
     mechLead: '流水线第④层是整个架构的心脏：几十个一模一样的“块”首尾相接（GPT-3 叠了 96 个）。每个块里只有三样东西 —— 自注意力、前馈网络、残差连接。下面把每一件按“是什么 → 为什么非它不可 → 怎么工作 → 局限在哪”拆透。看懂这一节，你就看懂了所有大模型的发动机。',
     mechs: [
       {
@@ -168,19 +169,19 @@ const C = {
         。
       </>
     ),
-    punchTitle: '📖 两记重拳：它凭什么淘汰 RNN',
+    punchTitle: '两记重拳：它凭什么淘汰 RNN',
     punchLead: '学术界从不缺新架构，Transformer 能横扫一切，靠的不是巧思，而是两个实打实的工程优势。',
-    punchTh: ['较量回合', '🐢 RNN · 串行传纸条', '⚡ Transformer · 并行圆桌会'],
+    punchTh: ['较量回合', 'RNN · 串行传纸条', 'Transformer · 并行圆桌会'],
     punchRows: [
       ['训练速度', '必须等上一个词算完才能算下一个，昂贵的 GPU 大部分时间在围观', '整句话同时计算，GPU 的并行算力被吃满 —— 互联网级语料从“训不动”变成“训得完”'],
       ['长距离依赖', '第 1 个词的信息要传到第 1000 个词，像传话游戏，传着传着就忘了', '第 1 个词和第 1000 个词通过注意力直接对话，距离再远也不衰减'],
       ['各自的账单', '结构简单、推理省内存，但优点到此为止', '注意力的计算量随句长平方增长 —— 这是大模型“上下文窗口”有限的根源（第 17 课）'],
     ],
     punchAfter: <>第一拳尤其致命：大模型时代的入场券是“用海量数据训练超大网络”，而 RNN 的串行天性让它根本排不进这个赛道。<b>不是 RNN 不够聪明，是它喂不饱。</b>“喂得饱”这个工程优势，最终滚成了智能上的代差 —— 这是 AI 史反复上演的剧本：赢在算力友好，而不是赢在精巧。</>,
-    demo2Title: '🎛️ 交互演示 · 自回归生成器：亲手让模型蹦字',
+    demo2Title: '交互演示 · 自回归生成器：亲手让模型蹦字',
     demo2Lead: '流水线一次只产出一个 token。那 ChatGPT 一大段一大段的回答是哪来的？答案：选一个字接到句尾，把新句子重新跑一遍流水线，再选下一个 —— 行话叫“自回归”（autoregressive）。下面亲手跑一遍：每点一次按钮 = 流水线完整运转一次。注意观察每一步的概率分布怎么变（数字为教学示意）。',
     demo2After: <>玩到最后你会发现一件颠覆直觉的事：写「好」的那一刻，模型完全不知道后面会出现「走走」。<b>整句话是六次互相独立的预测拼出来的</b> —— ChatGPT 逐字蹦出回答，不是打字机特效，而是它真实的工作节奏。这也解释了它为什么偶尔“说到一半把自己绕进去”：每一步都只对“下一个字”负责，没有谁在监督全文。</>,
-    phenoTitle: '📖 深入展开 · 你见过的现象，背后全是它',
+    phenoTitle: '深入展开 · 你见过的现象，背后全是它',
     phenoLead: '这一课讲的不是屠龙之技 —— 你每天在 ChatGPT、Claude 里撞见的“怪现象”，几乎条条能在流水线上找到根源。对照着读，机制才算真的学会了。',
     phenoTh: ['你在 ChatGPT / Claude 里看到的', '流水线上的根源'],
     phenoRows: [
@@ -191,7 +192,7 @@ const C = {
       ['让它“一步一步想”，答案明显变聪明；推理模型“思考”得越久越准', '多写的每个字都是新一轮完整的流水线计算 —— 草稿纸就是追加算力。“先打草稿再回答”的全部原理，见第 23 课'],
     ],
     phenoAfter: <>反过来这张表也是“防忽悠指南”：下次看到“我们的 AI 会通篇构思再下笔”之类的宣传，你可以直接对照第一行 —— 只要它是 Transformer 自回归路线，就是一个字一个字蹦的。</>,
-    familyTitle: '📖 两大家族：会读的 BERT，会写的 GPT',
+    familyTitle: '两大家族：会读的 BERT，会写的 GPT',
     familyLead: '原始论文里的 Transformer 是“编码器（encoder）+ 解码器（decoder）”两半拼成的，用来做机器翻译。后来的研究者各取一半，分出了两条路线。',
     familyCards: [
       { label: '编码器路线 · 2018 · Google', en: <>BERT <b>理解型</b></>, zh: <>训练方式是“完形填空”：挖掉句中一个词，让模型看着<b>前后双向</b>的上下文把它填回来。擅长理解类任务 —— 搜索相关度、文本分类、情感判断，Google 搜索曾大规模用它理解你的查询。</> },
@@ -208,7 +209,7 @@ const C = {
         ；GPT 见 Radford 等 2018《Improving Language Understanding by Generative Pre-Training》（OpenAI）。
       </>
     ),
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: 'Transformer 是某个 AI 产品或某个具体模型',
@@ -221,7 +222,7 @@ const C = {
         why: <><b>病因：</b>人说话前往往有完整腹稿，于是把 AI 也想象成这样。实际上 GPT 是“自回归”生成：写第 100 个字时，它自己也不知道第 101 个字是什么 —— 上面的生成器你已经亲手验证过了。第 14 课的温度采样、第 23 课的“先打草稿再回答”，都建立在这个事实之上。</>,
       },
     ],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       { q: '1. Transformer 把整句话并行处理，速度起飞 —— 那它怎么分得清「我打他」和「他打我」？',
         a: <>靠<b>位置编码</b>。并行处理本身不分先后，等于把句子拆成一袋词。所以在向量化时要给每个 token 盖一个“位置戳”（第 1 个、第 2 个……），把并行丢掉的语序信息随向量一起送进流水线。</> },
@@ -232,7 +233,7 @@ const C = {
       { q: '4. 有创业者宣称：“我们用 RNN 在互联网级语料上训练了一个超大模型。”用本课知识，你会提出什么疑虑？',
         a: <>最大疑虑是<b>训练速度</b>：RNN 必须逐词串行计算，GPU 的并行算力用不上，互联网级语料根本喂不进去 —— 这正是当年大家集体转向 Transformer 的原因。其次，RNN 的长距离依赖在长文档上也撑不住。除非对方有真正的架构创新（近年确有让循环结构复兴的新尝试），否则值得追问细节。</> },
     ],
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '到这里，深度学习的四大基石（网络 / 卷积 / 向量 / 注意力）拼成了一台完整的引擎——Transformer。从下一课起进入“大模型篇”：这台引擎到底怎么被练成 ChatGPT？第一步，回到流水线最底层那道被一带而过的工序——分词。模型眼里没有“字”，只有 token；它怎么切、为什么中文更费 token、为什么按 token 计费，下一课全拆开。',
     bridgeSteps: ['引擎已组装（Transformer）', '进入大模型篇', '先看最底层：分词', '下一课：Token'],
   },
@@ -254,7 +255,7 @@ const C = {
         desc: 'Pick a word from the probability distribution (how you pick, and how "temperature" affects the choice, is covered in Lesson 14), append it to the sentence to get 「今天天气真好」 — then the whole pipeline runs again on the new sentence to predict the word after that. ChatGPT spitting out text character by character comes exactly from this — the "autoregressive generator" below lets you play with it hands-on.', tags: ['Autoregressive', 'Lesson 14 preview'] },
     },
     pipeAria: 'Layered diagram of the Transformer pipeline: from bottom to top, input text, tokenization, vectorization plus positional encoding, N Transformer blocks, the Softmax output layer, and predicting the next token',
-    pipeTitle: '🏭 Transformer pipeline · bottom to top',
+    pipeTitle: 'Transformer pipeline · bottom to top',
     pipeHint: 'Click a layer in the diagram or a button on the right to switch',
     svg: {
       predictTitle: '⑥ Predict the next token',
@@ -274,7 +275,7 @@ const C = {
       inputSub: '「今天天气真」 → please predict the next word',
     },
     pipeChips: [['input', '① Input'], ['token', '② Tokenize'], ['embed', '③ Vector+pos'], ['block', '④ Transformer block'], ['softmax', '⑤ Softmax'], ['predict', '⑥ Predict']],
-    walkPause: '⏸ Pause',
+    walkPause: '‖ Pause',
     walkPlay: '▶ Auto-walk the pipeline once',
 
     // ② Autoregressive generator
@@ -286,11 +287,11 @@ const C = {
       { note: '「出去走走」 is a high-frequency pairing, so the distribution sharpens again. Every time a token is generated, the pipeline runs fully again — no cache, no rough draft in mind.' },
       { note: 'The period has the highest probability — the model judges the sentence is finished. In a real large model there is also an invisible "end" token; generate it, and the answer stops.' },
     ],
-    genTitle: '⌨️ Word chain · one token at a time',
+    genTitle: 'Word chain · one token at a time',
     genHint: 'Click "Pop out the next character" to generate step by step',
     genHintBars: 'The model is ready — click "Pop out the next character" to watch it score the candidates first, then pick one',
     genNext: '▸ Pop out the next character',
-    genAutoPause: '⏸ Pause',
+    genAutoPause: '‖ Pause',
     genAutoPlay: '▶▶ Auto-generate',
     genReset: '⟲ Restart',
     genSide0: { title: 'Step 0 · all set', period: 'Prompt: 「今天天气真」', desc: 'Click the button on the left to let the model run the full pipeline once: score every token in the vocabulary, squeeze into probabilities, then pick one and append it to the sentence. Each click = one full forward pass. (Probabilities are illustrative for teaching, with magnitudes referencing typical real-model behavior.)', tags: ['Prompt: 3 tokens', 'To be generated'] },
@@ -300,7 +301,7 @@ const C = {
     genStepTag: 'Score → squeeze into probabilities → roll the dice',
 
     // ③ Scope comparison
-    scopeTitle: '👀 Scope comparison · one sentence, two ways to read it',
+    scopeTitle: 'Scope comparison · one sentence, two ways to read it',
     scopeHint: 'Pick a family first, then click any word',
     scopeModes: [['bert', 'BERT · fill-in-the-blank'], ['gpt', 'GPT · word chain']],
     scopeAria: 'Sentence: 猫把鱼叼回了窝里. Click any word to see the model\'s field of view',
@@ -320,7 +321,7 @@ const C = {
     }),
 
     // Body
-    goalsTitle: '🎯 What You\'ll Learn',
+    goalsTitle: 'What You\'ll Learn',
     goals: [
       <>Explain why the 2017 paper "Attention Is All You Need" was a watershed in AI history — the T in both GPT and BERT is Transformer</>,
       <>Walk the pipeline end to end: how a sentence is tokenized, vectorized, reprocessed over and over, and finally turned into a probability distribution over the "next word"</>,
@@ -328,7 +329,7 @@ const C = {
       <>Use two hard reasons to explain why Transformer rendered RNNs obsolete: parallel training and long-range dependencies</>,
       <>Connect the phenomena you have seen with your own eyes in ChatGPT / Claude — character-by-character output, the context limit, different answers to the same question — back to the specific mechanisms in the pipeline, one by one</>,
     ],
-    conceptTitle: '💡 Core Idea: Forget recurrence, attention is all you need',
+    conceptTitle: 'Core Idea: Forget recurrence, attention is all you need',
     conceptLead: 'In 2017, eight researchers at Google published a paper with a title as bold as a manifesto — "Attention Is All You Need." The subtext: the recurrent networks (RNNs) that had ruled language AI for years could be thrown out, and the attention mechanism from Lesson 9 alone was enough to build a stronger architecture. The new architecture they built is called the Transformer. It turned out to be no idle boast: the T in GPT, the T in BERT, are both it, and Claude and Gemini are its descendants too — almost every large model you use today shares this same skeleton.',
     contrastBefore: 'Before 2017 · the RNN era',
     contrastBeforeBig: <>Like passing notes: word by word down the line, <span className="gap">by the time it reaches the end the start is forgotten</span></>,
@@ -352,9 +353,9 @@ const C = {
         .
       </>
     ),
-    demo1Title: '🎛️ Interactive · The word-processing pipeline',
+    demo1Title: 'Interactive · The word-processing pipeline',
     demo1Lead: 'Enter 「今天天气真」 and watch a Transformer pipeline process it layer by layer upward, finally giving the probability distribution 「好 58% / 不错 21% / 冷 9%」. The pipeline runs bottom to top: starting from the input text at the bottom, click each layer (or a button on the right) to see its job, or let it walk through automatically.',
-    mechTitle: '📖 Going deeper · Opening the engine bay: the three-piece set inside a block',
+    mechTitle: 'Going deeper · Opening the engine bay: the three-piece set inside a block',
     mechLead: 'Layer ④ of the pipeline is the heart of the whole architecture: dozens of identical "blocks" connected end to end (GPT-3 stacked 96). Inside each block there are only three things — self-attention, the feed-forward network, and residual connections. Below we take each apart along "what it is → why it is indispensable → how it works → where its limits lie." Understand this section, and you understand the engine of every large model.',
     mechs: [
       {
@@ -397,19 +398,19 @@ const C = {
         .
       </>
     ),
-    punchTitle: '📖 Two knockout punches: how it rendered RNNs obsolete',
+    punchTitle: 'Two knockout punches: how it rendered RNNs obsolete',
     punchLead: 'Academia is never short of new architectures; the Transformer swept everything not on cleverness but on two solid engineering advantages.',
-    punchTh: ['Round', '🐢 RNN · serial note-passing', '⚡ Transformer · parallel round table'],
+    punchTh: ['Round', 'RNN · serial note-passing', 'Transformer · parallel round table'],
     punchRows: [
       ['Training speed', 'Must wait for the previous word to finish before computing the next; expensive GPUs spend most of their time as spectators', 'The whole sentence is computed at once, saturating the GPU\'s parallel compute — internet-scale corpora go from "untrainable" to "trainable to completion"'],
       ['Long-range dependencies', 'Information from word #1 must travel to word #1000, like a game of telephone, forgotten along the way', 'Word #1 and word #1000 talk directly through attention, with no decay no matter how far apart'],
       ['Each one\'s bill', 'Simple structure, memory-efficient inference, but the upsides end there', 'Attention\'s compute grows with the square of sentence length — this is the root of the limited "context window" in large models (Lesson 17)'],
     ],
     punchAfter: <>The first punch is especially fatal: the ticket into the large-model era is "training a huge network on massive data," and the RNN\'s serial nature simply bars it from this race. <b>It is not that RNNs are not smart enough, it is that they can\'t be fed enough.</b> The engineering advantage of "being feedable" eventually snowballed into a generational gap in intelligence — a script AI history replays over and over: winning by being compute-friendly, not by being ingenious.</>,
-    demo2Title: '🎛️ Interactive · The autoregressive generator: make the model pop out characters yourself',
+    demo2Title: 'Interactive · The autoregressive generator: make the model pop out characters yourself',
     demo2Lead: 'The pipeline only produces one token at a time. So where do ChatGPT\'s big paragraphs of answers come from? The answer: pick a character, append it to the sentence, run the new sentence through the pipeline again, then pick the next — jargon: "autoregressive." Run it yourself below: each button click = one full run of the pipeline. Watch how the probability distribution changes at every step (numbers are illustrative for teaching).',
     demo2After: <>Play to the end and you will discover something counterintuitive: at the moment it wrote 「好」, the model had no idea 「走走」 would appear later. <b>The whole sentence was stitched together from six mutually independent predictions</b> — ChatGPT popping out answers character by character is not a typewriter effect but its genuine working rhythm. This also explains why it occasionally "talks itself into a corner halfway through": each step is responsible only for the "next character," with no one supervising the whole text.</>,
-    phenoTitle: '📖 Going deeper · The phenomena you have seen are all this, behind the scenes',
+    phenoTitle: 'Going deeper · The phenomena you have seen are all this, behind the scenes',
     phenoLead: 'This lesson is not some impractical skill — almost every "weird phenomenon" you bump into daily in ChatGPT and Claude traces back to the pipeline. Read it side by side, and only then have you truly learned the mechanism.',
     phenoTh: ['What you see in ChatGPT / Claude', 'The root in the pipeline'],
     phenoRows: [
@@ -420,7 +421,7 @@ const C = {
       ['Tell it to "think step by step" and the answer gets noticeably smarter; reasoning models get more accurate the longer they "think"', 'Every extra character written is a fresh full run of the pipeline — the scratch paper is added compute. The full principle of "draft first, then answer" is in Lesson 23'],
     ],
     phenoAfter: <>Read in reverse, this table is also an "anti-hype guide": next time you see marketing like "our AI composes the whole piece before putting pen to paper," check it directly against the first row — as long as it is on the Transformer autoregressive route, it pops out one character at a time.</>,
-    familyTitle: '📖 Two great families: BERT that reads, GPT that writes',
+    familyTitle: 'Two great families: BERT that reads, GPT that writes',
     familyLead: 'The Transformer in the original paper was an "encoder + decoder" pieced together from two halves, used for machine translation. Later researchers each took one half, splitting into two routes.',
     familyCards: [
       { label: 'Encoder route · 2018 · Google', en: <>BERT <b>understanding type</b></>, zh: <>Its training method is "fill-in-the-blank": mask a word in the sentence and let the model fill it back in by looking at the context on <b>both sides, bidirectionally</b>. It excels at understanding tasks — search relevance, text classification, sentiment judgment; Google Search once used it at scale to understand your queries.</> },
@@ -437,7 +438,7 @@ const C = {
         ; for GPT see Radford et al. 2018, "Improving Language Understanding by Generative Pre-Training" (OpenAI).
       </>
     ),
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'The Transformer is some AI product or some specific model',
@@ -450,7 +451,7 @@ const C = {
         why: <><b>Cause:</b> people often have a complete rough draft in mind before speaking, so they imagine AI works that way too. In reality GPT generates "autoregressively": when writing the 100th character, it does not itself know what the 101st will be — you already verified this hands-on with the generator above. Lesson 14\'s temperature sampling and Lesson 23\'s "draft first, then answer" are both built on this fact.</>,
       },
     ],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       { q: '1. The Transformer processes the whole sentence in parallel, so speed takes off — then how does it tell 「我打他」 apart from 「他打我」?',
         a: <>By <b>positional encoding</b>. Parallel processing itself has no sense of order, which is like turning the sentence into a bag of words. So during vectorization, each token gets a "position stamp" (1st, 2nd, ...), sending the word-order information that parallelism threw away into the pipeline along with the vector.</> },
@@ -461,7 +462,7 @@ const C = {
       { q: '4. An entrepreneur claims: "We trained a huge model with an RNN on an internet-scale corpus." Using this lesson\'s knowledge, what concern would you raise?',
         a: <>The biggest concern is <b>training speed</b>: an RNN must compute word by word serially, so the GPU\'s parallel compute goes unused and an internet-scale corpus simply cannot be fed in — exactly why everyone collectively switched to the Transformer back then. Next, the RNN\'s long-range dependencies also fail to hold up on long documents. Unless they have a genuine architectural innovation (in recent years there have indeed been new attempts to revive recurrent structures), it is worth pressing for details.</> },
     ],
-    bridgeTitle: '➡️ How This Leads to Lesson 11',
+    bridgeTitle: 'How This Leads to Lesson 11',
     bridgeLead: 'With this, the four pillars of deep learning (networks / convolution / vectors / attention) come together into a complete engine — the Transformer. From the next lesson on, we enter the "large models" stage: how exactly is this engine trained into ChatGPT? The first step is to return to that bottom stage of the pipeline we glossed over — tokenization. In the model\'s eyes there are no "characters," only tokens; how it splits them, why Chinese costs more tokens, and why you\'re billed per token — the next lesson takes it all apart.',
     bridgeSteps: ['Engine assembled (Transformer)', 'Enter the large-models stage', 'First, the bottom stage: tokenization', 'Next: Tokens'],
   },
@@ -471,13 +472,17 @@ const C = {
 // ① Transformer 流水线分层图
 // ============================================================
 const TF_ORDER = ['input', 'token', 'embed', 'block', 'softmax', 'predict']
+// 各层在图中的纵向中心：左侧进度轨上的“数据粒子”停在当前层旁边
+const TF_Y = { input: 577, token: 503, embed: 428, block: 278, softmax: 134, predict: 51 }
+const RAIL_Y0 = 577, RAIL_Y1 = 51
 
 function PipelineDemo({ c }) {
   const [key, setKey] = useState('input')
   const [walking, setWalking] = useState(false)
   const walkRef = useRef(null)
   const idxRef = useRef(0)
-  const pulseRef = useRef(null)
+  const rootRef = useRef(null)
+  const visible = useInView(rootRef)
   const reduced = reduceMotion()
 
   function stopWalk() {
@@ -497,30 +502,17 @@ function PipelineDemo({ c }) {
   }
   const pick = (k) => { stopWalk(); setKey(k) }
 
-  // 信号脉冲：一粒数据自下而上跑完流水线
-  useEffect(() => {
-    if (reduced) return
-    const dot = pulseRef.current
-    if (!dot) return
-    const Y0 = 596, Y1 = 18, PERIOD = 5600
-    let raf = 0
-    const frame = (t) => {
-      const p = (t % PERIOD) / PERIOD
-      dot.setAttribute('cy', (Y0 + (Y1 - Y0) * p).toFixed(1))
-      dot.setAttribute('opacity', p < 0.03 || p > 0.97 ? '0' : '0.9')
-      raf = requestAnimationFrame(frame)
-    }
-    raf = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(raf)
-  }, [])
   useEffect(() => () => { if (walkRef.current) clearInterval(walkRef.current) }, [])
+  // 滚出视口时暂停自动走查
+  useEffect(() => { if (!visible && walkRef.current) stopWalk() }, [visible])
 
   const cls = (k) => `tf-layer${k === key ? ' active' : ' dim'}`
   const d = c.tfData[key]
   const s = c.svg
+  const railDone = (RAIL_Y0 - TF_Y[key]) / (RAIL_Y0 - RAIL_Y1) // 0..1：数据已经走到多高
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{c.pipeTitle}</span>
         <span className="demo-hint">{c.pipeHint}</span>
@@ -600,7 +592,13 @@ function PipelineDemo({ c }) {
               <text x="170" y="572" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="var(--fg-0)">{s.inputTitle}</text>
               <text x="170" y="589" textAnchor="middle" fontSize="11" fill="var(--fg-1)">{s.inputSub}</text>
             </g>
-            {!reduced && <circle ref={pulseRef} cx="170" cy="596" r="4" fill="var(--terracotta)" opacity="0" />}
+            {/* 左侧进度轨：数据自下而上走到当前层 */}
+            <line x1="18" y1={RAIL_Y0} x2="18" y2={RAIL_Y1} stroke="var(--hairline-strong)" strokeWidth="2" strokeLinecap="round" />
+            <line className="tf-rail-fill" x1="18" y1={RAIL_Y0} x2="18" y2={RAIL_Y1} pathLength="1" stroke="var(--terracotta)" strokeWidth="2" strokeLinecap="round" style={{ strokeDashoffset: 1 - railDone }} />
+            <g className="tf-rail-dot" style={{ transform: `translateY(${TF_Y[key]}px)` }}>
+              <circle className="ping" cx="18" cy="0" r="6" />
+              <circle cx="18" cy="0" r="5" fill="var(--terracotta)" stroke="var(--bg-card)" strokeWidth="1.5" />
+            </g>
           </svg>
         </div>
         <div className="demo-side">
@@ -614,10 +612,12 @@ function PipelineDemo({ c }) {
               <button className={`chip${walking ? ' active' : ''}`} onClick={() => (walking ? stopWalk() : startWalk())}>{walking ? c.walkPause : c.walkPlay}</button>
             </div>
           )}
-          <h4 style={{ marginTop: 14 }}>{d.title}</h4>
-          <div className="period">{d.period}</div>
-          <p>{d.desc}</p>
-          <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          <Swap id={key}>
+            <h4 style={{ marginTop: 14 }}>{d.title}</h4>
+            <div className="period">{d.period}</div>
+            <p>{d.desc}</p>
+            <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          </Swap>
         </div>
       </div>
     </div>
@@ -670,6 +670,10 @@ function GenDemo({ c }) {
     return () => { if (autoRef.current) clearInterval(autoRef.current) }
   }, [])
 
+  const rootRef = useRef(null)
+  const visible = useInView(rootRef)
+  useEffect(() => { if (!visible && autoRef.current) stopAuto() }, [visible])
+
   const done = step >= GEN_LEN
   const cur = step > 0
     ? { pick: GEN_PICKS[step - 1], cands: GEN_CANDS[step - 1], note: c.genSteps[step - 1].note }
@@ -682,7 +686,7 @@ function GenDemo({ c }) {
   else side = { title: c.genStepTitle(step, cur.pick), period: c.genStepPeriod(step), desc: cur.note, tags: [c.genStepTag] }
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{c.genTitle}</span>
         <span className="demo-hint">{c.genHint}</span>
@@ -700,7 +704,7 @@ function GenDemo({ c }) {
             {cur ? cur.cands.map((cand, i) => {
               const picked = cand[0] === cur.pick
               return (
-                <div key={i} className={`gbar${picked ? ' pick' : ''}`}>
+                <div key={`${step}-${i}`} className={`gbar${picked ? ' pick' : ''}`} style={{ '--w': cand[1] + '%', '--i': i }}>
                   <span className="gtok">{cand[0]}</span>
                   <div className="gtrack"><div className="gfill" style={{ width: cand[1] + '%' }} /></div>
                   <span className="gpct">{cand[1]}%{picked ? ' ✓' : ''}</span>
@@ -714,12 +718,12 @@ function GenDemo({ c }) {
             <button className="chip" onClick={reset}>{c.genReset}</button>
           </div>
         </div>
-        <div className="demo-side">
+        <Swap id={step} className="demo-side">
           <h4>{side.title}</h4>
           <div className="period">{side.period}</div>
           <p>{side.desc}</p>
           <div className="tags">{side.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
-        </div>
+        </Swap>
       </div>
     </div>
   )
@@ -770,12 +774,12 @@ function ScopeDemo({ c }) {
             <span><span className="sw" style={{ background: 'var(--bg-inset)', border: '1px solid var(--hairline-strong)', opacity: 0.4 }} />{c.scopeLegend.blind}</span>
           </div>
         </div>
-        <div className="demo-side">
+        <Swap id={`${mode}-${pos}`} className="demo-side">
           <h4>{side.title}</h4>
           <div className="period">{side.period}</div>
           <p>{side.desc}</p>
           <div className="tags">{side.tags.map(([t, label], i) => <Pill key={i} type={t}>{label}</Pill>)}</div>
-        </div>
+        </Swap>
       </div>
     </div>
   )

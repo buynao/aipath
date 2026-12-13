@@ -7,6 +7,7 @@ import {
   FlipCard,
   QuizItem,
 } from "../components/ui.jsx";
+import { Swap } from "../components/motion.jsx";
 import { useLang } from "../i18n/LangContext.jsx";
 
 // 双语内容层：结构 / class / 交互均不变，仅文本按语言取用。
@@ -45,17 +46,17 @@ const C = {
         { key: "ml", label: "机器学习" },
         { key: "dl", label: "深度学习" },
       ],
-      panelTitle: "🎛️ 交互演示 · AI 的三个圈",
+      panelTitle: "交互演示 · AI 的三个圈",
       panelHint: "点击圆环或下方按钮切换",
     },
-    goalsTitle: "🎯 你将学会",
+    goalsTitle: "你将学会",
     goals: [
       "一句话说清人工智能（artificial intelligence, AI）、机器学习（machine learning, ML）、深度学习（deep learning, DL）的包含关系，看新闻不再发懵",
       "知道三个圈各自的代表技术和典型产品",
       "掌握四个判断问题：一个产品到底是在学习，还是只是写死的规则",
       "明白 2012 年深度学习爆发的三件事：数据、算力、模型结构",
     ],
-    conceptTitle: "💡 核心概念：三个套在一起的圈",
+    conceptTitle: "核心概念：三个套在一起的圈",
     conceptLead:
       "人工智能是最大的圈，机器学习是其中一种实现方式，深度学习又是机器学习里最重要的一类方法。它们像三个套在一起的圆：AI 包含机器学习，机器学习包含深度学习。今天刷屏的大多数 AI 产品 —— ChatGPT、Midjourney、自动驾驶感知 —— 都在最里面那个小圈里。点击下图的每一环看看。",
     conceptSourceNote: (
@@ -67,7 +68,7 @@ const C = {
         。
       </>
     ),
-    threeTitle: "📖 三个圈，三句话",
+    threeTitle: "三个圈，三句话",
     threeLead: "把它们各自最关键的一句话记住，这一课的核心就掌握了。",
     useCards: [
       {
@@ -114,7 +115,7 @@ const C = {
         ),
       },
     ],
-    handsTitle: "🎛️ 动手分一分",
+    handsTitle: "动手分一分",
     handsLead:
       "下面 6 个东西分别属于哪个圈？先自己判断，再点卡片揭晓答案。判断标准只有一条：它有没有从数据中学习？用的是不是神经网络？",
     flips: [
@@ -149,7 +150,7 @@ const C = {
         why: "从你和千万用户的行为数据中学习偏好。常见做法会根据相似用户的行为来推荐，新一代系统也开始用深度学习。",
       },
     ],
-    judgeTitle: "🔎 一眼判断：它是真的在学习吗",
+    judgeTitle: "一眼判断：它是真的在学习吗",
     judgeLead:
       "很多产品都会把“智能”写在宣传页上，但技术上是不是机器学习，不能只看名字。你可以按下面四个问题快速判断。",
     judgeCards: [
@@ -174,7 +175,7 @@ const C = {
         body: <>真正的学习系统通常能用准确率、召回率、点击率、错误率等指标评估。只说“更智能”，却说不清怎么变好，多半要谨慎。</>,
       },
     ],
-    boomTitle: "📖 为什么 2012 年突然爆发",
+    boomTitle: "为什么 2012 年突然爆发",
     boomLead:
       "深度学习不是 2012 年才被发明。它在此前已经研究了很多年，只是长期受限于数据不够、算力不够、训练技巧不成熟。2012 年像一个拐点，是因为三件事终于凑到了一起。",
     boomCards: [
@@ -207,11 +208,11 @@ const C = {
         。
       </>
     ),
-    bridgeTitle: "➡️ 下一课怎么接上",
+    bridgeTitle: "下一课怎么接上",
     bridgeLead:
       "第一课只负责把地图摊开：AI 是大领域，机器学习是从数据里找规律，深度学习是用多层神经网络找规律。下一课会把“从数据里找规律”拆开，看它为什么比人手写规则更有弹性。",
     bridgeSteps: ["人写规则", "规则越写越多", "机器从数据里找规则", "进入机器学习"],
-    pitfallsTitle: "⚠️ 常见误区",
+    pitfallsTitle: "常见误区",
     pitfalls: [
       {
         bad: "AI 就是机器人",
@@ -248,7 +249,7 @@ const C = {
         ),
       },
     ],
-    quizTitle: "✍️ 小练习",
+    quizTitle: "小练习",
     quiz: [
       {
         q: "1. 判断：所有深度学习模型都是机器学习模型吗？所有机器学习系统都是 AI 吗？",
@@ -324,17 +325,17 @@ const C = {
         { key: "ml", label: "Machine Learning" },
         { key: "dl", label: "Deep Learning" },
       ],
-      panelTitle: "🎛️ Interactive · The Three Circles of AI",
+      panelTitle: "Interactive · The Three Circles of AI",
       panelHint: "Click a ring or a button below to switch",
     },
-    goalsTitle: "🎯 What You’ll Learn",
+    goalsTitle: "What You’ll Learn",
     goals: [
       "State in one sentence how AI, machine learning, and deep learning nest — and stop feeling lost reading the news",
       "Know the signature techniques and typical products of each circle",
       "Master four questions: is a product actually learning, or just running hard-coded rules",
       "Understand the three things behind deep learning’s 2012 breakout: data, compute, and network architecture",
     ],
-    conceptTitle: "💡 Core Idea: Three Nested Circles",
+    conceptTitle: "Core Idea: Three Nested Circles",
     conceptLead:
       "AI is the biggest circle (a dream), machine learning is one circle inside it (a route), and deep learning is a smaller circle still (a method). Almost every AI in the headlines today — ChatGPT, Midjourney, self-driving — lives in that innermost circle. Click each ring below.",
     conceptSourceNote: (
@@ -346,7 +347,7 @@ const C = {
         .
       </>
     ),
-    threeTitle: "📖 Three Circles, Three Sentences",
+    threeTitle: "Three Circles, Three Sentences",
     threeLead:
       "Memorize the single most important sentence for each, and this lesson has already paid for itself.",
     useCards: [
@@ -396,7 +397,7 @@ const C = {
         ),
       },
     ],
-    handsTitle: "🎛️ Sort Them Yourself",
+    handsTitle: "Sort Them Yourself",
     handsLead:
       "Which circle does each of the 6 things below belong to? Decide for yourself first, then tap a card to reveal the answer. There’s just one test: does it learn from data? Does it use a neural network?",
     flips: [
@@ -431,7 +432,7 @@ const C = {
         why: "It learns your preferences from your behavior and that of millions of users. The classic approach uses collaborative filtering; newer ones increasingly use deep learning.",
       },
     ],
-    judgeTitle: "🔎 Quick Test: Is It Actually Learning?",
+    judgeTitle: "Quick Test: Is It Actually Learning?",
     judgeLead:
       "Plenty of products put “smart” on the landing page. To decide whether it is technically machine learning, ignore the label and ask four questions.",
     judgeCards: [
@@ -456,7 +457,7 @@ const C = {
         body: <>Real learning systems are usually evaluated with accuracy, recall, click-through rate, error rate, or similar metrics. “Smarter” without a metric deserves skepticism.</>,
       },
     ],
-    boomTitle: "📖 Why 2012 Became the Breakout Year",
+    boomTitle: "Why 2012 Became the Breakout Year",
     boomLead:
       "Deep learning was not invented in 2012. It had been studied for decades, but for a long time the data was too small, compute too weak, and training tricks too immature. Around 2012, three things finally lined up.",
     boomCards: [
@@ -489,11 +490,11 @@ const C = {
         .
       </>
     ),
-    bridgeTitle: "➡️ How This Leads to Lesson 2",
+    bridgeTitle: "How This Leads to Lesson 2",
     bridgeLead:
       "Lesson 1 lays out the map: AI is the broad field, machine learning finds patterns from data, and deep learning finds patterns with many-layer neural networks. Lesson 2 zooms into that middle idea: why learning rules from data is more flexible than hand-writing rules.",
     bridgeSteps: ["Humans write rules", "Rules keep piling up", "Machines learn rules from data", "Enter machine learning"],
-    pitfallsTitle: "⚠️ Common Misconceptions",
+    pitfallsTitle: "Common Misconceptions",
     pitfalls: [
       {
         bad: "AI is just robots",
@@ -533,7 +534,7 @@ const C = {
         ),
       },
     ],
-    quizTitle: "✍️ Quick Quiz",
+    quizTitle: "Quick Quiz",
     quiz: [
       {
         q: "1. True or false: are all deep-learning models machine-learning models? Are all machine-learning systems AI?",
@@ -676,16 +677,18 @@ function VennDemo({ c }) {
   const side = (
     <>
       <Chips options={c.chips} value={key} onChange={setKey} />
-      <h4 style={{ marginTop: 14 }}>{d.title}</h4>
-      <div className="period">{d.period}</div>
-      <p>{d.desc}</p>
-      <div className="tags">
-        {d.tags.map((t) => (
-          <Pill key={t} type="ink">
-            {t}
-          </Pill>
-        ))}
-      </div>
+      <Swap id={key}>
+        <h4 style={{ marginTop: 14 }}>{d.title}</h4>
+        <div className="period">{d.period}</div>
+        <p>{d.desc}</p>
+        <div className="tags">
+          {d.tags.map((t) => (
+            <Pill key={t} type="ink">
+              {t}
+            </Pill>
+          ))}
+        </div>
+      </Swap>
     </>
   );
 

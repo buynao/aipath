@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useLang } from '../../i18n/LangContext.jsx'
+import { useLang, useUI } from '../../i18n/LangContext.jsx'
 
 // 首页 hero：一个“正在思考的 LLM”
 // 逐字打字机生成课程相关的句子，同时展示它脑中的活动：
@@ -83,7 +83,6 @@ const C = {
     zones: { strict: '严谨', balanced: '平衡', wild: '放飞' },
     done: '生成完毕，换一句…',
     guessing: (pos, total) => `正在猜第 ${pos + 1} / ${total} 个字`,
-    statusR: '第 15 课 · 下一个字的游戏',
     sideLabel: '它脑中的候选 · 下一个字',
     tempHint: '往右拧，看它开始胡说八道 →',
   },
@@ -143,7 +142,6 @@ const C = {
     zones: { strict: 'strict', balanced: 'balanced', wild: 'wild' },
     done: 'Done — on to the next…',
     guessing: (pos, total) => `Guessing token ${pos + 1} / ${total}`,
-    statusR: 'Lesson 15 · The next-token game',
     sideLabel: 'Candidates in its mind · next token',
     tempHint: 'Crank it up and watch it ramble →',
   },
@@ -193,6 +191,7 @@ function tempZone(t, zones) {
 export default function LLMHero() {
   const { lang } = useLang()
   const L = C[lang] || C.zh
+  const statusR = useUI().home.heroStatus
   const SENTENCES = L.sentences
   const SILLY = L.silly
 
@@ -329,7 +328,7 @@ export default function LLMHero() {
       <div className="lh-status">
         <span className={'lh-dot' + (done ? ' ok' : '')} />
         {done ? L.done : L.guessing(pos, total)}
-        <span className="lh-status-r">{L.statusR}</span>
+        <span className="lh-status-r">{statusR}</span>
       </div>
 
       <div className="lh-main">

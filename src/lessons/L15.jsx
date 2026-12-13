@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, Pill, QuizItem } from '../components/ui.jsx'
+import { Swap } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // ============================================================
@@ -23,9 +24,9 @@ const C = {
   zh: {
     info: {
       pow: { title: '幂律下降：一条能外推的直线', period: 'OpenAI 2020 · Kaplan 等 / DeepMind 2022',
-        desc: '横纵轴都换成对数刻度后，损失随参数、数据、算力的放大各自走成直线。实心点 = 真实训过的小模型；虚线与空心点 = 拿尺子延长直线，“预读”还没训的大模型成绩。',
-        tags: ['可预测', '先小后大', '军备竞赛的保险单'],
-        note: '三条线纵向错开只为看清，斜率为手绘示意；真实论文里横轴跨越七个以上数量级，点依然排成直线。' },
+        desc: '横纵轴都换成对数刻度后，只要另外两个因素不卡脖子，损失随参数、数据、算力的放大各自走成直线。实心点 = 真实训过的小模型；虚线与空心点 = 拿尺子延长直线，“预读”还没训的大模型成绩。',
+        tags: ['经验幂律', '先小后大', '军备竞赛的保险单'],
+        note: '三条线横轴单位不同（参数个数 / token 数 / 浮点运算次数），纵向错开且同框只为对比形状；真实论文里横轴跨越七个以上数量级，点依然排成直线。' },
       emg: { title: '涌现跳变：趴了很久，猛地起跳', period: 'Wei 等 2022 · 多步算术（示意）',
         desc: '灰色虚线：平均损失全程平滑下降，毫无异动。红线：「多步算术全对率」在临界规模前几乎贴零，跨线后陡然蹿升 —— 这就是被称为“涌现”的现象。',
         tags: ['临界规模', '全对才得分', '仍在争论'],
@@ -33,7 +34,7 @@ const C = {
     },
     powLabels: { param: '参数量', data: '数据量', compute: '算力' },
 
-    demoTitle: '🎛️ 交互演示 · 可预测的损失 vs 不可预测的能力',
+    demoTitle: '交互演示 · 可预测的损失 vs 不可预测的能力',
     demoHint: '点右侧胶囊切换两张图',
     powAria: '示意图：对数坐标下损失随参数、数据、算力放大各自沿直线下降',
     powYAxis: '损失（越低越好 · 对数刻度）',
@@ -53,23 +54,29 @@ const C = {
     focusLabel: '聚焦一条线：',
     focusChips: [['all', '全部'], ['param', '参数量'], ['data', '数据量'], ['compute', '算力']],
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
-      <>看懂大模型军备竞赛的底层逻辑：幂律让「砸 1 亿美元能买到多强」在开训之前就可以预读</>,
+      <>说清 Scaling Laws 到底是什么：大模型的预测误差几乎只由参数、数据、算力三个规模决定，并按平滑幂律下降——这让「砸 1 亿美元能买到多强」在开训前就可以外推预读</>,
       <>掌握 Chinchilla 配平法则：参数与数据要按比例喂（经验比约每参数配 20 个 token），光堆参数是“营养不良”</>,
       <>理解涌现与它的争议：为什么平均分平滑上涨，多步推理却像“突然开窍”—— 以及这可能是评分方式造成的假象</>,
       <>看清 2024 年后的转向：纯堆参数收益放缓，前沿押注测试时计算与数据质量（第 23 课预告）</>,
     ],
 
-    conceptTitle: '💡 核心概念：开炉之前，结果已经写在直线上',
-    conceptLead: '先看一个让外行费解的新闻现象：某公司宣布融资几十亿美元，要建“十万卡集群”训练下一代模型 —— 钱还没花，CEO 已经敢向投资人保证新模型会强多少。要知道一次旗舰训练烧掉上亿美元、跑好几个月、中途不能重来，这种“赌局”怎么敢开？答案是：这根本不是赌局。2020 年 OpenAI 的研究者（Kaplan 等人）系统地做了一件笨功夫的事 —— 训练一大批从小到大的语言模型，记下每个的损失，然后发现了本课的主角。',
+    conceptTitle: '核心概念：Scaling Laws 到底是什么',
+    conceptLead: '先用一句话给它下定义：Scaling Laws（缩放定律）是 2020 年 OpenAI 研究者（Kaplan 等人）通过大量实验总结出的一组经验规律——大模型的预测误差（损失，loss），几乎只由参数量、数据量、算力三个“规模数字”决定，并且会随着它们的增大按极其稳定的幂律平滑下降。这解释了一个让外行费解的现象：一次旗舰训练烧掉上亿美元、跑好几个月、中途不能重来，为什么厂商在开炉前就敢向投资人保证新模型会强多少？因为这根本不是盲目炼丹，而是一条可以提前算账的经验曲线。',
     contrastTagA: '直觉印象',
-    contrastBigA: <>训大模型像炼丹 <span className="gap">→</span> 开炉前没人知道结果</>,
-    contrastNoteA: '按这个理解，没有谁敢在训练前就向董事会承诺性能 —— 可厂商偏偏敢，而且一代接一代地敢。',
-    contrastTagB: '真实机制',
-    contrastBigB: <>损失沿幂律平滑下降，小模型画线、大模型<span className="hl">外推</span></>,
-    contrastNoteB: '规模横跨好几个数量级，这条规律都不打弯。大模型的成绩，在开训之前就写在直线的延长线上。',
-    conceptP1: <>先复习一个词：<b>损失（loss）</b>，就是预训练那场“猜下一个词”考试的平均错误程度（第 12 课），越低说明模型的语言功力越深。Kaplan 等人发现：把模型放大，损失的下降不是忽快忽慢的玄学，而是惊人地规律 ——<b>参数量每扩大 10 倍，损失就按一个固定的比例再降一截；数据量、算力也各自如此</b>。这种“每翻 10 倍、按固定比例改善”的规律，数学上叫<b>幂律</b>（power law）。你不需要记定义，只需要记它最值钱的性质：把坐标纸换成对数刻度（每一格代表 ×10），幂律曲线就变成一条<b>笔直的线</b> —— 而直线，是可以拿尺子往右延长的。于是整个流程变成四步：</>,
+    contrastBigA: <>训大模型像炼丹 <span className="gap">→</span> 靠精巧调参，开炉前没人知道结果</>,
+    contrastNoteA: '按传统直觉，模型强不强取决于算法奇技淫巧，烧上亿美元前谁也不敢打包票 —— 可厂商偏偏一代接一代地敢。',
+    contrastTagB: 'Scaling Laws',
+    contrastBigB: <>损失只认<span className="hl">规模</span>且沿幂律下降 <span className="gap">→</span> 小模型画线、大模型外推</>,
+    contrastNoteB: '只要把参数、数据、算力一起放大，损失就跨数量级平滑下降。大模型的成绩，开训前就写在直线的延长线上。',
+    conceptDefIntro: <>先复习一个词：<b>损失（loss）</b>，就是预训练那场“猜下一个词”考试的平均错误程度（第 12 课），越低说明语言功力越深。把 Scaling Laws 拆开，它真正震撼业界的其实是<b>三层发现</b>：</>,
+    lawCards: [
+      { label: '发现 ① · 规模压倒微调', en: <><b>参数、数据、算力</b>决定大局</>, zh: '在 Transformer 框架下，只要架构设计不离谱，微调层数、宽度、注意力头数带来的差别很小；真正决定强弱的，是参数量（N）、数据量（D）、算力（C）这三个粗暴的规模数字——这就是“大力出奇迹”的本意。' },
+      { label: '发现 ② · 幂律平滑下降', en: <>横跨数量级，<b>对数纸上走直线</b></>, zh: '只要另外两个因素不卡脖子，任一规模每放大固定倍数（比如 ×10），损失就按固定比例往下降一截（逼近自然语言固有的下限，不会降到 0）。把坐标轴换成对数刻度（每一格 = ×10），这条曲线就是一条笔直的线，横跨 6～7 个数量级都不弯。' },
+      { label: '发现 ③ · 收益递减但可算', en: <>越往右<b>越贵</b>，但结果能提前读</>, zh: '幂律下降很慢（指数很小）：想让损失再降同样一截，投入不是翻倍，而是 ×10、×100 地暴涨。但它足够稳定——正因如此，才能用便宜小模型画线，把大模型的最终损失提前算出来。' },
+    ],
+    conceptP1: <>弄清定律本身后，再看它最值钱的<b>工程用法</b>：既然对数坐标纸上是一条笔直的线，那就可以拿尺子往右延长。于是旗舰训练前的“算账流程”变成四步：</>,
     useCards1: [
       { label: '第 1 步 · 便宜', en: <>训<b>一排小模型</b></>, zh: '从小到大训一串模型，每个都便宜，几天就出结果 —— 成本只是目标大模型的千分之一、万分之一。' },
       { label: '第 2 步 · 描点', en: <>对数纸上<b>描点</b></>, zh: '横轴是规模、纵轴是损失，都换成对数刻度，把每个小模型的成绩点上去。' },
@@ -87,10 +94,10 @@ const C = {
       [<><b>模型名字里的 7B、70B、405B</b></>, '参数量（Billion，十亿）是幂律三轴之一，规模最直观的标尺'],
       [<><b>GPT-4 还没发布，OpenAI 内部已知道它大概多强</b></>, '小模型实验 + 外推，万分之一的算力提前锁定答案'],
     ],
-    conceptP4: <>不过注意两件事。第一，幂律预测的是<b>损失</b> —— 一张几十万道猜词题的<b>平均成绩单</b>；平均分可以外推，“会不会做某一类题”却未必跟着平均分平滑变化（涌现一节见）。第二，“参数、数据、算力”三个轴该按什么比例加大，2020 年的论文给出了一个<b>误导业界两年</b>的答案 —— 先说这件事。</>,
+    conceptP4: <>不过注意两件事。第一，幂律预测的是<b>损失</b> —— 一张几十万道猜词题的<b>平均成绩单</b>；平均分可以外推，“会不会做某一类题”却未必跟着平均分平滑变化（涌现一节见）。第二，前面强调过：单轴走成直线的前提是<b>另外两个因素不卡脖子</b>——光加参数不加数据，曲线其实会很快撞墙走平。而训练总算力大致等于 <b>参数量 × 数据量</b>（约 6 × N × D），预算固定时该把钱分给“更大的脑袋”还是“更多的数据”，2020 年的论文给出了一个<b>误导业界两年</b>的答案 —— 先说这件事。</>,
 
-    chinTitle: '📖 Chinchilla：光堆参数不够，参数和数据要配平',
-    chinLead: '一次训练烧掉的算力，大致由两样东西相乘决定：模型多大（参数量）× 喂了多少数据（token 数）。预算固定时，这是一道分配题 —— 要更大的脑袋，还是让脑袋多读书？2020 年的论文给的答案偏向“脑袋优先”，于是业界掀起一场纯粹的参数竞赛：GPT-3 1750 亿、Gopher 2800 亿、Megatron-Turing 5300 亿……参数翻了几倍，喂的数据却几乎停在原地（几千亿 token 上下）。',
+    chinTitle: 'Chinchilla：光堆参数不够，参数和数据要配平',
+    chinLead: '既然训练总算力大致由“参数量 × 数据量”决定，那么在预算固定时，这就是一道分配题 —— 要更大的脑袋，还是让脑袋多读书？2020 年的论文给的答案偏向“脑袋优先”，于是业界掀起一场纯粹的参数竞赛：GPT-3 1750 亿、Gopher 2800 亿、Megatron-Turing 5300 亿……参数翻了几倍，喂的数据却几乎停在原地（几千亿 token 上下）。',
     chinP1: <>2022 年，DeepMind 决定重做这道分配题：训练 <b>400 多个</b>不同“大小 × 饭量”组合的模型，逐一比较同样预算下谁最强。结论震动业界 ——<b>最优配比大约是每 1 个参数配 20 个 token</b>。按这把尺子一量，当时所有的巨无霸模型集体“露馅”：</>,
     exampleEnB: 'Gopher：2800 亿参数，按配比该喂约 5.6 万亿 token —— 实际只喂了约 3000 亿，不到所需的二十分之一。',
     exampleZhB: <>一身巨人的骨架，没吃过几顿饱饭 —— 这就是“<b>营养不良</b>”：钱大量花在撑大脑容量上，脑子里却没装进足够的世界。参数是潜力，数据才是把潜力填满的东西。</>,
@@ -103,7 +110,7 @@ const C = {
       ['成绩', '营养不良的巨人', <>吃饱饭的小个子，<b>全面胜出</b></>],
     ],
     chinP3: <>同样的钱，换个分法，白捡一截性能 —— 此后所有前沿实验室的训练配方都被改写。至于 2020 年为什么算错，复盘原因相当技术化（一些训练设置没随规模调对，导致低估了数据的价值），对我们重要的是教训：<b>Scaling 不是无脑堆某一个轴，三个轴要配平着一起放大。</b></>,
-    chinP4: '但故事还有反转：20 : 1 是“训练预算固定”下的最优解，后来大家发现真正该算的是另一本账 —— 模型训完要被调用亿万次，小模型每次调用便宜得多。于是厂商开始故意“过量喂养”：给几十亿参数的小模型喂上十几万亿 token（每参数上千个，远超 20 : 1），多花的训练费靠之后亿万次的便宜调用赚回来。你手机上能离线跑动的那些小模型，多半就是这么喂出来的。这不是 Chinchilla 错了，而是优化目标从“训练最划算”换成了“训练 + 服务总账最划算”—— 法则没变，账本变了。',
+    chinP4: '但故事还有反转：20 : 1 是“训练预算固定”下的最优解，后来大家发现真正该算的是另一本账 —— 模型训完要被调用亿万次，小模型每次调用便宜得多。于是厂商开始故意“过量喂养”：比如 Llama 3 8B 只有 80 亿参数，却被喂了 15 万亿 token（接近每参数 1900 个，远超 20 : 1），多花的训练费靠之后亿万次的便宜调用赚回来。你手机上能离线跑动的那些小模型，多半就是这么喂出来的。这不是 Chinchilla 错了，而是优化目标从“训练最划算”换成了“训练 + 服务总账最划算”—— 法则没变，账本变了。',
 
     chinSourceNote: (
       <>
@@ -122,7 +129,7 @@ const C = {
         。
       </>
     ),
-    emgTitle: '📖 涌现：平均分平滑上涨，某些题突然会做',
+    emgTitle: '涌现：平均分平滑上涨，某些题突然会做',
     emgLead: '用过不同代模型的人都有这种体感：给上一代模型出一道多步应用题，它一本正经地胡说；换下一代，突然就会一步步算了。能力似乎不是“渐渐变好”，而是“某天突然开窍”。这和幂律的“平滑”矛盾吗？先看现场：',
     exampleEnC: '题目：筐里有 23 个苹果，先拿走 7 个，剩下的平分给 4 个人，每人分到几个？',
     exampleZhC: <><b>规模不够的模型：</b>「每人分 5 个。」—— 张口就答，自信且错；追问过程，它还会现编一段看似合理的“算法”。<b>跨过临界规模的模型：</b>「先算剩余：23 拿走 7，还剩 16；再平分：16 个分给 4 人，每人 4 个。」—— 不仅答对，还开始自发列步骤。在标准评测里，这类任务的得分曲线长期贴着 0%，跨过某个规模后陡然蹿到很高 —— 研究者把这种跳变叫<b>涌现</b>（emergence）。</>,
@@ -143,10 +150,10 @@ const C = {
         。
       </>
     ),
-    demoSecTitle: '🎛️ 交互演示：Scaling 的两副面孔',
+    demoSecTitle: '交互演示：Scaling 的两副面孔',
     demoSecLead: '图一是 Scaling Laws 的“保险单”：对数坐标纸上三条直线，左半段实心点是真实训过的小模型，右半段虚线是外推 —— 大模型还没训，成绩已写在线上。图二是涌现的“悬念”：同一时期平均损失平滑下降（灰色虚线），「多步算术全对率」却在临界规模处猛然蹿升。两张都是手绘示意图，重在形状，别抠数值。',
 
-    ceilTitle: '🧭 天花板之争：大力还能出多久的奇迹',
+    ceilTitle: '天花板之争：大力还能出多久的奇迹',
     ceilLead: '故事讲到 2024 年，画风变了。三条幂律线在数学上依然成立 —— 问题是，沿着线往右走的“路费”开始失控。业界开始公开讨论：纯堆参数这条路，是不是快到头了？',
     ceilCards: [
       { label: '第一堵墙 · 数据', en: <>高质量数据<b>接近用尽</b></>, zh: '幂律要的是优质 token，而公开互联网的高质量文本是有限的 —— 前沿模型一次训练吞掉的数据量，与研究机构估计的“全网精华存量”已是同一数量级。复印更多低质网页，喂不出更聪明的模型。' },
@@ -158,12 +165,12 @@ const C = {
       { label: '新轴线 ① · 第 23 课预告', en: <>测试时计算（test-time compute）：<b>答题时多想</b></>, zh: '与其把算力全砸在训练上，不如让模型答题前多“思考”几步 —— 2024 年底 OpenAI 的 o 系列、2025 年初 DeepSeek-R1 把这条路线推成主流。规模竞赛没有结束，只是从“训练时堆”转向“回答时堆”。' },
       { label: '新轴线 ② · 数据墙的解法', en: <>数据质量与<b>合成数据</b></>, zh: '从“喂更多”转向“喂更好”：精筛、改写，甚至用强模型生成“教材级”训练数据再喂给下一代。同样的算力，一份好数据顶几份烂数据 —— 这是被数据墙逼出来的新工艺。' },
     ],
-    ceilFootnote: '“Scaling 已死”和“Scaling 万岁”都是标题党。2025 年的公认现状是：大力仍然出奇迹，但奇迹的单价在飞涨；前沿实验室一边继续堆规模，一边把更多筹码押向新轴线 —— 力气还得使，关键变成了往哪使。',
-    bridgeTitle: '➡️ 下一课怎么接上',
-    bridgeLead: '到这里，“大模型篇”讲完了：你已经看懂一个大模型从生数据到 ChatGPT 的完整诞生史，也明白它为什么能越做越强。但前五阶段都在讲“模型是怎么造的”，下一阶段换个身份——你不再是旁观炼丹的人，而是要把这台炼好的模型用起来的人。第四阶段“应用篇”第一课就从最日常、却最被低估的技能开始：怎么把话说对，让模型给出你真正想要的答案——提示工程。',
+    ceilFootnote: '“Scaling 已死”和“Scaling 万岁”都是标题党。业界的公认现状是：大力仍然出奇迹，但奇迹的单价在飞涨；前沿实验室一边继续堆规模，一边把更多筹码押向新轴线 —— 力气还得使，关键变成了往哪使。',
+    bridgeTitle: '下一课怎么接上',
+    bridgeLead: '到这里，“大模型篇”讲完了：你已经看懂一个大模型从生数据到 ChatGPT 的完整诞生史，也明白它为什么能越做越强。但前三阶段都在讲“模型是怎么造的”，下一阶段换个身份——你不再是旁观炼丹的人，而是要把这台炼好的模型用起来的人。第四阶段“应用篇”第一课就从最日常、却最被低估的技能开始：怎么把话说对，让模型给出你真正想要的答案——提示工程。',
     bridgeSteps: ['大模型篇收官', '看懂模型怎么造、为何变强', '换身份：从造到用', '下一课：提示工程'],
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: '幂律这么可靠，规模无限堆下去必然到达 AGI',
@@ -182,11 +189,11 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 某实验室要训下一代旗舰模型：预计烧掉十亿美元、训练半年、中途不能重来。董事会问 CEO：“你怎么保证训出来不翻车？”请替 CEO 用本课内容回答。',
-        a: <><b>先小后大，画线外推。</b>先训一排成本只有目标模型千分之一、万分之一的小模型，把损失点在对数坐标纸上 —— 幂律保证这些点排成直线；把直线延长到目标规模，开训前就能读出大模型的最终损失。GPT-4 正是这么做的：技术报告称用不到其万分之一算力的小模型，提前准确预测了最终损失。诚实的 CEO 还该补一句：能预测的是<b>平均损失</b>，某项具体能力（比如多步推理）何时出现，目前没人能提前算。</>,
+        a: <><b>依据 Scaling Laws，先小后大、画线外推。</b>Scaling Laws 表明，模型的平均损失几乎只由参数、数据、算力三个规模决定，且沿幂律平滑下降。所以先训一排成本只有目标模型千分之一、万分之一的小模型，把损失点在对数坐标纸上 —— 这些点会排成一条直线；把直线延长到目标规模，开训前就能读出大模型的最终损失。GPT-4 正是这么做的：技术报告称用不到其万分之一算力的小模型，提前准确预测了最终损失。诚实的 CEO 还该补一句：能预测的是<b>平均损失</b>，某项具体能力（比如多步推理）何时出现，目前没人能提前算。</>,
       },
       {
         q: '2. 朋友说：“算力预算固定的话，当然全砸参数，模型越大越聪明。”用 Chinchilla 的发现反驳他，并解释为什么今天的厂商反而常给小模型“过量喂数据”。',
@@ -202,9 +209,9 @@ const C = {
   en: {
     info: {
       pow: { title: 'Power-law decline: a straight line you can extrapolate', period: 'OpenAI 2020 · Kaplan et al. / DeepMind 2022',
-        desc: 'Once both axes are switched to log scale, loss falls along a straight line as parameters, data, and compute each scale up. Solid dots = small models actually trained; dashed line and hollow dots = extending the line with a ruler to "read ahead" the score of a big model not yet trained.',
-        tags: ['Predictable', 'Small first, then big', 'The arms race\'s insurance policy'],
-        note: 'The three lines are offset vertically only for clarity, and the slopes are hand-drawn illustrations; in the real papers the x-axis spans seven-plus orders of magnitude, and the dots still fall on a straight line.' },
+        desc: 'Once both axes are switched to log scale — and as long as the other two factors aren\'t bottlenecking — loss falls along a straight line as parameters, data, and compute each scale up. Solid dots = small models actually trained; dashed line and hollow dots = extending the line with a ruler to "read ahead" the score of a big model not yet trained.',
+        tags: ['Empirical power law', 'Small first, then big', 'The arms race\'s insurance policy'],
+        note: 'The three lines have different x-axis units (parameters / tokens / FLOPs) and are offset vertically on the same chart purely to compare their shapes; in the real papers each spans seven-plus orders of magnitude, and the dots still fall on a straight line.' },
       emg: { title: 'Emergent jump: flat for ages, then a sudden leap', period: 'Wei et al. 2022 · multi-step arithmetic (illustrative)',
         desc: 'Gray dashed line: average loss falls smoothly throughout, no anomalies. Red line: "multi-step arithmetic full-correct rate" hugs near zero before the critical scale, then shoots up sharply past it — this is the phenomenon called "emergence."',
         tags: ['Critical scale', 'Score only if fully correct', 'Still debated'],
@@ -212,15 +219,15 @@ const C = {
     },
     powLabels: { param: 'Parameters', data: 'Data', compute: 'Compute' },
 
-    demoTitle: '🎛️ Interactive · Predictable loss vs. unpredictable abilities',
+    demoTitle: 'Interactive · Predictable loss vs. unpredictable abilities',
     demoHint: 'Tap the pills on the right to switch figures',
     powAria: 'Schematic: under log coordinates, loss falls along a straight line as parameters, data, and compute each scale up',
     powYAxis: 'Loss (lower is better · log scale)',
     schematic: 'Schematic · not real data',
     powXAxis: 'Scale →(log scale · each cell = ×10)',
-    powMeasured: 'Measured: a row of cheap small models',
-    powExtrap: 'Extrapolation: keep drawing the line',
-    powHollow: 'Hollow dots = the predicted big models',
+    powMeasured: 'Measured: small models',
+    powExtrap: 'Extrapolated: extend the line',
+    powHollow: 'Hollow dots = predicted big models',
     emgAria: 'Schematic: once model scale crosses the critical point, the multi-step arithmetic full-correct rate jumps sharply',
     emgYAxis: '"Multi-step arithmetic" full-correct rate',
     emgXAxis: 'Model scale →(log scale)',
@@ -232,23 +239,29 @@ const C = {
     focusLabel: 'Focus on one line:',
     focusChips: [['all', 'All'], ['param', 'Parameters'], ['data', 'Data'], ['compute', 'Compute']],
 
-    goalsTitle: '🎯 What You\'ll Learn',
+    goalsTitle: 'What You\'ll Learn',
     goals: [
-      <>Grasp the underlying logic of the large-model arms race: power laws let you "read ahead," before training even starts, how strong $100M can buy</>,
+      <>State clearly what Scaling Laws actually are: a model\'s prediction error depends almost entirely on three scale numbers (parameters, data, compute) and falls along a smooth power law — letting labs extrapolate what $100M will buy before training starts</>,
       <>Master the Chinchilla balancing rule: parameters and data must be fed in proportion (the rule of thumb is about 20 tokens per parameter); piling on parameters alone is "malnutrition"</>,
       <>Understand emergence and its controversy: why average scores rise smoothly yet multi-step reasoning seems to "suddenly click" — and why this may be an illusion created by the scoring method</>,
       <>See the post-2024 shift: returns from piling on parameters alone slow down, and the frontier bets on test-time compute and data quality (previewed in Lesson 23)</>,
     ],
 
-    conceptTitle: '💡 Core Idea: before the furnace is lit, the result is already written on the line',
-    conceptLead: 'First, a news phenomenon that baffles outsiders: a company announces it has raised billions of dollars to build a "100,000-GPU cluster" to train its next-generation model — before a cent is spent, the CEO already dares to promise investors how much stronger the new model will be. Keep in mind that a single flagship training run burns over $100M, takes months, and can\'t be redone midway — how dare anyone open such a "bet"? The answer: it isn\'t a bet at all. In 2020, OpenAI\'s researchers (Kaplan et al.) did a piece of grindingly tedious work — training a whole batch of language models from small to large, recording each one\'s loss, and then discovering the star of this lesson.',
+    conceptTitle: 'Core Idea: what Scaling Laws actually are',
+    conceptLead: 'Start with a one-sentence definition: Scaling Laws are a set of empirical regularities uncovered by OpenAI researchers (Kaplan et al.) in 2020 — a large language model\'s prediction error (loss) depends almost entirely on three raw scale numbers (parameters, data, compute), and falls smoothly along a remarkably stable power law as they grow. That explains a news phenomenon that baffles outsiders: a single flagship run burns over $100M, lasts months, and can\'t be redone midway — yet CEOs dare to promise investors how much stronger the next model will be before training even starts. It isn\'t blind alchemy; it\'s an empirical curve you can budget against.',
     contrastTagA: 'Gut impression',
-    contrastBigA: <>Training a big model is like alchemy <span className="gap">→</span> no one knows the result before the furnace is opened</>,
-    contrastNoteA: 'On this view, no one would dare promise the board a performance figure before training — yet vendors do exactly that, generation after generation.',
-    contrastTagB: 'The real mechanism',
-    contrastBigB: <>Loss falls smoothly along a power law; small models draw the line, big models <span className="hl">extrapolate</span></>,
-    contrastNoteB: 'Across several orders of magnitude in scale, this law never bends. A big model\'s score is written on the line\'s extension before training even begins.',
-    conceptP1: <>First, a refresher on one word: <b>loss</b>, the average degree of error on that pretraining "guess the next word" exam (Lesson 12) — the lower it is, the deeper the model\'s command of language. Kaplan et al. found that as you scale a model up, the fall in loss isn\'t fickle voodoo but astonishingly regular — <b>every 10× increase in parameters drops the loss by a fixed proportion; the same holds for data and compute</b>. This pattern of "improving by a fixed proportion per 10×" is called, in math, a <b>power law</b>. You don\'t need to memorize the definition, just its most valuable property: switch the graph paper to log scale (each cell represents ×10) and the power-law curve becomes a <b>perfectly straight line</b> — and a straight line can be extended to the right with a ruler. So the whole process boils down to four steps:</>,
+    contrastBigA: <>Training a big model is like alchemy <span className="gap">→</span> clever tweaks, unknown outcome</>,
+    contrastNoteA: 'By traditional intuition, strength comes from architectural tricks, so no one would dare promise results before spending $100M — yet labs do, generation after generation.',
+    contrastTagB: 'Scaling Laws',
+    contrastBigB: <>Loss obeys <span className="hl">scale</span> along a power law <span className="gap">→</span> small models draw the line, big models extrapolate</>,
+    contrastNoteB: 'Scale up parameters, data, and compute together and loss falls smoothly across orders of magnitude. The big model\'s score is written on the line\'s extension before training begins.',
+    conceptDefIntro: <>First, a quick refresher on <b>loss</b>: the average error on that pretraining "guess the next word" exam (Lesson 12) — the lower it is, the deeper the model\'s command of language. Unpack Scaling Laws and there are really <b>three core findings</b>:</>,
+    lawCards: [
+      { label: 'Finding ① · Scale beats tweaks', en: <><b>Parameters, data, compute</b> decide the game</>, zh: 'Within the Transformer family, as long as the design isn\'t pathological, tweaking depth, width, or attention heads barely moves the needle; what actually governs performance are three blunt scale numbers: parameters (N), data (D), and compute (C) — the real meaning of "bigger is smarter."' },
+      { label: 'Finding ② · Smooth power-law drop', en: <>Straight line on <b>log paper</b> across orders of magnitude</>, zh: 'As long as the other two factors aren\'t bottlenecking, every fixed multiple of scale (say ×10) drops loss by a fixed proportion (approaching natural language\'s irreducible floor, never reaching zero). Switch both axes to log scale (each cell = ×10) and it becomes a straight line that doesn\'t bend across 6–7 orders of magnitude.' },
+      { label: 'Finding ③ · Diminishing yet predictable', en: <>Ever <b>pricier</b> to the right, but readable in advance</>, zh: 'The power-law exponent is tiny: buying the same extra drop in loss takes ×10 or ×100 more investment, not ×2 — diminishing returns are built in. Yet the curve is so steady that cheap small models can draw the line and predict the giant model\'s final loss ahead of time.' },
+    ],
+    conceptP1: <>With the law itself clear, look at its most valuable <b>engineering use</b>: because it\'s a straight line on log paper, you can extend it to the right with a ruler. Budgeting a flagship training run becomes four steps:</>,
     useCards1: [
       { label: 'Step 1 · Cheap', en: <>Train <b>a row of small models</b></>, zh: 'Train a series of models from small to large; each is cheap and finishes in a few days — the cost is just a thousandth or ten-thousandth of the target big model.' },
       { label: 'Step 2 · Plot', en: <><b>Plot points</b> on log paper</>, zh: 'The x-axis is scale and the y-axis is loss, both on log scale; plot each small model\'s score.' },
@@ -266,10 +279,10 @@ const C = {
       [<><b>The 7B, 70B, 405B in model names</b></>, 'Parameter count (Billion) is one of the power law\'s three axes — the most intuitive yardstick of scale'],
       [<><b>Before GPT-4 shipped, OpenAI internally already knew roughly how strong it would be</b></>, 'Small-model experiments + extrapolation locked in the answer ahead of time with a ten-thousandth of the compute'],
     ],
-    conceptP4: <>But note two things. First, power laws predict <b>loss</b> — an <b>average report card</b> over hundreds of thousands of word-guessing questions; the average can be extrapolated, but "whether it can do a certain type of question" doesn\'t necessarily change smoothly with the average (see the emergence section). Second, regarding what proportions to scale the three axes — "parameters, data, compute" — the 2020 paper gave an answer that <b>misled the industry for two years</b> — let\'s talk about that first.</>,
+    conceptP4: <>But note two things. First, power laws predict <b>loss</b> — an <b>average report card</b> over hundreds of thousands of word-guessing questions; the average can be extrapolated, but "whether it can do a certain type of question" doesn\'t necessarily change smoothly with the average (see the emergence section). Second, remember the caveat above: a single axis stays straight only when <b>the other two factors aren\'t bottlenecking</b> — piling on parameters without data makes the curve hit a wall and flatten. Since total training compute is roughly <b>parameters × data</b> (about 6 × N × D), how to split a fixed budget between a "bigger brain" and "more data" becomes critical — and the 2020 paper gave an answer that <b>misled the industry for two years</b>. Let\'s talk about that next.</>,
 
-    chinTitle: '📖 Chinchilla: parameters alone aren\'t enough; parameters and data must be balanced',
-    chinLead: 'The compute burned by one training run is roughly the product of two things: how big the model is (parameter count) × how much data it\'s fed (token count). With a fixed budget, this is an allocation problem — a bigger brain, or more reading for the brain? The 2020 paper\'s answer leaned toward "brain first," so the industry launched a pure parameter race: GPT-3 175B, Gopher 280B, Megatron-Turing 530B... parameters multiplied several-fold, yet the data fed stayed almost put (a few hundred billion tokens).',
+    chinTitle: 'Chinchilla: parameters alone aren\'t enough; parameters and data must be balanced',
+    chinLead: 'Since total training compute is roughly "parameters × data," a fixed budget turns into an allocation problem — a bigger brain, or more reading for the brain? The 2020 paper\'s answer leaned toward "brain first," so the industry launched a pure parameter race: GPT-3 175B, Gopher 280B, Megatron-Turing 530B... parameters multiplied several-fold, yet the data fed stayed almost put (a few hundred billion tokens).',
     chinP1: <>In 2022, DeepMind decided to redo this allocation problem: training <b>over 400</b> models with different "size × appetite" combinations, comparing one by one which was strongest under the same budget. The conclusion shook the industry — <b>the optimal ratio is about 20 tokens per parameter</b>. Measured by this yardstick, all the giant models of the time were collectively "exposed":</>,
     exampleEnB: 'Gopher: 280B parameters, which per the ratio should be fed about 5.6 trillion tokens — it was actually fed only about 300 billion, less than a twentieth of what it needed.',
     exampleZhB: <>A giant\'s frame that has rarely eaten its fill — this is "<b>malnutrition</b>": the money went largely into expanding the brain\'s capacity, but not enough of the world was packed into it. Parameters are potential; data is what fills that potential.</>,
@@ -282,7 +295,7 @@ const C = {
       ['Result', 'A malnourished giant', <>A well-fed little one, <b>winning across the board</b></>],
     ],
     chinP3: <>Same money, a different split, free performance gained — and from then on every frontier lab\'s training recipe was rewritten. As for why the 2020 math was off, the post-mortem is fairly technical (some training settings weren\'t tuned with scale, leading to underestimating data\'s value); what matters to us is the lesson: <b>Scaling isn\'t mindlessly piling on one axis — all three axes must be scaled up in balance.</b></>,
-    chinP4: 'But the story has a twist: 20 : 1 is the optimum under a "fixed training budget"; people later realized the real account to compute is a different one — once trained, a model gets called hundreds of millions of times, and a small model is far cheaper per call. So vendors started deliberately "over-feeding": feeding a few-billion-parameter small model tens of trillions of tokens (thousands per parameter, far beyond 20 : 1), recouping the extra training cost through the cheap calls that follow. Those small models that can run offline on your phone are mostly fed this way. This isn\'t Chinchilla being wrong; it\'s the optimization goal shifting from "cheapest to train" to "cheapest on the train + serve total account" — the law didn\'t change, the ledger did.',
+    chinP4: 'But the story has a twist: 20 : 1 is the optimum under a "fixed training budget"; people later realized the real account to compute is a different one — once trained, a model gets called hundreds of millions of times, and a small model is far cheaper per call. So vendors started deliberately "over-feeding": Llama 3 8B, for instance, has just 8 billion parameters yet was trained on 15 trillion tokens (nearly 1,900 tokens per parameter, far beyond 20 : 1), recouping the extra training cost through the cheap calls that follow. Those small models that can run offline on your phone are mostly fed this way. This isn\'t Chinchilla being wrong; it\'s the optimization goal shifting from "cheapest to train" to "cheapest on the train + serve total account" — the law didn\'t change, the ledger did.',
 
     chinSourceNote: (
       <>
@@ -301,7 +314,7 @@ const C = {
         .
       </>
     ),
-    emgTitle: '📖 Emergence: average scores rise smoothly, yet certain problems are suddenly solved',
+    emgTitle: 'Emergence: average scores rise smoothly, yet certain problems are suddenly solved',
     emgLead: 'Anyone who has used different generations of models knows the feeling: give a previous-generation model a multi-step word problem and it confidently talks nonsense; switch to the next generation and it suddenly works through it step by step. Ability seems not to "gradually improve" but to "suddenly click one day." Does this contradict the "smoothness" of power laws? First, the scene:',
     exampleEnC: 'Question: a basket has 23 apples; take away 7, then split the rest evenly among 4 people — how many does each get?',
     exampleZhC: <><b>An undersized model:</b> "5 each." — answering off the cuff, confident and wrong; press it for the steps and it will fabricate a plausible-looking "algorithm." <b>A model past the critical scale:</b> "First the remainder: 23 take away 7 leaves 16; then split evenly: 16 among 4 people, 4 each." — not only correct, but spontaneously laying out the steps. In standard evaluations, the score curve for such tasks hugs 0% for a long time, then shoots up sharply past a certain scale — researchers call this jump <b>emergence</b>.</>,
@@ -322,10 +335,10 @@ const C = {
         .
       </>
     ),
-    demoSecTitle: '🎛️ Interactive Demo: the two faces of Scaling',
+    demoSecTitle: 'Interactive Demo: the two faces of Scaling',
     demoSecLead: 'Figure 1 is Scaling Laws\' "insurance policy": three straight lines on log graph paper, with solid dots on the left half being small models actually trained and the dashed line on the right half being extrapolation — the big model isn\'t trained yet, but its score is already on the line. Figure 2 is emergence\'s "suspense": over the same period average loss falls smoothly (gray dashed line), yet the "multi-step arithmetic full-correct rate" suddenly shoots up at the critical scale. Both are hand-drawn schematics; focus on the shape, don\'t fuss over the numbers.',
 
-    ceilTitle: '🧭 The ceiling debate: how long can scale keep making miracles',
+    ceilTitle: 'The ceiling debate: how long can scale keep making miracles',
     ceilLead: 'By the time the story reaches 2024, the mood has changed. The three power-law lines still hold mathematically — the problem is that the "toll" for walking rightward along them is spiraling out of control. The industry has begun openly discussing: is the pure-parameter-piling road nearly at its end?',
     ceilCards: [
       { label: 'Wall one · Data', en: <>High-quality data is <b>nearly exhausted</b></>, zh: 'Power laws want quality tokens, and high-quality text on the public internet is finite — the data one frontier training run devours is already the same order of magnitude as research institutes\' estimates of "the web\'s total premium stock." Copying more low-quality web pages won\'t feed out a smarter model.' },
@@ -337,12 +350,12 @@ const C = {
       { label: 'New axis ① · Lesson 23 preview', en: <>Test-time compute: <b>think more when answering</b></>, zh: 'Rather than pouring all compute into training, let the model "think" a few more steps before answering — OpenAI\'s o series in late 2024 and DeepSeek-R1 in early 2025 pushed this route into the mainstream. The scale race isn\'t over; it just shifted from "piling on at training time" to "piling on at answer time."' },
       { label: 'New axis ② · The data-wall fix', en: <>Data quality and <b>synthetic data</b></>, zh: 'Shifting from "feed more" to "feed better": careful filtering, rewriting, even using strong models to generate "textbook-grade" training data to feed the next generation. With the same compute, one batch of good data is worth several batches of bad — a new craft forced into being by the data wall.' },
     ],
-    ceilFootnote: '"Scaling is dead" and "long live Scaling" are both clickbait. The consensus reality in 2025 is: scale still makes miracles, but the unit price of a miracle is soaring; frontier labs keep piling on scale while placing more chips on the new axes — effort is still needed, the key has become where to spend it.',
-    bridgeTitle: '➡️ How This Leads to Lesson 16',
-    bridgeLead: 'With this, the "large models" stage is done: you can now trace a large model\'s full birth from raw data to ChatGPT, and you understand why it keeps getting stronger. But the first five stages were all about "how the model is made"; the next stage changes your role — you\'re no longer watching the furnace, you\'re the one putting the finished model to work. Stage 4, "Applications," opens with the most everyday yet most underrated skill: how to phrase things right so the model gives you the answer you actually want — prompt engineering.',
+    ceilFootnote: '"Scaling is dead" and "long live Scaling" are both clickbait. The industry consensus today is: scale still makes miracles, but the unit price of a miracle is soaring; frontier labs keep piling on scale while placing more chips on the new axes — effort is still needed, the key has become where to spend it.',
+    bridgeTitle: 'How This Leads to Lesson 16',
+    bridgeLead: 'With this, the "large models" stage is done: you can now trace a large model\'s full birth from raw data to ChatGPT, and you understand why it keeps getting stronger. But the first three stages were all about "how the model is made"; the next stage changes your role — you\'re no longer watching the furnace, you\'re the one putting the finished model to work. Stage 4, "Applications," opens with the most everyday yet most underrated skill: how to phrase things right so the model gives you the answer you actually want — prompt engineering.',
     bridgeSteps: ['Large-models stage wraps up', 'You get how models are made & scale', 'New role: from making to using', 'Next: Prompt Engineering'],
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'Power laws are so reliable that piling on scale indefinitely must reach AGI',
@@ -361,11 +374,11 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. A lab is about to train its next-generation flagship: expected to burn $1B, train for half a year, with no redo midway. The board asks the CEO: "How do you guarantee it won\'t flop?" Answer for the CEO using this lesson.',
-        a: <><b>Small first, then big; draw the line and extrapolate.</b> First train a row of small models costing only a thousandth or ten-thousandth of the target model, and plot the loss on log graph paper — power laws guarantee these points fall on a straight line; extend the line to the target scale and you can read off the big model\'s final loss before training starts. GPT-4 did exactly this: the technical report says small models with less than a ten-thousandth of its compute accurately predicted the final loss in advance. An honest CEO should add: what can be predicted is the <b>average loss</b>; when a specific ability (like multi-step reasoning) appears, no one can compute in advance for now.</>,
+        a: <><b>Follow Scaling Laws: small first, then big; draw the line and extrapolate.</b> Scaling Laws show that a model\'s average loss is governed almost entirely by parameters, data, and compute, falling smoothly along a power law. So first train a row of small models costing only a thousandth or ten-thousandth of the target model, and plot their loss on log graph paper — the points fall on a straight line; extend the line to the target scale and you can read off the big model\'s final loss before training starts. GPT-4 did exactly this: the technical report says small models with less than a ten-thousandth of its compute accurately predicted the final loss in advance. An honest CEO should add: what can be predicted is the <b>average loss</b>; when a specific ability (like multi-step reasoning) appears, no one can compute in advance for now.</>,
       },
       {
         q: '2. A friend says: "With a fixed compute budget, of course pour it all into parameters — the bigger the model, the smarter." Rebut them with Chinchilla\'s finding, and explain why today\'s vendors instead often "over-feed data" to small models.',
@@ -407,10 +420,10 @@ function ScalingDemo({ c }) {
               {POW_LINES.map((ln) => (
                 <g key={ln.key} className={`pl-line${focus === ln.key ? ' hot' : ''}`}>
                   <text x="74" y={ln.ly} fontSize="12" fontWeight="700" fill={ln.color}>{c.powLabels[ln.key]}</text>
-                  <path d={ln.solid} fill="none" stroke={ln.color} strokeWidth="2.5" />
-                  <path d={ln.dash} fill="none" stroke={ln.color} strokeWidth="2" strokeDasharray="6 6" opacity="0.85" />
-                  {ln.dots.map(([cx, cy], i) => <circle key={i} cx={cx} cy={cy} r="3" fill={ln.color} />)}
-                  <circle cx={ln.hollow[0]} cy={ln.hollow[1]} r="4.5" fill="var(--bg-card)" stroke={ln.color} strokeWidth="2" />
+                  <path className="sc-solid" pathLength="1" d={ln.solid} fill="none" stroke={ln.color} strokeWidth="2.5" />
+                  <path className="sc-dash" d={ln.dash} fill="none" stroke={ln.color} strokeWidth="2" strokeDasharray="6 6" opacity="0.85" />
+                  {ln.dots.map(([cx, cy], i) => <circle key={i} className="sc-dot" style={{ '--i': i }} cx={cx} cy={cy} r="3" fill={ln.color} />)}
+                  <circle className="sc-hollow" cx={ln.hollow[0]} cy={ln.hollow[1]} r="4.5" fill="var(--bg-card)" stroke={ln.color} strokeWidth="2" />
                 </g>
               ))}
             </svg>
@@ -430,10 +443,10 @@ function ScalingDemo({ c }) {
               <text x="76" y="70" fontSize="11" fill="var(--fg-2)">{c.emgAvgLoss}</text>
               <line x1="320" y1="34" x2="320" y2="252" stroke="var(--terracotta)" strokeWidth="1.5" strokeDasharray="4 4" opacity="0.6" />
               <text x="320" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--terracotta)">{c.emgCritical}</text>
-              <path d="M70,249 C150,248 220,246 268,241 C300,237 312,180 330,130 C348,80 372,66 430,61" fill="none" stroke="var(--terracotta)" strokeWidth="2.5" />
-              {EMG_DOTS.map(([cx, cy], i) => <circle key={i} cx={cx} cy={cy} r="3.5" fill="var(--terracotta)" />)}
+              <path className="sc-emg" pathLength="1" d="M70,249 C150,248 220,246 268,241 C300,237 312,180 330,130 C348,80 372,66 430,61" fill="none" stroke="var(--terracotta)" strokeWidth="2.5" />
+              {EMG_DOTS.map(([cx, cy], i) => <circle key={i} className="sc-dot slow" style={{ '--i': i }} cx={cx} cy={cy} r="3.5" fill="var(--terracotta)" />)}
               <text x="175" y="228" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--fg-1)">{c.emgFloor}</text>
-              <text x="392" y="46" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--terracotta)">{c.emgJump}</text>
+              <text className="sc-late" x="392" y="46" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--terracotta)">{c.emgJump}</text>
             </svg>
           )}
         </div>
@@ -443,10 +456,12 @@ function ScalingDemo({ c }) {
               <button key={k} className={`chip${k === fig ? ' active' : ''}`} onClick={() => setFig(k)}>{label}</button>
             ))}
           </div>
-          <h4>{d.title}</h4>
-          <div className="period">{d.period}</div>
-          <p>{d.desc}</p>
-          <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          <Swap id={fig}>
+            <h4>{d.title}</h4>
+            <div className="period">{d.period}</div>
+            <p>{d.desc}</p>
+            <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          </Swap>
           {fig === 'pow' && (
             <div>
               <div className="lx-sub">{c.focusLabel}</div>
@@ -493,6 +508,12 @@ export default function L15() {
             <div className="big">{c.contrastBigB}</div>
             <p className="note">{c.contrastNoteB}</p>
           </div>
+        </div>
+        <p className="lead mt14">{c.conceptDefIntro}</p>
+        <div className="use-grid">
+          {c.lawCards.map((u, i) => (
+            <div className="card use-card" key={i}><div className="label">{u.label}</div><div className="en">{u.en}</div><div className="zh">{u.zh}</div></div>
+          ))}
         </div>
         <p className="lead mt14">{c.conceptP1}</p>
         <div className="use-grid cols-4">

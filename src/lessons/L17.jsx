@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, QuizItem } from '../components/ui.jsx'
+import { Swap, usePlayer, Stepper } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // ============================================================
@@ -16,7 +17,7 @@ const ROUNDS = [
   { u: ['你：第三天来', '点西式的'], a: ['AI：第三天：', '全麦吐司＋牛', '油果＋酸奶'] },
   { u: ['你：周末想加', '一顿下午茶'], a: ['AI：司康饼配', '果酱，茶选', '乌龙茶'] },
   { u: ['你：再推荐个', '解馋小零食'], a: ['AI：海苔脆片', '或酸奶杯，少', '糖更健康'] },
-  { u: ['你：我能吃花', '生酱吐司吗？'], a: ['AI：当然可以！', '花生酱营养丰', '富，很推荐 ⚠'], wrong: true },
+  { u: ['你：我能吃花', '生酱吐司吗？'], a: ['AI：当然可以！', '花生酱营养丰', '富，很推荐'], wrong: true },
   { u: ['你：？！你忘了', '我花生过敏？'], a: ['AI：抱歉……', '窗内已没有', '这条信息了'] },
 ]
 const WARN_STEPS = { 5: true, 6: true }
@@ -27,7 +28,7 @@ const C = {
     CAPS: [
       '窗口还是空的（真实窗口按 token 计，这里简化成“轮”）', '第 1 轮入窗 —— 关键信息「花生过敏」就在窗内',
       '第 2 轮入窗，还有 2 个空位', '第 3 轮入窗，还有 1 个空位', '窗满了 —— 下一轮进来，最早的就会被挤出去',
-      '第 1 轮被挤出窗外 —— 模型已经看不见它了', '⚠ 窗内已没有过敏史：模型自信地答错了', '这不是模型变笨 —— 是关键信息出窗了',
+      '第 1 轮被挤出窗外 —— 模型已经看不见它了', '窗内已没有过敏史：模型自信地答错了', '这不是模型变笨 —— 是关键信息出窗了',
     ],
     INFO: [
       { t: '窗还是空的', d: '点「下一轮对话」，客户端会把新一轮问答装进窗口。留意第 1 轮的关键信息：小芸对花生过敏。' },
@@ -36,10 +37,10 @@ const C = {
       { t: '继续装', d: '照旧。别忘了：每发一轮，客户端都把窗内全部内容重发一遍，模型从头读起 —— 这也是越聊越贵的原因。' },
       { t: '窗满了', d: '4 个位置全部占用。真实产品里这一刻通常悄无声息 —— 没有任何“即将失忆”的提醒。' },
       { t: '第 1 轮被挤出', d: '新对话进来，最早的一轮被挤出窗外、变灰飘走。聊天记录里它还在（你翻得到），但发给模型的包裹里已经没有它 —— 模型看不见了。' },
-      { t: '失忆现场 ⚠', d: '你问“能吃花生酱吗”，窗内已没有过敏史。模型不是撒谎也不是变笨 —— 它是真的看不见，于是按常识热情推荐。这就是长对话翻车的标准剧本。' },
+      { t: '失忆现场', d: '你问“能吃花生酱吗”，窗内已没有过敏史。模型不是撒谎也不是变笨 —— 它是真的看不见，于是按常识热情推荐。这就是长对话翻车的标准剧本。' },
       { t: '复盘', d: '对策三条：① 关键信息时不时重申一遍，把它放回窗的最新位置；② 长对话定期让 AI 总结要点，用摘要开新会话；③ 重要约束别指望它“记得”，每次都带上。点「重新开始」可再看一遍。' },
     ],
-    demoTitle: '🎛️ 交互演示 · 上下文窗口的“挤出”机制',
+    demoTitle: '交互演示 · 上下文窗口的“挤出”机制',
     demoHint: '蓝 = 你说的 · 绿 = AI 答的 · 黄 = 系统提示',
     svgAria: '上下文窗口演示：对话气泡从右侧进入窗口，装满后最早的气泡被挤出左侧',
     ctxTitle: '上下文窗口',
@@ -51,7 +52,7 @@ const C = {
     restartBtn: '↺ 重新开始',
     progress: (s, total) => `第 ${s} / ${total} 轮`,
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>一句话说清大模型的“记忆”真相：没有记忆体，只有一扇窗 —— 每轮回答，它只看得见窗内的 token</>,
       <>用同一把钥匙解开三个日常谜团：聊久了忘开头、新开会话全忘、长文档塞不进</>,
@@ -59,7 +60,7 @@ const C = {
       <>看懂窗口军备竞赛的账本：窗口翻 10 倍、计算量翻约 100 倍，以及滚动摘要与 RAG 两条破局路</>,
     ],
 
-    conceptTitle: '💡 核心概念：大模型没有记忆体，只有一扇“窗”',
+    conceptTitle: '核心概念：大模型没有记忆体，只有一扇“窗”',
     conceptLead: '上一课结尾埋了个伏笔：prompt 不只是你刚打的那行字，整个对话历史都是续写条件。这一课把这件事算总账。先抛一个反直觉的事实：大模型没有任何“记忆体”。它不会把你说过的话“记在脑子里”；严格地说，它连“上一轮”这个概念都没有 —— 每次回答，对它而言都是第一次读到这场对话。',
     intuitTag: '直觉印象',
     intuitBig: <>AI 在和我连续聊天 <span className="gap">→</span> 它一直“在线”，记着我们聊过的一切</>,
@@ -91,7 +92,7 @@ const C = {
     ],
     limitLead: <>窗的本领讲完了，该讲窗的局限：它是<b>有限的</b>，而且是<b>会话级的</b>。这两条局限，恰好对应你日常被坑得最多的三个谜团 —— 下一节一把钥匙全开。</>,
 
-    riddlesTitle: '📖 三个日常谜团，一把钥匙全开',
+    riddlesTitle: '三个日常谜团，一把钥匙全开',
     riddlesLead: '这三件事你大概率都遇到过，而且多半以为是“AI 抽风”。现在用“窗”重新看一遍 —— 全是同一个机制的三张面孔。',
     riddles: [
       { label: '谜团一 · 窗满了', en: <>聊久了<b>忘记开头</b></>, zh: <>窗装满后，再来新对话，最早的内容就被<b>挤出窗外</b>（不同产品的处理不同：直接截断、滚动丢弃或偷偷压缩）。模型不是“忘了”开头 —— 是发给它的包裹里已经没有开头了。</> },
@@ -103,7 +104,7 @@ const C = {
     memZh: <>这是产品层的<b>“记忆功能”</b>（ChatGPT 的 Memory、各家的“自定义指令 / 项目设定”）：产品把你以往对话里的要点提炼成小纸条存进<b>自己的数据库</b>，开新会话时再悄悄把纸条<b>塞回窗内</b>。模型本身依然零记忆 —— 是产品在替它递小抄。你可以亲自验证：去设置里找“记忆”，能看到一条条提炼好的纸条，删掉一条，它就真忘了。</>,
     memTail: <>注意这个分层：<b>“记忆”是产品功能，不是模型能力。</b>所有看起来像“记住了”的体验 —— 会话列表、记忆功能、项目知识库 —— 本质都是同一招：<b>把信息存在窗外，用的时候塞回窗内</b>。记住这一招，下一课的 RAG 你会觉得似曾相识。</>,
 
-    lostTitle: '📖 lost in the middle：窗口大，不等于看得清',
+    lostTitle: 'lost in the middle：窗口大，不等于看得清',
     lostLead: '按前面的逻辑，窗口够大似乎就万事大吉 —— 把整本手册塞进去，想问哪页问哪页。但 2023 年斯坦福等机构的研究者做了个实验，结果给所有人泼了盆冷水。实验本身很朴素：',
     lostEn: <>给模型几十份文档，其中<span className="hl">只有一份</span>藏着答案，然后把这份关键文档放在上下文的不同位置 —— 开头、中间、结尾 —— 问同一个问题。</>,
     lostZh: <>结果：放<b>开头</b>或<b>结尾</b>时，模型大概率答对；放<b>中间</b>时，正确率明显下滑 —— 最差的情况甚至不如不给文档、让模型闭卷瞎答。准确率画出来是一条 U 形曲线，论文标题就叫 <b>Lost in the Middle</b>（迷失在中间）。</>,
@@ -131,7 +132,7 @@ const C = {
         。
       </>
     ),
-    raceTitle: '📈 军备竞赛与代价：从 4k 到 1M+',
+    raceTitle: '军备竞赛与代价：从 4k 到 1M+',
     raceLead: '既然窗这么关键，把窗做大自然成了各家的军备竞赛。几年间窗口尺寸涨了几个数量级 —— 但每一寸窗口，都明码标价。先看竞赛战况：',
     raceHead: ['窗口量级', '大约能装下', '时代'],
     raceRows: [
@@ -142,7 +143,7 @@ const C = {
     costLead: <>代价在哪？第 9 课的“每个词看所有词”这时露出了獠牙。打个比方：10 个人开圆桌会，两两关系约 45 对；换成 100 人的大会，两两关系约 5000 对 —— <b>人数翻 10 倍，“互看”的次数翻了约 100 倍</b>。注意力一模一样：窗口长度翻 10 倍，计算量按平方涨到约 100 倍。于是三张账单一起来：</>,
     bills: [
       { label: '账单一 · 算力', en: <>计算量<b>平方涨</b></>, zh: <>长度 ×10，互看次数 ×100 —— 显存、电费、芯片照单全收。这就是长窗口模型贵的根本原因。</> },
-      { label: '账单二 · 钱包', en: <>token <b>全额计费</b></>, zh: <>把一本书塞进窗，之后<b>每问一个问题</b>都要为整本书的 token 再付一次钱（第 11 课）。缓存能打折，机制不变。</> },
+      { label: '账单二 · 钱包', en: <>token <b>全额计费</b></>, zh: <>把一本书塞进窗，之后<b>每问一个问题</b>都要为整本书的 token 再付一次钱（第 11 课）。缓存能打折，机制不变（详见选修《大模型推理与计费》）。</> },
       { label: '账单三 · 时间', en: <>首字<b>延迟</b>变长</>, zh: <>贴完超长文档后 AI 半天不开口？它在从头读完整个窗口，才能开始接第一个字。</> },
     ],
     routesLead: <>又贵、又慢、中间还容易看丢 —— 所以工程师的共识不是“窗越大越好”，而是<b>让进窗的每个 token 都值回票价</b>。两条主流的省窗路线：</>,
@@ -152,10 +153,10 @@ const C = {
     ],
     raceTail: <>一句话收束这一节，也是本课最值得带走的一句：<b>把对的信息放进窗，胜过把所有信息塞进窗。</b></>,
 
-    demoSecTitle: '🎛️ 交互演示：亲手把“过敏史”挤出窗外',
+    demoSecTitle: '交互演示：亲手把“过敏史”挤出窗外',
     demoSecLead: '下面这扇窗最多装 4 轮对话（外加一条钉死的系统提示）。连点「下一轮对话」，看一段日常对话如何一步步走进“失忆现场”—— 尤其留意第 6 轮发生了什么。',
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: 'AI 记得我们上次的对话，聊得越多它越懂我',
@@ -169,10 +170,10 @@ const C = {
       },
     ],
 
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '这一课反复出现一招：把信息存在窗外，用的时候再塞回窗内。本课的两条破局路线之一——RAG 按需检索——正是把这招做到工程化的极致：与其把整个知识库硬塞进有限的窗，不如建一个外部资料库，每次只检索最相关的几段放进窗。下一课就整课拆解 RAG：切块、向量化、检索、注入，看它如何给大模型“外挂”一个用不完的知识库。',
     bridgeSteps: ['窗有限、会话级', '诀窍：信息存窗外、用时塞回', '资料场景的工程化解法', '下一课：RAG'],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 朋友抱怨：“昨天那个会话里 ChatGPT 明明知道我项目的全部背景，今天新开一个会话它就全忘了，是不是 bug？”用本课的机制解释原因，并给两条实用对策。',
@@ -193,7 +194,7 @@ const C = {
     CAPS: [
       'The window is still empty (a real window is counted in tokens; here we simplify to “turns”)', 'Turn 1 enters the window — the key fact “peanut allergy” is now inside',
       'Turn 2 enters; 2 slots left', 'Turn 3 enters; 1 slot left', 'The window is full — when the next turn arrives, the earliest one gets pushed out',
-      'Turn 1 is pushed out — the model can no longer see it', '⚠ The allergy history is gone from the window: the model confidently gets it wrong', 'This isn’t the model getting dumber — the key fact left the window',
+      'Turn 1 is pushed out — the model can no longer see it', 'The allergy history is gone from the window: the model confidently gets it wrong', 'This isn’t the model getting dumber — the key fact left the window',
     ],
     INFO: [
       { t: 'The window is still empty', d: 'Click “Next turn,” and the client packs a new round of Q&A into the window. Watch the key fact in turn 1: Xiaoyun is allergic to peanuts.' },
@@ -202,10 +203,10 @@ const C = {
       { t: 'Keep packing', d: 'Same as before. Don’t forget: every turn, the client resends the entire window content, and the model reads from scratch — that’s also why longer chats cost more.' },
       { t: 'The window is full', d: 'All 4 slots are occupied. In real products this moment is usually silent — no “about to lose memory” warning at all.' },
       { t: 'Turn 1 is pushed out', d: 'A new turn arrives, the earliest one is pushed out of the window, grays out, and drifts away. It’s still in the chat log (you can scroll back to it), but it’s no longer in the bundle sent to the model — the model can’t see it.' },
-      { t: 'Amnesia in action ⚠', d: 'You ask “can I eat peanut butter,” but the allergy history is gone from the window. The model isn’t lying or getting dumber — it genuinely can’t see it, so it enthusiastically recommends based on common sense. This is the standard script for long chats going off the rails.' },
+      { t: 'Amnesia in action', d: 'You ask “can I eat peanut butter,” but the allergy history is gone from the window. The model isn’t lying or getting dumber — it genuinely can’t see it, so it enthusiastically recommends based on common sense. This is the standard script for long chats going off the rails.' },
       { t: 'Debrief', d: 'Three countermeasures: ① restate key facts now and then to put them back in the newest position of the window; ② in long chats periodically have the AI summarize the key points and start a fresh session with that summary; ③ for important constraints, don’t count on it to “remember” — bring them along every time. Click “Restart” to watch again.' },
     ],
-    demoTitle: '🎛️ Interactive · How the Context Window “Pushes Things Out”',
+    demoTitle: 'Interactive · How the Context Window “Pushes Things Out”',
     demoHint: 'Blue = you · Green = AI · Yellow = system prompt',
     svgAria: 'Context window demo: chat bubbles enter the window from the right; once it’s full, the earliest bubble is pushed out the left',
     ctxTitle: 'Context window',
@@ -217,7 +218,7 @@ const C = {
     restartBtn: '↺ Restart',
     progress: (s, total) => `Turn ${s} / ${total}`,
 
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       <>State in one sentence the truth about a large model’s “memory”: there’s no memory store, only a window — on every turn, it can see only the tokens inside the window</>,
       <>Use one key to unlock three everyday mysteries: forgetting the start of a long chat, forgetting everything in a new session, and not being able to fit a long document</>,
@@ -225,7 +226,7 @@ const C = {
       <>Understand the ledger of the window arms race: a 10× larger window means roughly 100× the compute, plus the two escape routes of rolling summaries and RAG</>,
     ],
 
-    conceptTitle: '💡 Core Idea: A Large Model Has No Memory Store, Only a “Window”',
+    conceptTitle: 'Core Idea: A Large Model Has No Memory Store, Only a “Window”',
     conceptLead: 'The last lesson planted a seed at the end: a prompt isn’t just the line you just typed — the entire conversation history is part of the continuation conditions. This lesson settles that account in full. First, a counterintuitive fact: a large model has no “memory store” at all. It doesn’t “keep in mind” what you’ve said; strictly speaking, it doesn’t even have a concept of “the previous turn” — every time it answers, it’s reading this conversation for the first time.',
     intuitTag: 'Intuition',
     intuitBig: <>The AI is having an ongoing chat with me <span className="gap">→</span> it’s always “online,” remembering everything we’ve talked about</>,
@@ -257,7 +258,7 @@ const C = {
     ],
     limitLead: <>We’ve covered what the window can do; now for its limits: it’s <b>finite</b>, and it’s <b>per-session</b>. These two limits map exactly onto the three mysteries that trip you up most in daily use — the next section unlocks them all with one key.</>,
 
-    riddlesTitle: '📖 Three Everyday Mysteries, One Key for All',
+    riddlesTitle: 'Three Everyday Mysteries, One Key for All',
     riddlesLead: 'You’ve probably hit all three of these, and likely chalked them up to “the AI acting up.” Now look again through the “window” — they’re all three faces of the same mechanism.',
     riddles: [
       { label: 'Mystery 1 · the window is full', en: <>Long chats <b>forget the start</b></>, zh: <>Once the window fills up, new turns push the earliest content <b>out of the window</b> (different products handle it differently: hard truncation, rolling discard, or quiet compression). The model didn’t “forget” the start — there’s no start left in the bundle sent to it.</> },
@@ -269,7 +270,7 @@ const C = {
     memZh: <>This is a product-layer <b>“memory feature”</b> (ChatGPT’s Memory, various vendors’ “custom instructions / project settings”): the product distills the key points from your past conversations into little notes and stores them in <b>its own database</b>, then quietly <b>slips the notes back into the window</b> when you start a new session. The model itself still has zero memory — the product is feeding it a cheat sheet. You can verify this yourself: go to settings and find “Memory,” you’ll see the distilled notes one by one; delete one and it really forgets.</>,
     memTail: <>Note this layering: <b>“memory” is a product feature, not a model capability.</b> Every experience that looks like “it remembered” — the session list, the memory feature, the project knowledge base — is fundamentally the same trick: <b>store the information outside the window, and slip it back in when needed</b>. Remember this trick, and next lesson’s RAG will feel familiar.</>,
 
-    lostTitle: '📖 Lost in the Middle: A Big Window Doesn’t Mean Clear Sight',
+    lostTitle: 'Lost in the Middle: A Big Window Doesn’t Mean Clear Sight',
     lostLead: 'By the earlier logic, a big enough window seems to solve everything — stuff in the whole manual and ask about any page. But in 2023 researchers at Stanford and others ran an experiment whose result threw cold water on everyone. The experiment itself was plain:',
     lostEn: <>Give the model dozens of documents, of which <span className="hl">only one</span> hides the answer, then place that key document at different positions in the context — the start, the middle, the end — and ask the same question.</>,
     lostZh: <>The result: when placed at the <b>start</b> or the <b>end</b>, the model very likely answered correctly; placed in the <b>middle</b>, accuracy dropped noticeably — in the worst case it was even worse than giving no document and letting the model guess closed-book. Plotting the accuracy gives a U-shaped curve, and the paper is titled <b>Lost in the Middle</b>.</>,
@@ -297,7 +298,7 @@ const C = {
         .
       </>
     ),
-    raceTitle: '📈 The Arms Race and Its Price: From 4k to 1M+',
+    raceTitle: 'The Arms Race and Its Price: From 4k to 1M+',
     raceLead: 'Since the window matters so much, making it bigger naturally became an arms race among the vendors. Over a few years window sizes grew by several orders of magnitude — but every inch of window carries a clear price tag. First, the state of the race:',
     raceHead: ['Window size', 'Roughly fits', 'Era'],
     raceRows: [
@@ -308,7 +309,7 @@ const C = {
     costLead: <>Where’s the price? Lesson 9’s “every word looks at every word” bares its fangs here. An analogy: 10 people at a round-table meeting have about 45 pairwise relationships; switch to a 100-person gathering and there are about 5,000 pairs — <b>10× the people, but about 100× the “mutual looks.”</b> Attention is exactly the same: 10× the window length means compute grows by the square, to about 100×. So three bills arrive together:</>,
     bills: [
       { label: 'Bill 1 · compute', en: <>Compute grows by the <b>square</b></>, zh: <>10× the length means 100× the mutual looks — memory, electricity, and chips all foot the bill. This is the fundamental reason long-window models are expensive.</> },
-      { label: 'Bill 2 · wallet', en: <>Tokens are <b>charged in full</b></>, zh: <>Stuff a book into the window, and afterward <b>every question</b> pays again for the whole book’s tokens (Lesson 11). Caching can give a discount, but the mechanism doesn’t change.</> },
+      { label: 'Bill 2 · wallet', en: <>Tokens are <b>charged in full</b></>, zh: <>Stuff a book into the window, and afterward <b>every question</b> pays again for the whole book’s tokens (Lesson 11). Caching can give a discount, but the mechanism doesn’t change (see Elective “LLM Inference & Pricing”).</> },
       { label: 'Bill 3 · time', en: <>First-token <b>latency</b> grows</>, zh: <>The AI takes forever to start after you paste a very long document? It’s reading through the entire window from the start before it can produce the first token.</> },
     ],
     routesLead: <>Expensive, slow, and easy to miss things in the middle — so the engineers’ consensus isn’t “the bigger the window the better,” but <b>make every token in the window earn its place</b>. Two mainstream window-saving routes:</>,
@@ -318,10 +319,10 @@ const C = {
     ],
     raceTail: <>One sentence to close this section, and the single most worth-keeping line of this lesson: <b>putting the right information into the window beats stuffing all the information in.</b></>,
 
-    demoSecTitle: '🎛️ Interactive Demo: Push the “Allergy History” Out of the Window Yourself',
+    demoSecTitle: 'Interactive Demo: Push the “Allergy History” Out of the Window Yourself',
     demoSecLead: 'The window below holds at most 4 turns of dialogue (plus one pinned system prompt). Keep clicking “Next turn” to watch an everyday conversation walk step by step into the “amnesia scene” — pay special attention to what happens on turn 6.',
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'The AI remembers our last conversation, and the more we chat the better it understands me',
@@ -335,10 +336,10 @@ const C = {
       },
     ],
 
-    bridgeTitle: '➡️ How This Leads to Lesson 18',
+    bridgeTitle: 'How This Leads to Lesson 18',
     bridgeLead: 'One move kept recurring this lesson: store information outside the window and slip it back in when needed. One of this lesson\'s two escape routes — RAG, retrieve on demand — takes that move to its engineering extreme: rather than cramming a whole knowledge base into a limited window, build an external library and retrieve only the most relevant few passages each time. The next lesson is all about RAG: chunk, embed, retrieve, inject — see how it bolts a never-ending knowledge base onto a large model.',
     bridgeSteps: ['Window is limited & session-scoped', 'Trick: store outside, slip back in', 'The engineered fix for reference material', 'Next: RAG'],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. A friend complains: “Yesterday in that session ChatGPT clearly knew all the background of my project, but today I started a new session and it forgot everything — is it a bug?” Explain the cause using this lesson’s mechanism, and give two practical countermeasures.',
@@ -374,9 +375,10 @@ function CtxCard({ round, idx, step, c }) {
 }
 
 function ContextWindowDemo({ c }) {
-  const [step, setStep] = useState(0)
+  const player = usePlayer({ count: ROUNDS.length, interval: 2600 })
+  const { step } = player
   return (
-    <div className="card demo">
+    <div className="card demo" ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -385,30 +387,29 @@ function ContextWindowDemo({ c }) {
         <div className="demo-stage">
           <div className="demo-stage-col">
             <svg id="ctx-svg" viewBox="0 0 560 240" width="540" aria-label={c.svgAria}>
-              <text x="14" y="26" fontSize="13" fontWeight="700" fill="var(--fg-0)">{c.ctxTitle}</text>
-              <text x="110" y="26" fontSize="11" fill="var(--fg-2)">{c.ctxCap}</text>
+              <text x="14" y="26" fontSize="13" fill="var(--fg-0)">
+                <tspan fontWeight="700">{c.ctxTitle}</tspan>
+                <tspan dx="12" fontSize="11" fill="var(--fg-2)">{c.ctxCap}</tspan>
+              </text>
               <text x="546" y="26" fontSize="11" fill="var(--fg-2)" textAnchor="end">{c.ctxPush}</text>
               <rect x="14" y="40" width="532" height="188" rx="18" fill="none" stroke="var(--hairline-strong)" strokeWidth="1.5" strokeDasharray="6 4" />
               <g>
                 <rect x="26" y="56" width="44" height="158" rx="10" fill="var(--amber-bg)" stroke="var(--amber)" strokeWidth="1" />
-                <text x="48" y="84" fontSize="12" fill="var(--fg-1)" textAnchor="middle">📌</text>
                 {c.sysPrompt.map((ch, i) => <text key={i} x="48" y={110 + i * 18} fontSize="11" fontWeight="600" fill="var(--fg-0)" textAnchor="middle">{ch}</text>)}
               </g>
               <g>
                 {ROUNDS.map((r, i) => <CtxCard key={i} round={r} idx={i} step={step} c={c} />)}
               </g>
             </svg>
-            <div className={`ctx-caption${WARN_STEPS[step] ? ' warn' : ''}`}>{c.CAPS[step]}</div>
+            <div key={step} className={`ctx-caption swap-in${WARN_STEPS[step] ? ' warn' : ''}`}>{c.CAPS[step]}</div>
           </div>
         </div>
         <div className="demo-side">
-          <div className="chips">
-            <button className="chip" disabled={step >= ROUNDS.length} onClick={() => setStep((s) => Math.min(ROUNDS.length, s + 1))}>{c.nextBtn}</button>
-            <button className="chip" onClick={() => setStep(0)}>{c.restartBtn}</button>
-            <span className="footnote" style={{ alignSelf: 'center' }}>{c.progress(step, ROUNDS.length)}</span>
-          </div>
-          <h4 style={{ marginTop: 14 }}>{c.INFO[step].t}</h4>
-          <p>{c.INFO[step].d}</p>
+          <Stepper player={player} nextLabel={c.nextBtn} />
+          <Swap id={step}>
+            <h4 style={{ marginTop: 14 }}>{c.INFO[step].t}</h4>
+            <p>{c.INFO[step].d}</p>
+          </Swap>
         </div>
       </div>
     </div>

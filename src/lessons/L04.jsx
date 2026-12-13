@@ -11,13 +11,13 @@ const C = {
     fallback:
       "3D 演示无法启动（浏览器不支持 WebGL，或资源加载失败）。不过画面可以想象：一片起伏的山谷地形，小球从随机位置出发，每一步摸一摸脚下坡度、朝最陡的下坡挪一小步，最终在谷底停下；学习率太大时，它会在两侧山壁间来回弹跳，甚至被甩出地形。",
     initialStatus: "点「自动播放」开始下山，或用「单步」一步一步走。",
-    demoTitle: "🎛️ 交互演示 · 梯度下降 3D 损失地形",
+    demoTitle: "交互演示 · 梯度下降 3D 损失地形",
     demoHint: "拖动旋转视角 · 滚轮缩放",
     sideTitle: "下山控制台",
     sidePeriod: "小球只凭脚下坡度决定下一步",
     lrLabel: "学习率",
     btnStep: "单步 ▸",
-    btnPause: "⏸ 暂停",
+    btnPause: "‖ 暂停",
     btnPlay: "自动播放",
     btnReset: "重新随机起点",
     chartFootnote: "↑ 损失下降曲线（Recharts 实时绘制）：每走一步记一个点",
@@ -29,7 +29,7 @@ const C = {
         总有一次会停进那个浅坑，那就是局部最优。
       </>
     ),
-    goalsTitle: "🎯 你将学会",
+    goalsTitle: "你将学会",
     goals: [
       <>
         一句话讲清损失函数 —— 给“猜错的程度”打分的尺子，并能亲手算一个平方损失
@@ -40,7 +40,7 @@ const C = {
       <>亲手调学习率，看见“太小磨蹭、太大震荡甚至被甩飞”的全过程</>,
       <>说清局部最优是什么，以及为什么在亿万维空间里它没那么可怕</>,
     ],
-    conceptTitle: "💡 核心概念：把“错”变成一座山",
+    conceptTitle: "核心概念：把“错”变成一座山",
     conceptLead:
       "上一课你认识了神经元：它用权重给输入打分。可权重的数值从哪来？答案朴素得让人意外 —— 一开始全是随机数，模型满嘴胡说。所谓“训练”，就是把亿万个随机数一点点调成有用的数。整件事只有三步棋。",
     steps: [
@@ -159,7 +159,7 @@ const C = {
         ),
       },
     ],
-    walkTitle: "📖 蒙眼下山：每一步到底发生了什么",
+    walkTitle: "蒙眼下山：每一步到底发生了什么",
     walkLead:
       "为什么强调“蒙着眼”？因为模型永远看不到整座山的全貌 —— 它唯一能做的，是感知自己脚下这一小块地的坡度。把下山的每个要素翻译成训练术语，对照如下。",
     tableHead: ["下山时的你", "训练中的模型", "一句话点破"],
@@ -179,7 +179,7 @@ const C = {
         没有顿悟，没有灵感，只有挪步。
       </>
     ),
-    dimsTitle: "📖 真实的山有亿万个维度",
+    dimsTitle: "真实的山有亿万个维度",
     dimsLead:
       "3D 演示是一个善意的“谎言”—— 真实的下山发生在你无法想象的空间里。但好消息恰恰也藏在那里。",
     dimsParas: [
@@ -227,7 +227,7 @@ const C = {
         。
       </>
     ),
-    saddleTitle: "🧭 困得住 vs 关不住 —— 局部最优与鞍点",
+    saddleTitle: "困得住 vs 关不住 —— 局部最优与鞍点",
     saddleLead:
       "上一节说鞍点比局部最优常见，可它俩到底差在哪？下面这张“坡度罗盘”站在小球脚下看四个方向：红色箭头是上坡（把你推回坑里），绿色箭头是下坡（还能往外溜）。切换两种地形，再点“尝试逃离”，亲眼看哪种困得住、哪种关不住。",
     saddleCaseLocal: "局部最优",
@@ -247,10 +247,10 @@ const C = {
       "顺着绿色的下坡方向，小球轻松溜了出去 —— 鞍点根本关不住它。",
     saddleNote:
       "真实训练里方向不是 4 个，而是上亿个。方向越多，“碰巧每个方向都是上坡”就越罕见，所以高维空间里绝大多数临界点其实是鞍点，梯度下降大多能绕出去。",
-    demoSecTitle: "🎛️ 交互演示：亲手把小球推下山",
+    demoSecTitle: "交互演示：亲手把小球推下山",
     demoSecLead:
       "是时候亲眼看了。下面这片起伏地形就是一个损失函数（它真的有两个山谷：一深一浅），小球 = 当前参数的位置，每一步都严格按“新位置 = 旧位置 − 学习率 × 梯度”计算，轨迹线记录它走过的路。",
-    pitfallsTitle: "⚠️ 常见误区",
+    pitfallsTitle: "常见误区",
     pitfalls: [
       {
         bad: <>AI 训练像人类一样会“开窍”、会“顿悟”</>,
@@ -301,7 +301,7 @@ const C = {
         ),
       },
     ],
-    quizTitle: "✍️ 小练习",
+    quizTitle: "小练习",
     quiz: [
       {
         q: "1. 用平方损失算一算：某房实际成交 500 万，模型 A 预测 510 万，模型 B 预测 530 万。两者损失各是多少？B 的罚分是 A 的几倍？",
@@ -337,7 +337,7 @@ const C = {
         ),
       },
     ],
-    bridgeTitle: "➡️ 下一课怎么接上",
+    bridgeTitle: "下一课怎么接上",
     bridgeLead:
       "这一课你看清了「训练 = 蒙眼下山」：损失定义山形，梯度指方向，学习率定步幅。但有个问题一直没碰 —— 把损失降到极低，模型就一定聪明吗？万一它只是把训练数据「背」了下来呢？下一课《数据为王》就来拆穿这件事：训练集、测试集，以及所有炼丹师的噩梦 —— 过拟合。",
     bridgeSteps: [
@@ -353,13 +353,13 @@ const C = {
       "The 3D demo couldn’t start (your browser lacks WebGL support, or assets failed to load). But you can picture it: a rolling valley terrain where a ball starts from a random position, and at each step it feels the slope underfoot and edges a little way down the steepest descent, finally settling at the valley floor; when the learning rate is too large, it bounces back and forth between the valley walls, or even gets flung off the terrain.",
     initialStatus:
       'Click "Auto-play" to start descending, or use "Step" to go one step at a time.',
-    demoTitle: "🎛️ Interactive · Gradient Descent on a 3D Loss Landscape",
+    demoTitle: "Interactive · Gradient Descent on a 3D Loss Landscape",
     demoHint: "Drag to rotate the view · scroll to zoom",
     sideTitle: "Descent Console",
     sidePeriod: "The ball decides its next step from the slope underfoot alone",
     lrLabel: "Learning rate",
     btnStep: "Step ▸",
-    btnPause: "⏸ Pause",
+    btnPause: "‖ Pause",
     btnPlay: "Auto-play",
     btnReset: "Re-randomize start",
     chartFootnote:
@@ -373,7 +373,7 @@ const C = {
         or later it will settle into that shallow pit, which is a local minimum.
       </>
     ),
-    goalsTitle: "🎯 What You’ll Learn",
+    goalsTitle: "What You’ll Learn",
     goals: [
       <>
         Explain the loss function in one sentence — the ruler that scores "how
@@ -393,7 +393,7 @@ const C = {
         of billions of dimensions
       </>,
     ],
-    conceptTitle: '💡 Core Idea: Turn "Wrong" Into a Mountain',
+    conceptTitle: 'Core Idea: Turn "Wrong" Into a Mountain',
     conceptLead:
       'Last lesson you met the neuron: it scores inputs using weights. But where do the weights’ values come from? The answer is surprisingly humble — at first they’re all random numbers, and the model talks nonsense. So-called "training" is the slow tuning of billions of random numbers into useful ones. The whole thing comes down to just three moves.',
     steps: [
@@ -525,7 +525,7 @@ const C = {
         ),
       },
     ],
-    walkTitle: "📖 Blindfolded Descent: What Actually Happens Each Step",
+    walkTitle: "Blindfolded Descent: What Actually Happens Each Step",
     walkLead:
       'Why insist on "blindfolded"? Because the model can never see the whole mountain — the one thing it can do is sense the slope of the small patch underfoot. Each element of the descent translates into a training term, mapped below.',
     tableHead: ["You, descending", "The model, training", "In one sentence"],
@@ -567,7 +567,7 @@ const C = {
       </>
     ),
     dimsTitle:
-      "📖 An Honest Footnote: The Real Mountain Has Billions of Dimensions",
+      "An Honest Footnote: The Real Mountain Has Billions of Dimensions",
     dimsLead:
       'The 3D demo is a well-meaning "lie" — the real descent happens in a space you can’t possibly picture. But the good news is hidden right there, too.',
     dimsParas: [
@@ -623,7 +623,7 @@ const C = {
       </>
     ),
     saddleTitle:
-      "🧭 Mini-Interactive: Trapped vs Not — Local Minimum and Saddle Point",
+      "Mini-Interactive: Trapped vs Not — Local Minimum and Saddle Point",
     saddleLead:
       'The last section said saddle points are more common than local minima — but what is the real difference? The "slope compass" below stands at the ball’s feet and looks in four directions: red arrows are uphill (they push you back into the pit), green arrows are downhill (you can still slip out). Switch between the two terrains, hit "Try to escape," and watch which one actually traps the ball.',
     saddleCaseLocal: "Local minimum",
@@ -645,10 +645,10 @@ const C = {
     saddleNote:
       'In real training there aren’t 4 directions but billions. The more directions there are, the rarer it is for "every direction to happen to be uphill," so almost every critical point in high-dimensional space is actually a saddle point, and gradient descent can usually get around it.',
     demoSecTitle:
-      "🎛️ Interactive Demo: Push the Ball Down the Mountain Yourself",
+      "Interactive Demo: Push the Ball Down the Mountain Yourself",
     demoSecLead:
       'Time to see it for yourself. The rolling terrain below is a loss function (it really does have two valleys: one deep, one shallow), the ball = the current parameters’ position, every step is computed strictly by "new position = old position − learning rate × gradient", and the trail line records the path it has walked.',
-    pitfallsTitle: "⚠️ Common Misconceptions",
+    pitfallsTitle: "Common Misconceptions",
     pitfalls: [
       {
         bad: (
@@ -712,7 +712,7 @@ const C = {
         ),
       },
     ],
-    quizTitle: "✍️ Quick Quiz",
+    quizTitle: "Quick Quiz",
     quiz: [
       {
         q: "1. Compute with squared loss: a house actually sold for 5.0M, model A predicts 5.1M, model B predicts 5.3M. What is each one’s loss? How many times A’s penalty is B’s?",
@@ -758,7 +758,7 @@ const C = {
         ),
       },
     ],
-    bridgeTitle: "➡️ How This Leads to Lesson 5",
+    bridgeTitle: "How This Leads to Lesson 5",
     bridgeLead:
       'This lesson made "training = descending blindfolded" clear: the loss defines the mountain’s shape, the gradient points the way, the learning rate sets the stride. But one question went untouched — drive the loss very low and is the model necessarily smart? What if it has merely "memorized" the training data? The next lesson, "Data Is King," exposes exactly this: training sets, test sets, and every practitioner’s nightmare — overfitting.',
     bridgeSteps: [
@@ -1019,7 +1019,7 @@ function SaddleVsMinDemo({ c }) {
           <g
             style={{
               transform: `translate(${bx}px, 0px)`,
-              transition: "transform 0.7s ease",
+              transition: "transform 0.7s var(--ease-out)",
             }}
           >
             <g className={trapped ? "gd-shake" : undefined}>

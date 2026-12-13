@@ -147,9 +147,19 @@ export function createCosmos(host, opts = {}) {
   }
   function focus(fn) {
     items.forEach((it) => {
-      const on = fn(it)
-      it.dot.material.opacity = on ? 1 : 0.1
-      it.lbl.material.opacity = on ? 0.95 : 0.07
+      // 只记目标值；真正的透明度在渲染循环里缓动过去（切分组时是“渐隐渐显”而非硬切）
+      it.on = fn(it)
+      if (reduced) {
+        it.dot.material.opacity = it.on ? 1 : 0.1
+        it.lbl.material.opacity = it.on ? 0.95 : 0.07
+      }
+    })
+  }
+  function easeFocus(k) {
+    items.forEach((it) => {
+      const d = it.on ? 1 : 0.1, l = it.on ? 0.95 : 0.07
+      it.dot.material.opacity += (d - it.dot.material.opacity) * k
+      it.lbl.material.opacity += (l - it.lbl.material.opacity) * k
     })
   }
 
@@ -246,14 +256,28 @@ export function createCosmos(host, opts = {}) {
   })
   ro.observe(host)
 
-  renderer.setAnimationLoop((now) => {
+  let lastT = 0
+  const loop = (now) => {
+    const dt = Math.min(64, now - lastT || 16)
+    lastT = now
     controls.update()
     tickAnalogy(now)
+    easeFocus(1 - Math.exp(-dt / 140))
     if (marker && marker.visible && !reduced) {
       marker.scale.setScalar(1.35 + 0.4 * (0.5 + 0.5 * Math.sin(now * 0.005)))
     }
     renderer.render(scene, camera)
+  }
+  // 滚出视口或切到后台时停掉渲染循环
+  let onScreen = true
+  const syncLoop = () => renderer.setAnimationLoop(onScreen && !document.hidden ? loop : null)
+  const io = new IntersectionObserver(([e]) => {
+    onScreen = e.isIntersecting
+    syncLoop()
   })
+  io.observe(host)
+  document.addEventListener('visibilitychange', syncLoop)
+  syncLoop()
 
   select('all')
 
@@ -269,6 +293,8 @@ export function createCosmos(host, opts = {}) {
     },
     dispose() {
       renderer.setAnimationLoop(null)
+      io.disconnect()
+      document.removeEventListener('visibilitychange', syncLoop)
       ro.disconnect()
       mq.removeEventListener('change', onScheme)
       controls.dispose()

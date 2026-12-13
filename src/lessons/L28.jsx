@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, Pill, FlipCard, QuizItem } from '../components/ui.jsx'
+import { Swap, usePlayer, Stepper } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 const REDUCED =
@@ -19,7 +20,7 @@ function Code({ html }) {
 const C = {
   zh: {
     // 演示一：六步管线步进图 —— 节点 label、箭头文字、信息面板
-    plNodeLabels: ['📄 原始文档', '✂️ 切块', '🔢 每块变向量', '🗂 存进 list', '❓ 问题', '🧭 变向量', '🔍 取 top-k', '📋 拼 prompt', '🤖 生成回答'],
+    plNodeLabels: ['原始文档', '切块', '每块变向量', '存进 list', '问题', '变向量', '取 top-k', '拼 prompt', '生成回答'],
     plArrowText: '在 list 里逐块比相似度',
     plInfo: [
       { t: '总览：一张图，两条流水线', code: null,
@@ -37,7 +38,7 @@ const C = {
       { t: '第 ⑥ 步 · 生成回答', code: '对应代码第 ⑤ 段',
         d: '一次普通的对话 API 调用，第 26 课的代码原样照搬。模型并不知道向量库的存在 —— 它只是做了一场"带资料的阅读理解"。' },
     ],
-    plDemoTitle: '🎛️ 交互演示 · RAG 六步管线，步步对应代码',
+    plDemoTitle: '交互演示 · RAG 六步管线，步步对应代码',
     plDemoHint: '点「下一步」步进，或直接点图上的方块',
     plSvgAria: 'RAG 六步管线：上排离线建库，下排在线问答',
     plLaneOffline: '离线 · 建库（整库只跑一次）',
@@ -52,7 +53,7 @@ const C = {
     plPillFallback: '6 步 ↔ 下文 5 段代码',
 
     // 演示二：亲手切一篇文档
-    ckDemoTitle: '🎛️ 交互演示 · 亲手切一篇文档',
+    ckDemoTitle: '交互演示 · 亲手切一篇文档',
     ckDemoHint: '拖动两个滑块，看块数和块的"成色"怎么变',
     ckSvgAria: '切块演示：滑块控制 chunk_size 与 overlap，下方交错的方块表示切出的块',
     ckDocLabel: '一篇 1200 字的文档（示意）',
@@ -133,7 +134,7 @@ while True:
         why: '检查 prompt 是否白纸黑字写了「资料里没有就回答不知道」—— 这是第 18 课误区②的解药，漏写它模型必然用预训练记忆补位。还不行就把这条指令挪到资料之后、问题之前，再强调一遍。' },
     ],
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>把第 18 课的 6 步流程图逐步翻译成约 60 行 Python：不装框架、不建向量数据库，一个 list 跑通完整 RAG</>,
       <>读懂并敢改代码五段：切块、向量化、余弦相似度、top-k 检索、拼 prompt 生成</>,
@@ -141,7 +142,7 @@ while True:
       <>掌握三种翻车现场的 debug 套路：第一反应永远是"打印出来看"，而不是瞎换模型</>,
     ],
 
-    conceptTitle: '💡 核心概念：先把 6 步图挂回墙上',
+    conceptTitle: '核心概念：先把 6 步图挂回墙上',
     conceptLead: '第 18 课你看懂了 RAG 的原理图，这一课把它一步一步变成能跑的代码。动手之前，先纠正一个普遍的想象：',
     contrastTag1: '想象中',
     contrastBig1: <>做 RAG <span className="gap">=</span> 学一套重型框架 ＋ 部署向量数据库</>,
@@ -151,7 +152,7 @@ while True:
     contrastNote2: '向量存 list、检索靠排序、生成靠第 26 课的那次 API 调用 —— 麻雀虽小，五脏俱全。',
     conceptP: <>这就是本课的工程化目标：<b>60 行、零框架、不用任何向量数据库</b> —— 先懂原理，再上工具。下面是第 18 课那张 6 步图的"工程版"：点「下一步」步进，或直接点任何方块，右侧会告诉你这一步对应下文哪段代码。</>,
 
-    segTitle: '🧩 代码五段：60 行，从文档到答案',
+    segTitle: '代码五段：60 行，从文档到答案',
     segLead: '下面五段自上而下拼进一个文件，就是完整的 rag.py —— 约 60 行，比这页讲解还短。每段先上代码（行内有中文注释），再说人话。',
     seg1H: <>读入文档，切成块</>,
     seg1P: <><b>块（chunk）是检索的最小单位</b>，chunk_size=300 表示一块约 300 字 —— 大致一个段落的量。<b>overlap=50</b> 让相邻两块共享 50 字：没有它，一句关键的话恰好被切口拦腰斩断，两边各拿半句，检索时谁也对不上。第 18 课说过，正经做法是按标题和段落边界切；这里用固定长度版本，因为它最短、最能看清本质 —— 切块策略以后随时可以单独升级，不影响其余四段。</>,
@@ -165,12 +166,12 @@ while True:
     seg5P: <>最后一段把所有零件接上电：检索到的 k 块拼进一个 prompt，开头那两句指令是整段的灵魂 —— <b>"仅根据资料回答"划定边界，"没有就说不知道"堵死编造</b>（第 18 课误区②的解药，必须白纸黑字写进字符串）。然后就是第 26 课你写过的那次普通 API 调用。模型并不知道向量库的存在，它只是做了一场"带资料的阅读理解" —— 但对提问的人来说，它突然"懂了"你的私人文档。</>,
     segFootnote: '示例沿用第 26 课的 OpenAI 兼容写法，多数国产模型直接兼容这套接口；注意个别厂商不提供 embedding 接口（如 Anthropic 官方推荐用第三方），届时 embedding 和对话可以来自两家 —— 只要建库和提问用同一个 embedding 模型即可。还想完全离线？第 27 课的 Ollama 同样提供 embedding 与对话两种接口，把 base_url 指过去，这 60 行就变成一个不联网的私人知识库。',
 
-    tuneTitle: '🎚️ 调参直觉：每个旋钮都有代价',
+    tuneTitle: '调参直觉：每个旋钮都有代价',
     tuneLead: <>代码里有三个不起眼的数字：chunk_size=300、overlap=50、k=3。它们不是真理，是<b>跷跷板的支点</b> —— 拧向任何一头都要付代价。先在下面亲手切一篇文档找找感觉：</>,
     tuneP1: <><b>chunk 太小</b>：每块只剩半句话，检索常常"命中了词、丢掉了上下文"，模型拿到一堆碎片读不成完整意思；<b>chunk 太大</b>：一块混进多个话题，相似度被无关内容稀释、容易拿错块，命中后还整块塞进上下文窗口 —— 第 17 课说过，窗内噪声越多，注意力越散、钱也越冤。</>,
     tuneP2: <><b>top-k 同理</b>：k 太小，答案恰好散在多处时关键证据捞不全；k 太大，窗口里挤满半相关的块，噪声反而淹没正确答案。k=3～5 起步，遇到"一个问题的答案分散在好几份文档"再调大。最重要的一句：<b>这些参数没有万能值，最优解长在你自己的文档上</b> —— 改一个参数、跑十个真实问题、看答案变好还是变坏，这个土办法胜过一切教程。</>,
 
-    debugTitle: '🛠️ 翻车诊室：三种症状，先打印再 debug',
+    debugTitle: '翻车诊室：三种症状，先打印再 debug',
     debugLead: <>RAG 是一条管线，debug 第一原则是<b>先定位坏在哪一段，再动手修</b>。而定位最强的工具不是什么观测平台，是 print()。下面三种最常见的翻车现场 —— 先想想你会先查哪里，再点开看套路：</>,
 
     upgradeSourceNote: (
@@ -182,13 +183,13 @@ while True:
         （含中文榜单，但最终仍以你自己的真实问答实测为准）。
       </>
     ),
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '你已经能搭出一个会查私有文档的 RAG 应用了。但“跑起来”和“能上线”之间还差关键一步：你怎么知道它答得对、答得好？改了切块参数到底是变好还是变坏？上线之后又有哪些安全红线不能碰？下一课讲评估与安全：怎么给模型“体检”、幻觉/提示注入/越狱这些坑怎么防——上线之前必须补的最后一课。',
     bridgeSteps: ['RAG 应用搭好了', '但怎么知道它答得好？', '上线前还有安全红线', '下一课：评估与安全'],
-    upgradeTitle: '🚀 升级路线：60 行如何长成生产系统',
+    upgradeTitle: '升级路线：60 行如何长成生产系统',
     upgradeP: <>今天这 60 行就是所有生产级 RAG 的骨架 —— 后面的一切都是<b>换零件，不是换图纸</b>。文档涨到几十万块、list 遍历变慢？把 list 换成 <b>pgvector</b> 或专用向量数据库，它们只是把"存向量 + 找最近邻"做快、做稳。检索想再准一截？加<b>重排序（rerank）</b>：先粗捞 50 块，再用更强的模型精排出最好的 5 块；或者上<b>混合检索</b>：向量负责"按意思找"、关键词负责"按字面找"，互补短板。无论装备升到哪一级，流程仍然是你刚刚亲手写完的这六步。</>,
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: 'RAG 工程 = 调个库，一行 .query() 就搞定了',
@@ -202,7 +203,7 @@ while True:
       },
     ],
 
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quizLead: '三道题都建议先动手再看答案 —— 完整代码就在上面，复制下来就能跑。',
     quiz: [
       {
@@ -221,7 +222,7 @@ while True:
   },
 
   en: {
-    plNodeLabels: ['📄 Raw document', '✂️ Chunk it', '🔢 Each chunk → vector', '🗂 Store in list', '❓ Question', '🧭 → vector', '🔍 Take top-k', '📋 Build prompt', '🤖 Generate answer'],
+    plNodeLabels: ['Raw document', 'Chunk it', 'Each chunk → vector', 'Store in list', 'Question', '→ vector', 'Take top-k', 'Build prompt', 'Generate answer'],
     plArrowText: 'Score similarity chunk by chunk in the list',
     plInfo: [
       { t: 'Overview: one diagram, two pipelines', code: null,
@@ -239,7 +240,7 @@ while True:
       { t: 'Step ⑥ · Generate the answer', code: 'Maps to code section ⑤',
         d: 'One ordinary chat API call, the Lesson 26 code copied verbatim. The model has no idea the vector store exists — it just did a piece of "reading comprehension with supplied material."' },
     ],
-    plDemoTitle: '🎛️ Interactive · the RAG 6-step pipeline, each step mapped to code',
+    plDemoTitle: 'Interactive · the RAG 6-step pipeline, each step mapped to code',
     plDemoHint: 'Click "Next" to step through, or click a box on the diagram directly',
     plSvgAria: 'RAG 6-step pipeline: top row offline indexing, bottom row online Q&A',
     plLaneOffline: 'Offline · indexing (runs once over the whole library)',
@@ -253,7 +254,7 @@ while True:
     plStepB: ' / 6',
     plPillFallback: '6 steps ↔ 5 code sections below',
 
-    ckDemoTitle: '🎛️ Interactive · chunk a document yourself',
+    ckDemoTitle: 'Interactive · chunk a document yourself',
     ckDemoHint: 'Drag the two sliders to see how the chunk count and chunk "quality" change',
     ckSvgAria: 'Chunking demo: sliders control chunk_size and overlap; the staggered boxes below represent the chunks produced',
     ckDocLabel: 'A 1200-character document (illustrative)',
@@ -332,7 +333,7 @@ while True:
         why: 'Check whether the prompt says in black and white "if it\'s not in the material, answer that you don\'t know" — this is the cure for Lesson 18\'s misconception ②; leave it out and the model will inevitably fill in with pretraining memory. Still failing? Move that instruction to after the material and before the question, and emphasize it once more.' },
     ],
 
-    goalsTitle: '🎯 What You\'ll Learn',
+    goalsTitle: 'What You\'ll Learn',
     goals: [
       <>Translate Lesson 18\'s 6-step flow, step by step, into about 60 lines of Python: no framework, no vector database, a full RAG running on a single list</>,
       <>Read — and dare to modify — the five code sections: chunking, vectorizing, cosine similarity, top-k retrieval, and prompt-assembled generation</>,
@@ -340,7 +341,7 @@ while True:
       <>Master the debug routine for three failure scenes: the first instinct is always "print it and look," not blindly swapping models</>,
     ],
 
-    conceptTitle: '💡 Core Idea: first, hang the 6-step diagram back on the wall',
+    conceptTitle: 'Core Idea: first, hang the 6-step diagram back on the wall',
     conceptLead: 'In Lesson 18 you understood the principle diagram of RAG; this lesson turns it, step by step, into runnable code. Before getting hands-on, let\'s correct one common picture:',
     contrastTag1: 'Imagined',
     contrastBig1: <>Doing RAG <span className="gap">=</span> learning a heavyweight framework ＋ deploying a vector database</>,
@@ -350,7 +351,7 @@ while True:
     contrastNote2: 'Vectors stored in a list, retrieval by sorting, generation by that one API call from Lesson 26 — small but complete, every organ in place.',
     conceptP: <>This is the engineering goal of the lesson: <b>60 lines, zero framework, no vector database whatsoever</b> — understand the principle first, then bring in the tools. Below is the "engineering version" of that 6-step diagram from Lesson 18: click "Next" to step through, or click any box directly, and the right side will tell you which code section below this step maps to.</>,
 
-    segTitle: '🧩 Five Code Sections: 60 lines, from document to answer',
+    segTitle: 'Five Code Sections: 60 lines, from document to answer',
     segLead: 'The five sections below, assembled top to bottom into one file, are the complete rag.py — about 60 lines, shorter than this page of explanation. Each section shows the code first (with inline comments), then plain talk.',
     seg1H: <>Read in the document, cut it into chunks</>,
     seg1P: <>The <b>chunk is the smallest unit of retrieval</b>; chunk_size=300 means a chunk is about 300 characters — roughly one paragraph\'s worth. <b>overlap=50</b> lets adjacent chunks share 50 characters: without it, a key sentence cut right at the seam leaves half on each side, and at retrieval time neither matches. Lesson 18 noted that the proper approach is to cut along heading and paragraph boundaries; here we use the fixed-length version because it\'s the shortest and shows the essence most clearly — the chunking strategy can be upgraded separately anytime later, without affecting the other four sections.</>,
@@ -364,12 +365,12 @@ while True:
     seg5P: <>The last section wires all the parts to power: the k retrieved chunks are assembled into one prompt, and the two opening instructions are the soul of the whole thing — <b>"answer only based on the material" draws the boundary, "if it\'s not there, say you don\'t know" blocks fabrication</b> (the cure for Lesson 18\'s misconception ②, which must be written into the string in black and white). Then comes that ordinary API call you wrote in Lesson 26. The model has no idea the vector store exists; it just did a piece of "reading comprehension with supplied material" — but to the person asking, it suddenly "understands" their private documents.</>,
     segFootnote: 'The example continues Lesson 26\'s OpenAI-compatible style, and most domestic models are directly compatible with this interface; note that a few vendors don\'t offer an embedding interface (e.g., Anthropic officially recommends a third party), in which case embedding and chat can come from two different vendors — as long as indexing and querying use the same embedding model. Want to go fully offline? Lesson 27\'s Ollama also offers both embedding and chat interfaces; point base_url at it and these 60 lines become an offline private knowledge base.',
 
-    tuneTitle: '🎚️ Tuning Intuition: every knob has a cost',
+    tuneTitle: 'Tuning Intuition: every knob has a cost',
     tuneLead: <>There are three unremarkable numbers in the code: chunk_size=300, overlap=50, k=3. They aren\'t truths, they\'re <b>the fulcrum of a seesaw</b> — turn toward either end and you pay a cost. First get a feel for it by chunking a document yourself below:</>,
     tuneP1: <><b>Chunk too small</b>: each chunk holds only half a sentence, so retrieval often "hits the word but loses the context," and the model gets a pile of fragments that don\'t read as a whole; <b>chunk too large</b>: a chunk mixes in multiple topics, similarity gets diluted by irrelevant content and you easily grab the wrong chunk, and once hit the whole thing gets stuffed into the context window — as Lesson 17 said, the more noise in the window, the more scattered the attention and the more wasted the money.</>,
     tuneP2: <><b>top-k is the same</b>: too small a k and you can\'t scoop up all the key evidence when the answer happens to be scattered across places; too large a k and the window fills with semi-relevant chunks, the noise drowning out the right answer. Start at k=3–5, and turn it up only when you hit "the answer to one question is scattered across several documents." The most important line: <b>these parameters have no universal value; the optimal solution grows out of your own documents</b> — change one parameter, run ten real questions, see whether the answers get better or worse; this homely method beats every tutorial.</>,
 
-    debugTitle: '🛠️ Failure Clinic: three symptoms, print before you debug',
+    debugTitle: 'Failure Clinic: three symptoms, print before you debug',
     debugLead: <>RAG is a pipeline, and the first principle of debugging is to <b>locate which section is broken before you touch anything</b>. And the strongest tool for locating it isn\'t some observability platform — it\'s print(). Here are the three most common failure scenes — think about where you\'d look first, then open them to see the routine:</>,
 
     upgradeSourceNote: (
@@ -381,13 +382,13 @@ while True:
         (it includes a Chinese leaderboard, but go by testing on your own real Q&A in the end).
       </>
     ),
-    bridgeTitle: '➡️ How This Leads to Lesson 29',
+    bridgeTitle: 'How This Leads to Lesson 29',
     bridgeLead: 'You can now build a RAG app that queries private documents. But between "it runs" and "it can ship" lies a crucial step: how do you know it answers correctly and well? When you tweak the chunking parameters, did it actually get better or worse? And what safety red lines must you not cross in production? The next lesson covers evaluation and safety: how to give a model a "checkup," and how to guard against hallucination, prompt injection, and jailbreaks — the last lesson you must take before shipping.',
     bridgeSteps: ['RAG app is built', 'But how good are its answers?', 'Safety red lines before launch', 'Next: Evaluation & Safety'],
-    upgradeTitle: '🚀 The Upgrade Path: how 60 lines grow into a production system',
+    upgradeTitle: 'The Upgrade Path: how 60 lines grow into a production system',
     upgradeP: <>Today\'s 60 lines are the skeleton of every production-grade RAG — everything that follows is <b>swapping parts, not changing the blueprint</b>. Documents grow to hundreds of thousands of chunks and the list scan slows down? Swap the list for <b>pgvector</b> or a dedicated vector database; they just make "store vectors + find nearest neighbors" fast and robust. Want retrieval a notch more accurate? Add <b>reranking</b>: scoop up 50 chunks coarsely first, then use a stronger model to finely rank out the best 5; or go <b>hybrid retrieval</b>: vectors handle "find by meaning," keywords handle "find by literal text," each covering the other\'s weakness. No matter how far the gear is upgraded, the flow is still these six steps you just wrote by hand.</>,
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'RAG engineering = call a library, one line of .query() and you\'re done',
@@ -401,7 +402,7 @@ while True:
       },
     ],
 
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quizLead: 'For all three, get hands-on before looking at the answer — the full code is right above, copy it and it runs.',
     quiz: [
       {
@@ -446,10 +447,12 @@ const PL_ARROWS = [
 ]
 
 function PipelineDemo({ c }) {
-  const [step, setStep] = useState(REDUCED ? 6 : 0)
+  const player = usePlayer({ count: 6, interval: 3000 })
+  const { step } = player
+  const setStep = player.jump
   const inf = c.plInfo[step]
   return (
-    <div className="card demo" style={{ marginTop: 16 }}>
+    <div className="card demo" style={{ marginTop: 16 }} ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.plDemoTitle}</span>
         <span className="demo-hint">{c.plDemoHint}</span>
@@ -462,7 +465,7 @@ function PipelineDemo({ c }) {
             {PL_ARROWS.map((a, i) => {
               const on = step > 0 && a.step <= step
               return (
-                <g key={'a' + i} className={`pl-arrow${on ? ' on' : ''}`}>
+                <g key={'a' + i} className={`pl-arrow${on ? ' on' : ''}${a.step === step ? ' now' : ''}`}>
                   <path d={a.d} />
                   <polygon points={a.poly} />
                   {a.hasText && <text x={a.tx} y={a.ty} textAnchor="middle" fontSize="8.5" fill="var(--fg-2)" stroke="none">{c.plArrowText}</text>}
@@ -483,17 +486,15 @@ function PipelineDemo({ c }) {
           </svg>
         </div>
         <div className="demo-side">
-          <div className="chips">
-            <button className="chip" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step <= 0}>{c.plBtnPrev}</button>
-            <button className="chip" onClick={() => setStep((s) => Math.min(6, s + 1))} disabled={step >= 6}>{c.plBtnNext}</button>
-            <button className="chip" onClick={() => setStep(0)}>{c.plBtnOverview}</button>
-          </div>
-          <h4 style={{ marginTop: 14 }}>{inf.t}</h4>
-          <div className="period">{step === 0 ? c.plOverviewStep : c.plStepA + step + c.plStepB}</div>
-          <p>{inf.d}</p>
-          <div className="tags">
-            {inf.code ? <Pill type="amber">{inf.code}</Pill> : <Pill type="ink">{c.plPillFallback}</Pill>}
-          </div>
+          <Stepper player={player} />
+          <Swap id={step}>
+            <h4 style={{ marginTop: 14 }}>{inf.t}</h4>
+            <div className="period">{step === 0 ? c.plOverviewStep : c.plStepA + step + c.plStepB}</div>
+            <p>{inf.d}</p>
+            <div className="tags">
+              {inf.code ? <Pill type="amber">{inf.code}</Pill> : <Pill type="ink">{c.plPillFallback}</Pill>}
+            </div>
+          </Swap>
         </div>
       </div>
     </div>
@@ -566,7 +567,7 @@ function ChunkDemo({ c }) {
             <div><span>{c.ckPerChunk}</span><b>{c.ckPerChunkA}{size}{c.ckPerChunkB}</b></div>
             <div><span>{c.ckTopHit}</span><b>{c.ckTopHitA}{Math.min(3, n) * size}{c.ckTopHitB}</b></div>
           </div>
-          <p style={{ fontSize: 13 }}>{verdict}</p>
+          <Swap id={size <= 100 ? 's' : size <= 420 ? 'm' : 'b'} as="p" style={{ fontSize: 13 }}>{verdict}</Swap>
         </div>
       </div>
     </div>

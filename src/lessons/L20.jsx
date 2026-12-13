@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lsec, QuizItem } from '../components/ui.jsx'
+import { Swap, usePlayer, Stepper } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -39,15 +40,15 @@ const C = {
     INFO0: { t: '开局：目标进场', d: '此刻“目标”只是一段写进上下文的文字。宿主还把工具清单（search / open_page / read_notes）一并发给了模型（第 19 课）。接下来的每一轮，都是同一台接龙机器在读上下文、续写下一段 —— 点「下一轮」开始。' },
     TAG: { think: ['lt-think', '思考'], act: ['lt-act', '行动'], obs: ['lt-obs', '观察'], ref: ['lt-ref', '反思'] },
     AG_NODES_T: {
-      goal: { t: '🎯 目标', sub: '一段 prompt 文字' },
-      think: { t: '🧠 思考 / 规划', sub: '下一步干什么？' },
+      goal: { t: '目标', sub: '一段 prompt 文字' },
+      think: { t: '思考 / 规划', sub: '下一步干什么？' },
       done: { t: '✓ 完成', sub: '交付最终答案' },
-      act: { t: '🔧 行动 · 调工具', sub: '开申请单 → 宿主执行' },
-      reflect: { t: '🔄 反思修正', sub: '成了吗？要换路吗？' },
-      observe: { t: '👀 观察结果', sub: '结果回填上下文' },
+      act: { t: '行动 · 调工具', sub: '开申请单 → 宿主执行' },
+      reflect: { t: '反思修正', sub: '成了吗？要换路吗？' },
+      observe: { t: '观察结果', sub: '结果回填上下文' },
     },
     // ---- 演示组件 UI ----
-    demoTitle: '🎛️ 交互演示 · Agent 循环：调研降噪耳机的 7 轮心跳',
+    demoTitle: '交互演示 · Agent 循环：调研降噪耳机的 7 轮心跳',
     demoHint: '蓝 = 思考 · 黄 = 行动 · 绿 = 观察 · 红 = 反思',
     svgAria: 'Agent 循环图：思考、行动、观察、反思之间循环，目标达成则退出',
     arrLabel: '目标达成 → 退出循环',
@@ -61,7 +62,7 @@ const C = {
     btnReset: '↺ 重置',
     progress: (step, total) => `第 ${step} / ${total} 轮`,
     // ---- 你将学会 ----
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>一句话分清 Chatbot 和 Agent：一个“一问一答”，一个“给定目标，自主走完多步”—— 判断标准是球在谁手里</>,
       <>记住四件套：Agent = LLM（大脑）+ 工具（手脚）+ 循环（心跳）+ 记忆（工作台），每一件都来自前几课的旧零件</>,
@@ -69,7 +70,7 @@ const C = {
       <>诚实评估可靠性：明白错误为什么连乘累积，认得死循环 / 跑偏 / 成本爆炸三种死法，记住人机协作三件套解法</>,
     ],
     // ---- 核心概念 ----
-    conceptTitle: '💡 核心概念：把“申请单回合”装进循环里',
+    conceptTitle: '核心概念：把“申请单回合”装进循环里',
     conceptLead: '先盘点前四课攒齐的零件：第 16 课你学会指挥模型，第 17 课摸清它的记忆边界，第 18 课给它外挂资料，第 19 课它学会开工具申请单。但这些场景有个共同点：每个回合都由你发起，答完一轮，球就回到你手里。哪怕模型再强，这种“一问一答”的形态都叫 Chatbot。Agent（智能体）改变的正是这一点 ——',
     contrastTag1: '直觉印象',
     contrastBig1: <>Agent 就是一个<span className="gap">更聪明的</span>聊天机器人</>,
@@ -96,7 +97,7 @@ const C = {
     ],
     tableFootnote: '提醒：agent 产品的格局变化极快 —— 表里点名的产品请当“形态代表”看，别当排行榜；具体能力以各家官网为准。',
     // ---- 循环拆解 ----
-    flowTitle: '📖 循环拆解：六拍心跳，一轮接一轮',
+    flowTitle: '循环拆解：六拍心跳，一轮接一轮',
     flowLead: '把“循环”放大到帧。每一轮心跳有六拍 —— 前两拍主要在开局走，后四拍周而复始：',
     flowSteps: [
       <><b>感知任务。</b>读懂目标，盘点手头有哪些工具 —— 工具清单就躺在上下文里（第 19 课）。<span className="footnote">“目标”对模型而言只是窗口顶部的一段文字。记住这个事实，误区一会用到它。</span></>,
@@ -117,7 +118,7 @@ const C = {
       [<><b>它跑到一半，你插一句“预算改成一千以内”，它真的会调整</b></>, '你的话也成了上下文里的新足迹 —— 下一轮决策时被一并读到'],
     ],
     // ---- 可靠性瓶颈 ----
-    relTitle: '📖 可靠性瓶颈：连乘的暴政',
+    relTitle: '可靠性瓶颈：连乘的暴政',
     relLead: '到这里 agent 听起来近乎完美：会规划、会动手、还会自我纠错。是时候泼冷水了 —— 这一节是全课最诚实的部分，也是你判断“agent 新闻是突破还是吹牛”的手感来源。',
     relPara1: <>病根埋在第 14 课：模型的每一次输出都是概率采样，单步再准也只是“大概率对”。聊天里这无所谓 —— 错了你看得见，下一句就纠正。但 agent 把几十步串成一条链，<b>每一步都踩在上一步的输出上</b>，麻烦就来了：错误不是平均分摊的，而是<b>连乘累积</b>的。假设 agent 每走一步都有九成五的把握做对，看看连续走下去，“全程一步不错”的把握还剩多少：</>,
     relMatchTh: ['连续步数', '全程不出错的把握', '体感'],
@@ -156,10 +157,10 @@ const C = {
         。
       </>
     ),
-    demoSecTitle: '🎛️ 交互演示：围观一个 agent 的一生',
+    demoSecTitle: '交互演示：围观一个 agent 的一生',
     demoSecLead: '任务剧本：「调研三款降噪耳机并给出购买建议」。上方是循环图，下方是 agent 的足迹日志 —— 每点一次「下一轮」，循环图点亮对应节拍，日志追加这一轮的思考 / 行动 / 观察。盯紧第 3、4 轮：一次 404 失败，和一次教科书式的反思绕路。',
     // ---- 常见误区 ----
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: 'Agent 有自主意识 —— 它“想要”完成目标，失败了还“不甘心”地重试',
@@ -173,10 +174,10 @@ const C = {
       },
     ],
     // ---- 小练习 ----
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '到这里，“应用篇”收官：从写提示词、外挂知识、调用工具，到把它们串成自主干活的 agent，你已经能把一个大模型真正“用起来”。但前 20 课的主角始终是文字。从下一阶段“前沿篇”起，AI 冲出文本的边界 —— 第一站是文生图：从一张纯噪点出发，一步步“去噪”成一幅画。扩散模型背后那个反直觉的原理，正是 Stable Diffusion、Midjourney 的引擎。',
     bridgeSteps: ['应用篇收官', '已能把模型用起来', '冲出文字的边界', '下一课：扩散模型文生图'],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 朋友说：“我把聊天机器人接上了搜索工具，它现在算 agent 了吧？”用本课的四件套和“球在谁手里”标准，判断它还缺什么。',
@@ -222,15 +223,15 @@ const C = {
     INFO0: { t: 'Opening: the goal enters', d: 'Right now the "goal" is just a piece of text written into the context. The host also sent the tool list (search / open_page / read_notes) to the model along with it (Lesson 19). Every round that follows is the same autocompletion machine reading the context and writing the next segment — click "Next round" to begin.' },
     TAG: { think: ['lt-think', 'Think'], act: ['lt-act', 'Act'], obs: ['lt-obs', 'Observe'], ref: ['lt-ref', 'Reflect'] },
     AG_NODES_T: {
-      goal: { t: '🎯 Goal', sub: 'a piece of prompt text' },
-      think: { t: '🧠 Think / Plan', sub: 'what to do next?' },
+      goal: { t: 'Goal', sub: 'a piece of prompt text' },
+      think: { t: 'Think / Plan', sub: 'what to do next?' },
       done: { t: '✓ Done', sub: 'deliver the final answer' },
-      act: { t: '🔧 Act · call a tool', sub: 'file slip → host executes' },
-      reflect: { t: '🔄 Reflect & correct', sub: 'did it work? change paths?' },
-      observe: { t: '👀 Observe result', sub: 'result back into context' },
+      act: { t: 'Act · call a tool', sub: 'file slip → host executes' },
+      reflect: { t: 'Reflect & correct', sub: 'did it work? change paths?' },
+      observe: { t: 'Observe result', sub: 'result back into context' },
     },
     // ---- Demo component UI ----
-    demoTitle: '🎛️ Interactive · The Agent Loop: 7 heartbeats researching headphones',
+    demoTitle: 'Interactive · The Agent Loop: 7 heartbeats researching headphones',
     demoHint: 'Blue = think · Yellow = act · Green = observe · Red = reflect',
     svgAria: 'Agent loop diagram: cycling among think, act, observe, and reflect; exit once the goal is met',
     arrLabel: 'Goal met → exit the loop',
@@ -244,7 +245,7 @@ const C = {
     btnReset: '↺ Reset',
     progress: (step, total) => `Round ${step} / ${total}`,
     // ---- What You'll Learn ----
-    goalsTitle: '🎯 What You\'ll Learn',
+    goalsTitle: 'What You\'ll Learn',
     goals: [
       <>Tell Chatbot from Agent in one sentence: one is "ask and answer," the other is "given a goal, autonomously runs the whole multi-step job" — the test is whose court the ball is in</>,
       <>Memorize the four-piece set: Agent = LLM (the brain) + tools (the hands and feet) + the loop (the heartbeat) + memory (the workbench), every piece an old part from earlier lessons</>,
@@ -252,7 +253,7 @@ const C = {
       <>Honestly assess reliability: understand why errors compound multiplicatively, recognize the three ways it dies — infinite loop / drift / cost blowup — and remember the three-piece human-machine collaboration fix</>,
     ],
     // ---- Core Idea ----
-    conceptTitle: '💡 Core Idea: Put the "request-slip round" inside a loop',
+    conceptTitle: 'Core Idea: Put the "request-slip round" inside a loop',
     conceptLead: 'First take stock of the parts gathered over the past four lessons: in Lesson 16 you learned to direct the model, in Lesson 17 you mapped its memory limits, in Lesson 18 you bolted external material onto it, and in Lesson 19 it learned to file tool request slips. But these scenarios share one thing: every round is initiated by you, and once a round is answered, the ball is back in your court. No matter how strong the model, this "ask-and-answer" form is called a Chatbot. An Agent is exactly what changes this —',
     contrastTag1: 'Gut impression',
     contrastBig1: <>An Agent is just a<span className="gap">smarter</span>chatbot</>,
@@ -279,7 +280,7 @@ const C = {
     ],
     tableFootnote: 'Reminder: the agent product landscape shifts extremely fast — treat the products named in the table as "representatives of a form," not a leaderboard; for actual capabilities, check each vendor\'s site.',
     // ---- Loop breakdown ----
-    flowTitle: '📖 Loop Breakdown: a six-beat heartbeat, round after round',
+    flowTitle: 'Loop Breakdown: a six-beat heartbeat, round after round',
     flowLead: 'Zoom the "loop" down to frames. Each heartbeat has six beats — the first two mostly run at the opening, the last four cycle round and round:',
     flowSteps: [
       <><b>Perceive the task.</b> Understand the goal, take stock of the tools at hand — the tool list sits right in the context (Lesson 19).<span className="footnote">To the model, the "goal" is just a piece of text at the top of the window. Remember this fact; Misconception One will use it.</span></>,
@@ -300,7 +301,7 @@ const C = {
       [<><b>Halfway through, you cut in "change the budget to under 1000," and it really does adjust</b></>, 'Your words also become a new footprint in the context — read along on the next round\'s decision'],
     ],
     // ---- Reliability bottleneck ----
-    relTitle: '📖 The Reliability Bottleneck: the tyranny of compounding',
+    relTitle: 'The Reliability Bottleneck: the tyranny of compounding',
     relLead: 'By now the agent sounds nearly perfect: it can plan, it can act, and it even self-corrects. Time for a cold splash of water — this section is the most honest part of the lesson, and the source of your instinct for judging whether "agent news is a breakthrough or hype."',
     relPara1: <>The root of the problem was planted in Lesson 14: every output of the model is a probabilistic sample, and however accurate a single step is, it\'s only "probably right." In chat this doesn\'t matter — if it\'s wrong you see it and correct it with the next line. But an agent strings dozens of steps into one chain, with <b>every step standing on the previous step\'s output</b>, and trouble appears: errors aren\'t shared out evenly, they <b>compound multiplicatively</b>. Suppose the agent has a 95% chance of getting each step right; watch what the chance of "not a single misstep the whole way" drops to as it keeps going:</>,
     relMatchTh: ['Steps in a row', 'Chance of no error the whole way', 'How it feels'],
@@ -339,10 +340,10 @@ const C = {
         .
       </>
     ),
-    demoSecTitle: '🎛️ Interactive Demo: watch an agent\'s whole life',
+    demoSecTitle: 'Interactive Demo: watch an agent\'s whole life',
     demoSecLead: 'Task script: "Research three noise-cancelling headphones and give a buying recommendation." Above is the loop diagram, below is the agent\'s footprint log — each time you click "Next round," the loop diagram lights up the corresponding beat and the log appends this round\'s think / act / observe. Watch rounds 3 and 4 closely: a 404 failure, and a textbook reflective detour.',
     // ---- Common Misconceptions ----
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'An Agent has its own will — it "wants" to finish the goal, and when it fails it "stubbornly" retries',
@@ -356,10 +357,10 @@ const C = {
       },
     ],
     // ---- Quick Quiz ----
-    bridgeTitle: '➡️ How This Leads to Lesson 21',
+    bridgeTitle: 'How This Leads to Lesson 21',
     bridgeLead: 'With this, the "Applications" stage wraps up: from writing prompts, bolting on knowledge, and calling tools, to chaining them into an agent that works on its own, you can now genuinely put a large model to use. But the star of the first 20 lessons was always text. From the next stage, "Frontier," AI breaks out of the text boundary — first stop, text-to-image: starting from pure noise and "denoising" step by step into a picture. The counterintuitive principle behind diffusion models is exactly the engine of Stable Diffusion and Midjourney.',
     bridgeSteps: ['Applications stage wraps up', 'You can put models to work', 'Break out of text', 'Next: Diffusion text-to-image'],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. A friend says: "I hooked my chatbot up to a search tool — it counts as an agent now, right?" Using this lesson\'s four-piece set and the "whose court the ball is in" test, judge what it still lacks.',
@@ -392,7 +393,9 @@ function AgentDemo({ c }) {
   const TOTAL = SCRIPT.length
   const TAG = c.TAG
   const NT = c.AG_NODES_T
-  const [step, setStep] = useState(0)
+  // 每一轮要点亮的节点数不同：留够“逐个点亮 + 读一眼日志”的时间
+  const player = usePlayer({ count: TOTAL, interval: (s) => (s < TOTAL ? SCRIPT[s].seq.length * 450 + 2100 : 2400) })
+  const { step } = player
   const [lit, setLit] = useState({ goal: true })
   const logRef = useRef(null)
   const timersRef = useRef([])
@@ -418,8 +421,11 @@ function AgentDemo({ c }) {
   const info = step === 0 ? c.INFO0 : SCRIPT[step - 1]
   const cap = step === 0 ? c.CAP0 : SCRIPT[step - 1].cap
 
+  // 两端都亮起的边才流动：循环走到哪，线就亮到哪
+  const edge = (a, b) => `ag-edge${lit[a] && lit[b] ? ' on' : ''}`
+
   return (
-    <div className="card demo">
+    <div className="card demo" ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -434,12 +440,12 @@ function AgentDemo({ c }) {
                 </marker>
               </defs>
               <g fill="none" stroke="var(--fg-2)" strokeWidth="1.6">
-                <path d="M 116 42 C 170 40 210 46 248 54" markerEnd="url(#ag-arr)" />
-                <path d="M 388 74 C 450 92 502 110 532 132" markerEnd="url(#ag-arr)" />
-                <path d="M 514 186 C 480 220 442 244 392 256" markerEnd="url(#ag-arr)" />
-                <path d="M 250 262 C 195 256 140 226 110 190" markerEnd="url(#ag-arr)" />
-                <path d="M 98 134 C 95 95 170 68 248 58" markerEnd="url(#ag-arr)" />
-                <path d="M 388 50 C 440 38 480 36 534 38" strokeDasharray="5 4" markerEnd="url(#ag-arr)" />
+                <path className={edge('goal', 'think')} d="M 116 42 C 170 40 210 46 248 54" markerEnd="url(#ag-arr)" />
+                <path className={edge('think', 'act')} d="M 388 74 C 450 92 502 110 532 132" markerEnd="url(#ag-arr)" />
+                <path className={edge('act', 'observe')} d="M 514 186 C 480 220 442 244 392 256" markerEnd="url(#ag-arr)" />
+                <path className={edge('observe', 'reflect')} d="M 250 262 C 195 256 140 226 110 190" markerEnd="url(#ag-arr)" />
+                <path className={edge('reflect', 'think')} d="M 98 134 C 95 95 170 68 248 58" markerEnd="url(#ag-arr)" />
+                <path className={edge('think', 'done')} d="M 388 50 C 440 38 480 36 534 38" strokeDasharray="5 4" markerEnd="url(#ag-arr)" />
               </g>
               <text x="462" y="26" textAnchor="middle" fontSize="9.5" fill="var(--fg-2)">{c.arrLabel}</text>
               <text x="320" y="138" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="var(--fg-1)">{step === 0 ? c.roundDash : c.roundN(step)}</text>
@@ -453,7 +459,7 @@ function AgentDemo({ c }) {
                 </g>
               ))}
             </svg>
-            <div className="ag-caption">{cap}</div>
+            <div key={step} className="ag-caption swap-in">{cap}</div>
             <div className="ag-log" ref={logRef} aria-live="polite">
               {step === 0 ? (
                 <div className="placeholder">{c.logEmpty}</div>
@@ -462,7 +468,7 @@ function AgentDemo({ c }) {
                   <div key={ri}>
                     <div className="log-round">{c.logRound(ri + 1)}</div>
                     {s.lines.map((l, li) => (
-                      <div key={li} className={`log-line${l[3] ? ' fail' : ''}`}>
+                      <div key={li} className={`log-line${l[3] ? ' fail' : ''}${ri === step - 1 ? ' fresh' : ''}`} style={ri === step - 1 ? { animationDelay: `${li * 0.42}s` } : undefined}>
                         <span className={`lt ${TAG[l[0]][0]}`}>{TAG[l[0]][1]}</span>
                         <span className={l[2] ? 'mono' : undefined}>{l[1]}</span>
                       </div>
@@ -474,13 +480,11 @@ function AgentDemo({ c }) {
           </div>
         </div>
         <div className="demo-side">
-          <div className="chips">
-            <button className="chip" disabled={step >= TOTAL} onClick={() => setStep((s) => Math.min(TOTAL, s + 1))}>{c.btnNext}</button>
-            <button className="chip" onClick={() => setStep(0)}>{c.btnReset}</button>
-            <span className="footnote" style={{ alignSelf: 'center' }}>{c.progress(step, TOTAL)}</span>
-          </div>
-          <h4 style={{ marginTop: 14 }}>{info.t}</h4>
-          <p>{info.d}</p>
+          <Stepper player={player} nextLabel={c.btnNext} />
+          <Swap id={step}>
+            <h4 style={{ marginTop: 14 }}>{info.t}</h4>
+            <p>{info.d}</p>
+          </Swap>
         </div>
       </div>
     </div>

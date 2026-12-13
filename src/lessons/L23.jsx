@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, FlipCard, QuizItem } from '../components/ui.jsx'
+import { Swap, usePlayer, Stepper } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // 双语内容层：结构 / class / id / 交互 / 数值 / SVG 几何均不变，仅可见文本按语言取用。
@@ -29,7 +30,7 @@ const C = {
       '⑤ 招牌动作：反思与验算。没人教过这个动作 —— 它是强化学习里“验算过的草稿更常拿到奖励”筛出来的本能。',
       '⑥ 草稿收束，正式作答。同一个模型，多花几十个 token 的“测试时计算”，答对率从约三成抬到约九成（示意）。',
     ],
-    demoTitle: '🎛️ 交互演示 · 直答 vs 慢思考',
+    demoTitle: '交互演示 · 直答 vs 慢思考',
     demoHint: '切换模式 · 慢思考可逐步播放',
     rmUser: '鸡兔同笼：数头共 35 个，数脚共 94 只。鸡、兔各有几只？',
     fastRole: '直答模式（系统 1）',
@@ -40,7 +41,7 @@ const C = {
     chipFast: '直答模式',
     chipSlow: '慢思考模式',
     btnNext: '▸ 下一步',
-    btnAll: '⏩ 看完整草稿',
+    btnAll: '看完整草稿',
     btnReset: '↺ 重来',
     svgAria: '直答与慢思考两种模式在多步应用题上的答对率示意对比',
     svgTitle: '同一批多步应用题 · 答对率（示意数据）',
@@ -57,14 +58,14 @@ const C = {
       { q: '把今天 1 小时的会议记录压成 5 条要点', pill: { type: 'sky', text: '普通模型就好' }, why: '信息压缩一遍前向就够，摘要场景还要求快 —— 慢思考的延迟反而是减分项。' },
       { q: '一道数学竞赛的压轴证明题', pill: { type: 'amber', text: '开慢思考' }, why: 'o1 / R1 的成名战场：链条长、答案可验证 —— 思考 token 给得越足，得分爬得越高。' },
     ],
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>用“系统 1 / 系统 2”一句话说清直答与慢思考的差别，并解释前 22 课的模型做多步数学为什么容易翻车 —— 每个 token 的思考量是恒定的</>,
       <>讲清思维链为什么有效：写出来的步骤进入上下文（第 17 课的书桌），成为后续 token 的依据 —— 一道大题被拆成多次“只走一步”的小前向</>,
       <>看懂 o1 / DeepSeek-R1 的训练思路：在答案可自动验证的任务上做强化学习，让“打草稿”从技巧内化成本能 —— 反思、验算、换思路全是自己长出来的</>,
       <>认出第二条 scaling 曲线“测试时计算”（兑现第 15 课结尾的钩子），并掌握选型直觉：什么题值得多想一会儿，什么题杀鸡不用牛刀</>,
     ],
-    conceptTitle: '💡 核心概念：系统 1 抢答，系统 2 打草稿',
+    conceptTitle: '核心概念：系统 1 抢答，系统 2 打草稿',
     conceptLead: '先拿你自己做个实验。请在一秒内作答：球拍和球一共 1.1 元，球拍比球贵 1 元，球多少钱？—— 绝大多数人脱口而出“0.1 元”。慢下来打个草稿才发现：那样球拍就是 1.1 元，总价变成 1.2 元了；正确答案是 0.05 元。心理学家卡尼曼把脑内这两套流程命名为系统 1 和系统 2，这对概念恰好是本课的钥匙：',
     sys1Pill: '系统 1 · 快思考',
     sys1Big: <>脱口而出 —— 快、省力，<span className="gap">但</span>遇到陷阱题就栽</>,
@@ -95,7 +96,7 @@ const C = {
         。
       </>
     ),
-    cotTitle: '📖 思维链：一句话，把心算变笔算',
+    cotTitle: '思维链：一句话，把心算变笔算',
     cotLead: '谷歌的研究者 2022 年发现：不动模型一个参数，只在提问时让它“把步骤写出来”—— 给几个带步骤的范例，或干脆加一句「让我们一步一步想」—— 大模型在数学应用题上的答对率立刻大涨，部分测试集上翻了两三倍。这招被命名为思维链（Chain of Thought，CoT），就是第 16 课技法③的本尊。先看它长什么样：',
     cotEx1En: '直答：「外套先涨价一成、再降价一成，比原价贵还是便宜？」→「一样。」✗',
     cotEx1Zh: '涨完再降，基数已经变了 —— 但“一样”是直觉里最顺滑的下文，系统 1 一口咬下。',
@@ -117,7 +118,7 @@ const C = {
         。
       </>
     ),
-    rmTitle: '📖 推理模型：把打草稿炼成本能',
+    rmTitle: '推理模型：把打草稿炼成本能',
     rmLead: '2024 年 9 月，OpenAI 发布 o1：第一个不用任何提醒、自己先写长草稿再作答的主流模型。2025 年 1 月，DeepSeek-R1 跟上，并把训练方法连同模型权重一起摊开给所有人。如果你在 DeepSeek 里勾过“深度思考”，对这一幕不会陌生：',
     rmEx1En: <>提问后先滚出一大段灰色小字：「嗯，用户问的是排期冲突……先试着按依赖排序……<span className="hl">等等，这里不对</span>，A 和 B 不能并行，我重新算一下……」</>,
     rmEx1Zh: '几十秒后才出现正式回答。那段灰色小字就是草稿 —— 不是表演给你看的，是它答题的真实工序（“真实”到什么程度，误区一节再泼一盆冷水）。ChatGPT 的“思考中…”、Claude 的扩展思考，同理，只是草稿默认折叠或隐藏。',
@@ -157,12 +158,12 @@ const C = {
         。
       </>
     ),
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '从提示工程到 RAG、工具调用、agent，再到这一课的推理模型——这些零件不会各自孤立地存在，它们要被拼装成真实的产品。可每家工具、每个数据源接口都不一样，开发者重复造轮子。下一课讲 MCP 与 AI 工程生态：一个想当“AI 应用 USB 接口”的开放协议，外加一张把这一阶段所有名词串起来的工程全景图。',
     bridgeSteps: ['推理是又一块拼图', '零件要拼成产品', '但接口五花八门', '下一课：MCP 与工程生态'],
-    demoSecTitle: '🎛️ 交互演示：同一道题，两种答法',
+    demoSecTitle: '交互演示：同一道题，两种答法',
     demoSecLead: '把全课收进一道经典题。先看“直答模式”怎么翻车，再切到“慢思考模式”逐行播放草稿 —— 盯住两件事：每一行如何踩着上一行往前走；以及第 ⑤ 行那个推理模型的招牌动作 —— 验算。',
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: '推理模型全面碾压普通模型，以后什么任务都该用它',
@@ -175,7 +176,7 @@ const C = {
         why: <><b>病因：</b>拟人化加字面化。草稿和答案一样是逐 token 接龙生成的文本（第 12 课），训练只奖励“草稿引向正确答案”，从没奖励过“草稿如实汇报计算过程”。可解释性研究发现两者可能不一致：模型有时先“心里有了”倾向的答案，再生成一段看起来合理的推导 —— 事后合理化；草稿里只字未提的因素也可能实际左右了答案。诚实地说：草稿非常有用，但把它当“思维直播”看，目前证据不够 —— 这仍是开放的研究问题。</>,
       },
     ],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 回到开头的球拍题。用本课机制解释：模型为什么容易答错这类“陷阱题”？为什么在提问里加一句“先写出每一步再作答”就常常能救回来？',
@@ -216,7 +217,7 @@ const C = {
       '⑤ The signature move: reflection and verification. No one taught this action — it\'s an instinct selected by RL, where "drafts that get verified more often earn the reward."',
       '⑥ The draft wraps up, the formal answer follows. Same model, a few dozen extra tokens of "test-time compute," and accuracy climbs from about 30% to about 90% (illustrative).',
     ],
-    demoTitle: '🎛️ Interactive · Direct answer vs slow thinking',
+    demoTitle: 'Interactive · Direct answer vs slow thinking',
     demoHint: 'Switch modes · slow thinking plays step by step',
     rmUser: 'Chickens and rabbits in a cage: counting heads gives 35, counting feet gives 94. How many chickens and how many rabbits?',
     fastRole: 'Direct-answer mode (System 1)',
@@ -227,7 +228,7 @@ const C = {
     chipFast: 'Direct answer',
     chipSlow: 'Slow thinking',
     btnNext: '▸ Next step',
-    btnAll: '⏩ See the full draft',
+    btnAll: 'See the full draft',
     btnReset: '↺ Restart',
     svgAria: 'Illustrative comparison of accuracy on multi-step word problems between direct-answer and slow-thinking modes',
     svgTitle: 'Same batch of multi-step word problems · accuracy (illustrative data)',
@@ -244,14 +245,14 @@ const C = {
       { q: 'Compress today\'s one-hour meeting notes into 5 bullet points', pill: { type: 'sky', text: 'A regular model is fine' }, why: 'Compressing information takes just one forward pass, and summarization also demands speed — slow thinking\'s latency is a minus here.' },
       { q: 'The final proof problem from a math competition', pill: { type: 'amber', text: 'Turn on slow thinking' }, why: 'The signature battleground of o1 / R1: long chains, verifiable answers — the more thinking tokens you grant, the higher the score climbs.' },
     ],
-    goalsTitle: '🎯 What You\'ll Learn',
+    goalsTitle: 'What You\'ll Learn',
     goals: [
       <>State in one sentence the difference between direct answering and slow thinking using "System 1 / System 2," and explain why the models in the first 22 lessons stumble on multi-step math — the thinking budget per token is constant</>,
       <>Explain why chain-of-thought works: the written-out steps enter the context (the desk from Lesson 17) and become the basis for later tokens — one big problem is split into many small "single-step" forward passes</>,
       <>Understand the training idea behind o1 / DeepSeek-R1: do RL on tasks whose answers can be auto-verified, turning "drafting" from a trick into internalized instinct — reflection, verification, and switching approaches all grow on their own</>,
       <>Recognize the second scaling curve, "test-time compute" (cashing in the hook left at the end of Lesson 15), and grasp the selection intuition: which problems are worth thinking about longer, and which don\'t need the heavy artillery</>,
     ],
-    conceptTitle: '💡 Core Idea: System 1 buzzes in, System 2 drafts',
+    conceptTitle: 'Core Idea: System 1 buzzes in, System 2 drafts',
     conceptLead: 'First run an experiment on yourself. Answer within one second: a bat and a ball cost 1.1 yuan together, and the bat costs 1 yuan more than the ball — how much is the ball? Most people blurt out "0.1 yuan." Slow down and draft it, and you find: that would make the bat 1.1 yuan, so the total becomes 1.2 yuan; the correct answer is 0.05 yuan. The psychologist Kahneman named these two mental processes System 1 and System 2, and this pair of concepts happens to be the key to this lesson:',
     sys1Pill: 'System 1 · fast thinking',
     sys1Big: <>Blurting it out — fast, effortless, <span className="gap">but</span> it trips on trick questions</>,
@@ -282,7 +283,7 @@ const C = {
         .
       </>
     ),
-    cotTitle: '📖 Chain-of-Thought: one sentence turns mental math into pen-and-paper math',
+    cotTitle: 'Chain-of-Thought: one sentence turns mental math into pen-and-paper math',
     cotLead: 'Google researchers found in 2022 that without touching a single model parameter, just making it "write out the steps" when asked — giving a few worked examples, or simply adding "let\'s think step by step" — sends a large model\'s accuracy on math word problems soaring, doubling or tripling on some test sets. This trick was named chain-of-thought (CoT), and it\'s the very technique ③ from Lesson 16. First, see what it looks like:',
     cotEx1En: 'Direct answer: "A coat\'s price rises 10% then falls 10% — is it more expensive or cheaper than the original?" → "The same." ✗',
     cotEx1Zh: 'After rising then falling, the base has already changed — but "the same" is the smoothest continuation in intuition, and System 1 bites down on it.',
@@ -304,7 +305,7 @@ const C = {
         .
       </>
     ),
-    rmTitle: '📖 Reasoning Models: forging drafting into instinct',
+    rmTitle: 'Reasoning Models: forging drafting into instinct',
     rmLead: 'In September 2024, OpenAI released o1: the first mainstream model that, without any prompting, writes a long draft on its own before answering. In January 2025, DeepSeek-R1 followed, and laid the training method bare — along with the model weights — for everyone. If you\'ve ever ticked "deep thinking" in DeepSeek, this scene will be familiar:',
     rmEx1En: <>After the question, a big block of gray small text first scrolls out: "Hmm, the user is asking about a scheduling conflict... let me try ordering by dependencies first... <span className="hl">wait, this isn\'t right</span>, A and B can\'t run in parallel, let me recompute..."</>,
     rmEx1Zh: 'Only after tens of seconds does the formal answer appear. That block of gray small text is the draft — not a performance for you, but the real workflow by which it answers (just how "real" gets a cold splash of water in the misconceptions section). ChatGPT\'s "Thinking…" and Claude\'s extended thinking work the same way, only the draft is collapsed or hidden by default.',
@@ -344,12 +345,12 @@ const C = {
         .
       </>
     ),
-    bridgeTitle: '➡️ How This Leads to Lesson 24',
+    bridgeTitle: 'How This Leads to Lesson 24',
     bridgeLead: 'From prompt engineering to RAG, tool calling, agents, and this lesson\'s reasoning models — these parts don\'t exist in isolation; they get assembled into real products. But every tool and every data-source interface is different, and developers keep reinventing the wheel. The next lesson covers MCP and the AI engineering ecosystem: an open protocol aiming to be the "USB port for AI apps," plus a panorama that ties together every term from this stage.',
     bridgeSteps: ['Reasoning is one more piece', 'Parts assemble into products', 'But interfaces vary wildly', 'Next: MCP & the ecosystem'],
-    demoSecTitle: '🎛️ Interactive Demo: one problem, two ways to answer',
+    demoSecTitle: 'Interactive Demo: one problem, two ways to answer',
     demoSecLead: 'The whole lesson distilled into one classic problem. First watch "direct-answer mode" crash, then switch to "slow-thinking mode" and play the draft line by line — watch two things: how each line steps forward off the line above; and that signature reasoning-model move on line ⑤ — verification.',
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'Reasoning models crush regular models across the board, so you should use them for every task from now on',
@@ -362,7 +363,7 @@ const C = {
         why: <><b>Cause:</b> anthropomorphizing plus taking it literally. Like the answer, the draft is text generated token by token (Lesson 12); training only rewards "the draft leading to the correct answer," and never rewarded "the draft faithfully reporting the computation process." Interpretability research finds the two can diverge: sometimes the model first "has in mind" a preferred answer, then generates a plausible-looking derivation — post-hoc rationalization; factors never mentioned in the draft may also have actually driven the answer. Honestly: the draft is very useful, but treating it as a "live broadcast of thought" lacks sufficient evidence for now — this remains an open research question.</>,
       },
     ],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. Back to the bat-and-ball problem at the start. Use this lesson\'s mechanism to explain: why is the model prone to getting such "trick questions" wrong? And why does adding "write out each step before answering" to the prompt often save it?',
@@ -382,12 +383,13 @@ const C = {
 
 function ReasonDemo({ c }) {
   const [mode, setMode] = useState('fast')
-  const [step, setStep] = useState(0)
   const d = c.rmMode[mode]
   const RM_DRAFT = c.rmDraft
+  const player = usePlayer({ count: RM_DRAFT.length, interval: 1500 })
+  const { step } = player
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -397,13 +399,13 @@ function ReasonDemo({ c }) {
           <div className="rm-chat">
             <div className="rm-bubble rm-user">{c.rmUser}</div>
             {mode === 'fast' ? (
-              <div className="rm-bubble rm-ai">
+              <div className="rm-bubble rm-ai rise-in" key="fast">
                 <div className="rm-role">{c.fastRole}</div>
                 <p className="rm-ans bad">{c.fastAns}</p>
                 <p className="rm-note">{c.fastNote}</p>
               </div>
             ) : (
-              <div className="rm-bubble rm-ai">
+              <div className="rm-bubble rm-ai rise-in" key="slow">
                 <div className="rm-role">{c.slowRole}</div>
                 <div className="rm-draft">
                   {RM_DRAFT.map((line, i) => (
@@ -421,17 +423,15 @@ function ReasonDemo({ c }) {
               <button key={k} className={`chip${k === mode ? ' active' : ''}`} onClick={() => setMode(k)}>{label}</button>
             ))}
           </div>
-          <h4>{d.title}</h4>
-          <div className="period">{d.period}</div>
-          <p>{d.desc}</p>
+          <Swap id={mode}>
+            <h4>{d.title}</h4>
+            <div className="period">{d.period}</div>
+            <p>{d.desc}</p>
+          </Swap>
           {mode === 'slow' && (
             <>
-              <div className="chips mt14">
-                <button className="chip" onClick={() => setStep((s) => Math.min(RM_DRAFT.length, s + 1))}>{c.btnNext}</button>
-                <button className="chip" onClick={() => setStep(RM_DRAFT.length)}>{c.btnAll}</button>
-                <button className="chip" onClick={() => setStep(0)}>{c.btnReset}</button>
-              </div>
-              <div className="rm-stepnote">{c.rmNotes[step]}</div>
+              <Stepper player={player} className="mt14" />
+              <Swap id={step} className="rm-stepnote">{c.rmNotes[step]}</Swap>
             </>
           )}
           <svg id="rm-bars" className="mt14" viewBox="0 0 250 92" width="240" aria-label={c.svgAria}>

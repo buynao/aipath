@@ -12,7 +12,7 @@ import { useLang } from '../i18n/LangContext.jsx'
 
 const C = {
   zh: {
-    conceptTitle: '💡 核心概念:切分定上限,评估定方向',
+    conceptTitle: '核心概念:切分定上限,评估定方向',
     conceptLead: '上一节解决了“怎么查得准”。但还有两件事——一前一后——决定你的 RAG 能走多远。其一在检索之前:资料“怎么切块”。切坏了,一个完整答案被劈成两半分到两个块里,任何检索都不可能把它捞全——切分,定的是检索能达到的上限。其二在调优之时:你“怎么知道”改动有没有用。RAG 的旋钮一大把(块大小、重叠、Top-k、阈值、要不要重排……),凭感觉调是大忌——评估,定的是你优化的方向。',
     contrastTag1: '直觉印象',
     contrastBig1: <>切多大块无所谓,RAG 好不好<span className="gap">凭感觉</span>调调就行</>,
@@ -23,7 +23,7 @@ const C = {
     exampleEn: <>两句话定调:<span className="hl">切分决定“答案在不在某一块里”,评估决定“你知不知道自己在变好还是变坏”。</span> 这一节把这一前一后两件事补齐,你的 RAG 才算从“能跑”走向“可控”。</>,
     exampleZh: <>承接 L28 的“亲手切文档”:那一课教你切,这一课教你<b>切得聪明</b>,并第一次回答“怎么证明它真的变好了”——这也呼应 L29 的评估精神。</>,
     // A. 进阶切分
-    chunkTitle: '📖 一、进阶切分:别让答案被劈成两半',
+    chunkTitle: '一、进阶切分:别让答案被劈成两半',
     chunkLead: '最朴素的切分按固定字数一刀刀切,问题是它对内容“无知”——可能正好把一句完整的因果、一张表、一段定义从中间切断。下面四种进阶切法,层层缓解这个问题。',
     chunk: [
       { n: '01', term: '固定大小 + 重叠:最基础的“防切断”', tag: '入门',
@@ -46,7 +46,7 @@ const C = {
       </>
     ),
     // B. 评估
-    evalTitle: '📖 二、评估:RAG 答错了,先分清是谁的锅',
+    evalTitle: '二、评估:RAG 答错了,先分清是谁的锅',
     evalLead: 'RAG 答错时,根因往往是两类完全不同的问题之一:要么检索根本没把对的资料捞上来,要么资料捞对了、模型却忽略它甚至瞎编。这两类要用不同的尺子量、用不同的方法修。把它们混在一起“凭感觉调”,你很可能在修错的那一层。',
     evalCards: [
       { n: '①', term: '检索质量:该找的找全了吗?找回的相关吗?', tag: '检索层',
@@ -60,10 +60,10 @@ const C = {
       </>
     ),
     // 演示
-    demoSecTitle: '🎛️ 交互演示:RAG 体检台 —— 同样答错,病灶可能天差地别',
-    demoSecLead: '下面三个案例的“最终答案”都不理想。点开每一个,把它拆成两层看:检索层(对的资料捞到了吗)和生成层(模型有没有忠于资料)。你会发现,看起来一样的“答错”,病灶可能在完全不同的层——这正是为什么必须分层评估。',
+    demoSecTitle: '交互演示:RAG 体检台 —— 同样答错,病灶可能天差地别',
+    demoSecLead: '下面三个案例中,前两个的“最终答案”都不理想,第三个作为健康对照。点开每一个,把它拆成两层看:检索层(对的资料捞到了吗)和生成层(模型有没有忠于资料)。你会发现,看起来一样的“答错”,病灶可能在完全不同的层——这正是为什么必须分层评估。',
     demo: {
-      title: '🎛️ RAG 失败诊断 · 分层体检',
+      title: 'RAG 失败诊断 · 分层体检',
       hint: '把“答错”拆成 检索层 / 生成层 两层看',
       caseLabel: '选一个案例:',
       qLabel: '问题',
@@ -107,7 +107,7 @@ const C = {
       ],
     },
     // 误区
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: '上下文窗口那么大,chunk 切大点、甚至整篇塞进去最省事',
@@ -125,7 +125,7 @@ const C = {
         why: <><b>病因:</b>新技术容易被当成银弹。但语义切分计算更重、且有研究显示未必稳定胜过固定切分;Contextual Retrieval 效果确实好,但官方那个“失败率降 49%/67%”是 <b>Top-20 检索失败率的相对下降、且是自家评测</b>,不是“答案准确率提升 67%”。养成习惯:任何“更好”都先问“在什么数据上、用什么指标、谁测的”,再用自己的评估集验证。</>,
       },
     ],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 你的 RAG 又答错了。怎么快速判断是“检索的锅”还是“生成的锅”?两者各对应什么指标、该怎么修?',
@@ -140,13 +140,13 @@ const C = {
         a: <>不能直接接受。语义切分听起来高级,但①它<b>计算开销更大</b>;②已有研究表明它<b>不一定</b>稳定优于简单的固定大小切分,效果依数据而定。正确态度是:把它当成一个<b>待验证的假设</b>,而不是结论——用一套固定的评估集(分别量检索层与生成层指标)做 A/B,对比换切分前后的数字,确认在<b>你自己的数据</b>上确实变好,再下结论。“更高级”不等于“更好”。</>,
       },
     ],
-    finalTitle: '➡️ RAG 进阶 ②小结 · 下一节:单次检索不够时',
+    finalTitle: 'RAG 进阶 ②小结 · 下一节:单次检索不够时',
     finalP1: <>这一节补齐了检索的“上游”和“下游”:上游是<b>切分</b>——固定+重叠、语义切分、父文档检索、上下文化检索,决定“答案在不在某一块里”;下游是<b>评估</b>——把“答错”拆成检索层(召回/精确)与生成层(忠实/切题),让你能量化地优化,而不是盲调。</>,
     finalP2: <>到这里,你已经能把“查一次、拼进去”这条标准 RAG 链路做到相当扎实。但有些问题,<b>查一次根本不够</b>:需要分几步、查了再查,甚至要跨多篇文档做全局综合。下一节 RAG ③ 就进入进阶架构:Agentic RAG、多跳检索、GraphRAG,以及那个绕不开的问题——“上下文窗口越来越大,RAG 会被淘汰吗?”</>,
   },
 
   en: {
-    conceptTitle: '💡 Core Idea: chunking sets the ceiling, evaluation sets the direction',
+    conceptTitle: 'Core Idea: chunking sets the ceiling, evaluation sets the direction',
     conceptLead: 'The last lesson solved "how to find it accurately." But two more things — one before, one after — decide how far your RAG can go. First, before retrieval: how the material is "chunked." Chunk it badly and a complete answer gets split across two chunks, so no retriever can ever bring it back whole — chunking sets the ceiling retrieval can reach. Second, while tuning: how you "know" a change helped. RAG has a pile of knobs (chunk size, overlap, Top-k, threshold, rerank or not…), and tuning by feel is a cardinal sin — evaluation sets the direction you optimize in.',
     contrastTag1: 'Gut impression',
     contrastBig1: <>Chunk size hardly matters; whether RAG is good is tuned<span className="gap">by feel</span></>,
@@ -156,7 +156,7 @@ const C = {
     contrastNote2: '"Garbage in, garbage out" starts at chunking; "can\'t measure, can\'t tune" happens at evaluation.',
     exampleEn: <>Two lines set the tone: <span className="hl">chunking decides "whether the answer is in some chunk at all," evaluation decides "whether you know you\'re getting better or worse."</span> This lesson fills in this before-and-after, taking your RAG from "runs" to "controllable."</>,
     exampleZh: <>Building on L28\'s "chunk a document yourself": that lesson taught you to chunk, this one teaches you to <b>chunk smartly</b>, and for the first time answers "how to prove it actually got better" — echoing L29\'s evaluation spirit.</>,
-    chunkTitle: '📖 Part One — Advanced Chunking: don\'t let the answer get split in half',
+    chunkTitle: 'Part One — Advanced Chunking: don\'t let the answer get split in half',
     chunkLead: 'The crudest chunking slices by a fixed character count, but it\'s "blind" to content — it may cut a complete cause-effect, a table, or a definition right down the middle. The four advanced methods below progressively ease this.',
     chunk: [
       { n: '01', term: 'Fixed size + overlap: the basic "anti-cut"', tag: 'entry',
@@ -178,7 +178,7 @@ const C = {
         <a href="https://www.anthropic.com/news/contextual-retrieval" target="_blank" rel="noreferrer">"Introducing Contextual Retrieval"</a> (2024-09); its 49% / 67% are the official self-evaluated "relative drop in Top-20 retrieval failure rate," and vary by dataset.
       </>
     ),
-    evalTitle: '📖 Part Two — Evaluation: when RAG answers wrong, first pin down whose fault it is',
+    evalTitle: 'Part Two — Evaluation: when RAG answers wrong, first pin down whose fault it is',
     evalLead: 'When RAG answers wrong, the root cause is usually one of two very different problems: either retrieval didn\'t bring up the right material, or the material was right but the model ignored it or fabricated. These need different rulers to measure and different fixes. Mixing them and "tuning by feel," you\'ll likely be fixing the wrong layer.',
     evalCards: [
       { n: '①', term: 'Retrieval quality: did it find all it should? is what it found relevant?', tag: 'retrieval layer',
@@ -191,10 +191,10 @@ const C = {
         Retrieval/generation metric families and automated evaluation: RAGAS (<a href="https://arxiv.org/abs/2309.15217" target="_blank" rel="noreferrer">arXiv:2309.15217</a>, 2023) and docs.ragas.io; note its metrics are largely LLM-judged and drift with the judge model/version, suited to <b>relative comparison</b>, not absolute truth.
       </>
     ),
-    demoSecTitle: '🎛️ Interactive Demo: the RAG Clinic — same wrong answer, very different ailments',
-    demoSecLead: 'The "final answer" in all three cases below is unsatisfactory. Open each and split it into two layers: the retrieval layer (was the right material found) and the generation layer (did the model stay true to it). You\'ll see that an identical-looking "wrong answer" can have ailments in completely different layers — exactly why you must evaluate layer by layer.',
+    demoSecTitle: 'Interactive Demo: the RAG Clinic — same wrong answer, very different ailments',
+    demoSecLead: 'In the three cases below, the first two have unsatisfactory "final answers," while the third serves as a healthy baseline. Open each and split it into two layers: the retrieval layer (was the right material found) and the generation layer (did the model stay true to it). You\'ll see that an identical-looking "wrong answer" can have ailments in completely different layers — exactly why you must evaluate layer by layer.',
     demo: {
-      title: '🎛️ RAG Failure Diagnosis · layered checkup',
+      title: 'RAG Failure Diagnosis · layered checkup',
       hint: 'split "wrong answer" into retrieval / generation layers',
       caseLabel: 'Pick a case:',
       qLabel: 'Question',
@@ -237,7 +237,7 @@ const C = {
         },
       ],
     },
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'The context window is huge, so just chunk big — even stuff whole documents in',
@@ -255,7 +255,7 @@ const C = {
         why: <><b>Cause:</b> new tech is easily mistaken for a silver bullet. But semantic chunking is heavier and studies show it doesn\'t reliably beat fixed chunking; Contextual Retrieval is genuinely good, but the official "failure down 49%/67%" is the <b>relative drop in Top-20 retrieval failure rate, on its own eval</b>, not "answer accuracy up 67%." Build the habit: for any "better," first ask "on what data, by what metric, measured by whom," then verify on your own eval set.</>,
       },
     ],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. Your RAG answered wrong again. How do you quickly tell whether it\'s "retrieval\'s fault" or "generation\'s fault"? What metric does each map to, and how to fix?',
@@ -270,7 +270,7 @@ const C = {
         a: <>Don\'t accept it outright. Semantic chunking sounds advanced, but ① it\'s <b>more compute-heavy</b>; ② studies show it does <b>not</b> reliably beat simple fixed-size chunking, with results depending on the data. The right stance: treat it as a <b>hypothesis to verify</b>, not a conclusion — A/B it on a fixed eval set (measuring retrieval- and generation-layer metrics separately), compare the numbers before and after the chunking change, and confirm it truly improved on <b>your own data</b> before concluding. "More advanced" ≠ "better."</>,
       },
     ],
-    finalTitle: '➡️ Advanced RAG ② recap · Next: When One Retrieval Isn\'t Enough',
+    finalTitle: 'Advanced RAG ② recap · Next: When One Retrieval Isn\'t Enough',
     finalP1: <>This lesson filled in retrieval\'s "upstream" and "downstream": upstream is <b>chunking</b> — fixed+overlap, semantic, parent-document, contextual retrieval — deciding "whether the answer is in some chunk at all"; downstream is <b>evaluation</b> — splitting "wrong answers" into the retrieval layer (recall/precision) and generation layer (faithfulness/relevance), letting you optimize quantitatively instead of blindly.</>,
     finalP2: <>By now you can make the standard "retrieve once, stuff it in" pipeline quite solid. But some questions <b>can\'t be answered with one retrieval</b>: they need several steps, search-then-search, even global synthesis across many documents. The next lesson, RAG ③, enters advanced architectures: Agentic RAG, multi-hop retrieval, GraphRAG, and the unavoidable question — "as context windows grow, will RAG be obsolete?"</>,
   },
@@ -282,8 +282,9 @@ function EvalDemo({ c }) {
   const [ci, setCi] = useState(0)
   const cs = d.cases[ci]
 
-  const Layer = ({ title, ok, note }) => (
-    <div style={{
+  const Layer = ({ title, ok, note, delay }) => (
+    <div key={`${ci}-${title}`} className="rise-in" style={{
+      animationDelay: `${delay}s`,
       border: `1px solid ${ok ? 'var(--sage)' : 'var(--terracotta)'}`,
       borderRadius: 12, background: ok ? 'var(--sage-bg)' : 'var(--terracotta-bg)',
       padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 6,
@@ -312,17 +313,17 @@ function EvalDemo({ c }) {
           </div>
         </div>
 
-        <div className="example" style={{ margin: 0 }}>
+        <div key={`q${ci}`} className="example swap-in" style={{ margin: 0 }}>
           <div className="zh"><b>{d.qLabel}:</b> {cs.q}</div>
           <div className="zh" style={{ marginTop: 6 }}><b>{d.ansLabel}:</b> <span style={{ color: cs.retrievalOk && cs.genOk ? 'var(--sage)' : 'var(--terracotta)' }}>{cs.ans}</span></div>
         </div>
 
         <div className="use-grid cols-2">
-          <Layer title={d.retrievalLayer} ok={cs.retrievalOk} note={cs.retrievalNote} />
-          <Layer title={d.genLayer} ok={cs.genOk} note={cs.genNote} />
+          {Layer({ title: d.retrievalLayer, ok: cs.retrievalOk, note: cs.retrievalNote, delay: 0.25 })}
+          {Layer({ title: d.genLayer, ok: cs.genOk, note: cs.genNote, delay: 0.6 })}
         </div>
 
-        <div style={{ borderLeft: '3px solid var(--fg-2)', paddingLeft: 14 }}>
+        <div key={`d${ci}`} className="rise-in" style={{ animationDelay: '1s', borderLeft: '3px solid var(--fg-2)', paddingLeft: 14 }}>
           <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--fg-2)', marginBottom: 4 }}>{d.diagLabel}</div>
           <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--fg-1)' }}>{cs.diag}</p>
         </div>

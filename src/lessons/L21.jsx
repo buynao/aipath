@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lsec, SliderRow, QuizItem } from '../components/ui.jsx'
 import { createDenoise, createCfg } from './viz/diffusion.js'
+import { Swap, useInView } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // 双语内容层：结构 / class / id / 交互 / 数值均不变，仅文本按语言取用。
@@ -8,23 +9,23 @@ import { useLang } from '../i18n/LangContext.jsx'
 const C = {
   zh: {
     dn1Caption: '步数 0 / 50 · 噪声残留 100%',
-    dn1Title: '🎛️ 交互演示 · 50 步去噪（原理示意）',
+    dn1Title: '交互演示 · 50 步去噪（原理示意）',
     dn1Hint: '拖动滑块 = 手动去噪',
     dn1CanvasLabel: '去噪过程演示画布：图像从纯噪声逐步变清晰',
     dn1SideTitle: '选一张“藏在噪声里”的画',
     dn1Patterns: [['rings', '暖阳同心圆'], ['mountain', '远山落日'], ['checker', '棋盘格']],
     dn1Steps: '去噪步数',
-    dn1Pause: '⏸ 停止',
+    dn1Pause: '‖ 停止',
     dn1Play: '▶ 自动播放',
     dn1Foot: '真实扩散模型的每一步由神经网络预测噪声，这里只是模拟“逐步去噪”的视觉过程。',
-    cfgTitle: '🎚️ 小实验 · 拧一拧 CFG 旋钮（原理示意）',
+    cfgTitle: '小实验 · 拧一拧 CFG 旋钮（原理示意）',
     cfgHint: '左右拖动滑块',
     cfgCanvasLabel: 'CFG 引导强度示意：滑块越小画面越模糊发灰，越大颜色越过饱和',
     cfgPrompt: '提示词：「远山落日」',
     cfgSlider: '引导强度',
     cfgFoot: '这里用清晰度/饱和度模拟“听话程度”的观感；真实 CFG 作用在每一步去噪的方向上。',
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>说出全课最反直觉的一点：扩散模型学的不是“怎么画画”，而是“怎么把一张被加噪的图恢复一点点”</>,
       <>分清训练和生成两个阶段：训练时给真图加噪、让网络猜噪声；生成时从纯噪声出发，几十步迭代去噪</>,
@@ -32,7 +33,7 @@ const C = {
       <>一句话解释潜空间为什么省钱，并认出 Midjourney / Stable Diffusion / DALL·E / Sora 同属一条技术路线</>,
     ],
 
-    conceptTitle: '💡 核心概念：它学的不是画画，是“修复”',
+    conceptTitle: '核心概念：它学的不是画画，是“修复”',
     conceptLead: '看到 AI 画图，所有人的第一反应都是“它学会了绘画”。错。扩散模型（diffusion model）学会的事小得多、也怪得多 —— 但正是这件小事，重复几十次之后就变成了魔法。',
     contrastTag1: '直觉印象',
     contrastBig1: <>学“怎么画”<span className="gap"> · </span>从空白画布起笔</>,
@@ -51,7 +52,7 @@ const C = {
     phase2Zh: <>生成新图时根本不需要任何“原图”：随机抽一张<b>纯噪声</b>，把去噪器连续调用几十步，每步只擦掉一点点。因为起点的噪声每次都不同，每次“浮现”出的画也都是世界上从未存在过的一张。</>,
     whyNotOneStep: '为什么不一步到位？因为“从雪花直接猜出整幅画”太难了，网络猜不准；而“只把噪声减轻一点点”是个简单得多的小问题，每一步都能做得很准。几十个小而准的步骤串起来，胜过一个大而离谱的跳跃 —— 这和第 4 课梯度下降“小步快走”的智慧一脉相承。',
 
-    navTitle: '🧭 文字怎么控制画面：每一步都有人指路',
+    navTitle: '文字怎么控制画面：每一步都有人指路',
     navLead: '光会去噪，只能从噪声里浮现出“随便一张图”。要让它画“一只戴贝雷帽的橘猫”，需要把你的文字变成每一步去噪的导航。',
     navSteps: [
       <><b>文字变向量。</b>你的描述先经过一个<b>文本编码器（text encoder）</b>，变成一串数字向量 —— 还记得第 8 课吗？向量就是机器能比较、能计算的“语义坐标”，“橘猫”和“贝雷帽”的含义都被编了码。</>,
@@ -82,13 +83,13 @@ const C = {
         。
       </>
     ),
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '这一课里藏着一个关键零件：文本编码器把你的文字变成向量，再去给画面“指路”。换句话说，文字和图像被放进了同一套“语义坐标系”，才能互相对话。把这个思路推广开 —— 让一个模型同时看懂图、文、音，靠的正是同一招：把不同模态都编码成模型能比较的向量。下一课讲多模态，看视觉编码器怎么和语言模型“接驳”，让 AI 看图说话、听声辨意。',
     bridgeSteps: ['文字编码成向量来导航', '文字与图像共享语义空间', '推广到图 / 文 / 音', '下一课：多模态'],
-    demoTitle: '🎛️ 交互演示：从雪花里擦出一幅画',
+    demoTitle: '交互演示：从雪花里擦出一幅画',
     demoLead: '下面是原理示意（不是真模型）：我们程序化地画一张目标图，再用“目标与噪声按比例混合、噪声幅度随步数衰减”模拟去噪观感。拖动滑块，或点「自动播放」看整个过程 —— 注意画面是怎么先定大色块、再浮现轮廓、最后才清晰的。',
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: <>AI 画图是在素材库里搜图、拼贴、缝合</>,
@@ -102,7 +103,7 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 用一句话向朋友解释“扩散模型到底学了什么”，并分别说出训练阶段和生成阶段各在做什么。',
@@ -121,23 +122,23 @@ const C = {
 
   en: {
     dn1Caption: 'Step 0 / 50 · noise remaining 100%',
-    dn1Title: '🎛️ Interactive · 50-Step Denoising (illustrative)',
+    dn1Title: 'Interactive · 50-Step Denoising (illustrative)',
     dn1Hint: 'Drag the slider = denoise by hand',
     dn1CanvasLabel: 'Denoising demo canvas: the image gradually clears from pure noise',
     dn1SideTitle: 'Pick an image "hidden in the noise"',
     dn1Patterns: [['rings', 'Warm-sun concentric rings'], ['mountain', 'Distant mountains at sunset'], ['checker', 'Checkerboard']],
     dn1Steps: 'Denoising steps',
-    dn1Pause: '⏸ Stop',
+    dn1Pause: '‖ Stop',
     dn1Play: '▶ Auto-play',
     dn1Foot: 'In a real diffusion model each step has a neural network predict the noise; here we only simulate the visual process of "step-by-step denoising."',
-    cfgTitle: '🎚️ Mini-experiment · Turn the CFG Knob (illustrative)',
+    cfgTitle: 'Mini-experiment · Turn the CFG Knob (illustrative)',
     cfgHint: 'Drag the slider left and right',
     cfgCanvasLabel: 'CFG guidance-strength illustration: the lower the slider the blurrier and grayer the image, the higher the more oversaturated the colors',
     cfgPrompt: 'Prompt: "distant mountains at sunset"',
     cfgSlider: 'Guidance strength',
     cfgFoot: 'Here we use clarity/saturation to simulate the feel of "how obediently it follows"; real CFG acts on the direction of each denoising step.',
 
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       <>State the most counterintuitive point of the whole lesson: a diffusion model learns not "how to paint," but "how to recover a noised image a little bit"</>,
       <>Tell apart the two stages of training and generation: in training, noise is added to real images and the network guesses the noise; in generation, it starts from pure noise and iteratively denoises over dozens of steps</>,
@@ -145,7 +146,7 @@ const C = {
       <>Explain in one sentence why the latent space saves money, and recognize that Midjourney / Stable Diffusion / DALL·E / Sora all belong to the same technical lineage</>,
     ],
 
-    conceptTitle: '💡 Core Idea: It Learns Not Painting, but "Repair"',
+    conceptTitle: 'Core Idea: It Learns Not Painting, but "Repair"',
     conceptLead: 'Seeing AI draw pictures, everyone’s first reaction is "it learned to paint." Wrong. What it learned is far smaller, and far stranger — but it’s precisely this small thing that, repeated dozens of times, turns into magic.',
     contrastTag1: 'Intuitive impression',
     contrastBig1: <>Learn "how to paint"<span className="gap"> · </span>starting from a blank canvas</>,
@@ -164,7 +165,7 @@ const C = {
     phase2Zh: <>Generating a new image needs no "source image" at all: draw a random patch of <b>pure noise</b>, call the denoiser dozens of times in a row, each step erasing just a little. Because the starting noise differs every time, each "emerging" image is one that has never existed in the world before.</>,
     whyNotOneStep: 'Why not do it in one step? Because "guessing a whole image straight from the snowstorm" is too hard — the network can’t guess it accurately; whereas "lightening the noise just a little" is a far simpler small problem that each step can do quite accurately. Dozens of small, accurate steps strung together beat one big, wildly off jump — this is of a piece with Lesson 4’s "small quick steps" wisdom of gradient descent.',
 
-    navTitle: '🧭 How Text Controls the Image: Someone Gives Directions at Every Step',
+    navTitle: 'How Text Controls the Image: Someone Gives Directions at Every Step',
     navLead: 'Mere denoising can only make "some random image" emerge from the noise. To make it draw "an orange cat in a beret," you need to turn your text into navigation for each denoising step.',
     navSteps: [
       <><b>Text becomes a vector.</b> Your description first passes through a <b>text encoder</b> (文本编码器) and turns into a string of number vectors — remember Lesson 8? A vector is the "semantic coordinate" a machine can compare and compute with; the meanings of "orange cat" and "beret" are both encoded.</>,
@@ -195,13 +196,13 @@ const C = {
         .
       </>
     ),
-    bridgeTitle: '➡️ How This Leads to Lesson 22',
+    bridgeTitle: 'How This Leads to Lesson 22',
     bridgeLead: 'This lesson hides a key part: the text encoder turns your words into a vector that then "gives directions" to the image. In other words, text and image are placed in the same "semantic coordinate system" so they can talk to each other. Generalize that idea — making one model understand images, text, and audio at once relies on the very same trick: encode every modality into vectors the model can compare. The next lesson covers multimodality, showing how a vision encoder "docks" with a language model so AI can describe pictures and make sense of sound.',
     bridgeSteps: ['Text encoded to a vector to navigate', 'Text & image share a semantic space', 'Generalize to image / text / audio', 'Next: Multimodality'],
-    demoTitle: '🎛️ Interactive Demo: Erase an Image Out of the Snowstorm',
+    demoTitle: 'Interactive Demo: Erase an Image Out of the Snowstorm',
     demoLead: 'Below is an illustration of the principle (not a real model): we programmatically draw a target image, then simulate the feel of denoising by "blending target and noise in proportion, with the noise amplitude decaying with the step count." Drag the slider, or click "Auto-play" to watch the whole process — notice how the image first sets large color blocks, then the outline emerges, and only at the end does it become clear.',
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: <>AI image generation searches a stock library, collages, and stitches images together</>,
@@ -215,7 +216,7 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. Explain to a friend in one sentence "what a diffusion model actually learned," and state separately what the training stage and the generation stage are each doing.',
@@ -268,8 +269,24 @@ function DenoiseDemo({ c }) {
     setPlaying(ctrlRef.current?.isPlaying() ?? false)
   }
 
+  // 第一次滚进视口自动“去噪”一遍（这一课最该被看到的画面）；滚出视口时停下
+  const rootRef = useRef(null)
+  const visible = useInView(rootRef, { threshold: 0.4 })
+  const autoRef = useRef(false)
+  useEffect(() => {
+    const ctrl = ctrlRef.current
+    if (!ctrl) return
+    if (visible && !autoRef.current) {
+      autoRef.current = true
+      if (!ctrl.isPlaying()) togglePlay()
+    } else if (!visible && ctrl.isPlaying()) {
+      togglePlay()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible])
+
   return (
-    <div className="card demo">
+    <div className="card demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{c.dn1Title}</span>
         <span className="demo-hint">{c.dn1Hint}</span>
@@ -340,8 +357,10 @@ function CfgDemo({ c }) {
         </div>
         <div className="demo-side">
           <SliderRow label={c.cfgSlider} min={1} max={20} step={1} value={cfg} onChange={onSlider} format={(v) => Math.round(v)} />
-          <h4>{title}</h4>
-          <p>{desc}</p>
+          <Swap id={title}>
+            <h4>{title}</h4>
+            <p>{desc}</p>
+          </Swap>
           <p className="footnote">{c.cfgFoot}</p>
         </div>
       </div>

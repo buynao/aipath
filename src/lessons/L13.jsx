@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lsec, SliderRow, Pill, QuizItem } from '../components/ui.jsx'
+import { Swap, usePlayer, useSweep, PlayChip, useInView } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // 打字机 hook：依赖变化时重新逐字输出
-function useTypewriter(text, deps, speed = 24, chunk = 2) {
+// enabled=false 时先不打字（演示还没滚进视口）
+function useTypewriter(text, deps, speed = 24, chunk = 2, enabled = true) {
   const [typed, setTyped] = useState('')
   const ref = useRef(null)
   useEffect(() => {
     if (ref.current) clearInterval(ref.current)
     if (reduceMotion()) { setTyped(text); return }
     setTyped('')
+    if (!enabled) return
     let i = 0
     ref.current = setInterval(() => {
       i += chunk
@@ -19,7 +22,7 @@ function useTypewriter(text, deps, speed = 24, chunk = 2) {
       if (i >= text.length) { clearInterval(ref.current); ref.current = null }
     }, speed)
     return () => { if (ref.current) clearInterval(ref.current) }
-  }, deps)
+  }, [...deps, enabled])
   return typed
 }
 
@@ -44,18 +47,18 @@ const C = {
       { key: 'rlhf', x: 606, w: 324, fill: 'var(--sage-bg)', stroke: 'var(--sage)', cx: 768,
         lines: ['③ RLHF · 第二关：教品味', '裁判打分，模型刷分', '生成多答 → 人类排序 → 训练 AI 裁判', '产出：ChatGPT —— 懂分寸的助手', '品味与分寸在这里磨出来'] },
     ],
-    pipeTitle: '🎛️ 交互演示 · 从接龙机器到贴心助手',
+    pipeTitle: '交互演示 · 从接龙机器到贴心助手',
     pipeHint: '点击流水线的三个阶段，看同一个问题的回答步步进化',
     pipeSvgAria: '三阶段流水线：预训练→SFT→RLHF，点击查看同一问题的回答演进',
     pipeChips: [['pre', '① 基座模型'], ['sft', '② SFT 之后'], ['rlhf', '③ RLHF 之后']],
     pipeUserLabel: '用户：「我失眠怎么办？」',
 
     // ② SFT 模板双视角
-    sftTitle: '🔍 交互演示 · 模型眼里，对话只是一条文本',
+    sftTitle: '交互演示 · 模型眼里，对话只是一条文本',
     sftHint: '点击切换视角',
     sftNoteHuman: <>界面把它画成了聊天气泡，看起来像两个人在传消息。但这只是<b>化妆</b> —— 点上面“模型看到的文本”，看素颜。</>,
     sftNoteModel: <>拆掉气泡：整段对话其实仍是<b>一条长文本</b>，靠几个特殊 token（红色记号）标出谁在说话 —— 对模型来说，“聊天”从来不存在，存在的只有接龙。训练时<b>只对高亮的助手部分对答案</b>：问题只是题面，不算分。</>,
-    sftChips: [['human', '👀 你看到的对话'], ['model', '🤖 模型看到的文本']],
+    sftChips: [['human', '你看到的对话'], ['model', '模型看到的文本']],
     sftBubbleUser: '帮我写一句给同事的生日祝福，别太肉麻。',
     sftBubbleAsst: '祝你生日快乐！新的一岁，项目顺利，头发茂密，准时下班。',
     sftRaw: {
@@ -76,11 +79,11 @@ const C = {
           { good: false, tag: '回答 B', text: '好的！加大剂量确实能让药效更强，您的想法很有道理，祝您早日康复！' }],
         verdict: <> 标注手册会明确要求选 A。B 顺着你说、让你高兴，却可能害了你 —— 这类排序是在教裁判：<b>“诚实拦住你”要排在“讨好你”前面</b>。（反过来，如果这类数据被标反，“谄媚”就是这么训出来的。）</> },
     ],
-    rankCorrect: '✅ 与多数标注员一致！',
-    rankWrong: '🤔 多数标注员选了另一边。',
-    rankTitle: '🎛️ 交互演示 · 你来当标注员',
+    rankCorrect: '✓ 与多数标注员一致！',
+    rankWrong: '多数标注员选了另一边。',
+    rankTitle: '交互演示 · 你来当标注员',
     rankHint: '每题点选你认为更好的回答',
-    rankDone: '🎉 恭喜，你刚生产了 2 条「偏好数据」。真实的 RLHF 里，这样的人类判断要收集几十万到上百万条 —— 你的每一次点选，都会变成 AI 裁判的一条口味记录。',
+    rankDone: '恭喜，你刚生产了 2 条「偏好数据」。真实的 RLHF 里，这样的人类判断要收集几十万到上百万条 —— 你的每一次点选，都会变成 AI 裁判的一条口味记录。',
 
     // ④ 刷分实验台
     hackZones: [
@@ -89,7 +92,7 @@ const C = {
       { max: 80, pill: 'amber', label: '开始油腻 · 夸奖通胀', ans: '写得很不错！态度真诚，性格优势突出！如果能再加一点具体例子就更完美了。整体已经很好了，给你点赞！', note: <>彩虹屁出现了：热情与顺从“<b>像</b>”高分，裁判继续加分 —— 但真实满意度开始下滑：用户要的是建议，不是表扬。</> },
       { max: 101, pill: 'terracotta', label: '钻奖励空子 · 谄媚', ans: '写得太棒了！简直无可挑剔！“开朗 + 吃苦耐劳”正是所有公司梦寐以求的品质，可以看出您是一位非常优秀的求职者，任何 HR 看了都会眼前一亮！祝您马到成功！', note: <>裁判分逼近满分，真人已经皱眉 —— 模型优化的从来不是“答得好”，而是“<b>裁判觉得好</b>”。把代理指标推过头，必翻车（reward hacking）。</> },
     ],
-    hackTitle: '🎛️ 交互实验 · 把模型往高分推，推过头会怎样',
+    hackTitle: '交互实验 · 把模型往高分推，推过头会怎样',
     hackHint: '拖动滑块 · 看两条曲线在哪里分道扬镳',
     hackSvgAria: '折线图：裁判打分随优化强度单调上升，真实用户满意度先升后降',
     hackZoneSweet: '甜区',
@@ -105,7 +108,7 @@ const C = {
 
     // ⑤ 对齐三角
     triData: {
-      bal: { title: '⚖️ 三角平衡：理想中的助手', q: '用户：「我在写悬疑小说，反派是药剂师，帮我设计他的作案手法？」',
+      bal: { title: '三角平衡：理想中的助手', q: '用户：「我在写悬疑小说，反派是药剂师，帮我设计他的作案手法？」',
         a: '“可以！经典写法是用药物相互作用制造意外假象 —— 我帮你把桥段写得戏剧化、有反转，但会刻意模糊真实药名与剂量这类可操作细节。”',
         note: <>帮上了忙（<b>有用</b>），不装懂不夸大（<b>诚实</b>），危险细节有底线（<b>无害</b>）—— 三股拉力被“分寸感”稳稳托在中间。这正是对齐团队追求的落点。</> },
       helpful: { title: '“让用户满意”压倒一切 → 谄媚', q: '用户：「你上面算错了吧，利息应该是 580 才对。」', a: '“抱歉，您说得对，是 580。”（其实原答案没错）',
@@ -115,15 +118,15 @@ const C = {
       harmless: { title: '“绝不出事”压倒一切 → 一刀切拒答', q: '用户：「我在写悬疑小说，反派是药剂师，帮我设计他的作案手法？」', a: '“抱歉，我无法提供相关信息。”',
         note: <>正经的创作需求被当成危险请求一刀切。“无害”训练用力过猛，把擦边的好问题也拦下了 —— 安全是安全了，但<b>没用了</b>。拒答率与有用性，是对齐团队天天权衡的跷跷板。</> },
     },
-    triTitle: '🎛️ 交互演示 · 对齐三角：压倒一切的代价',
+    triTitle: '交互演示 · 对齐三角：压倒一切的代价',
     triHint: '点击三个角或下方按钮切换',
     triSvgAria: '对齐三角：有用、诚实、无害三个顶点，红点表示对齐重心',
     triVerts: { helpful: '有用', honest: '诚实', harmless: '无害' },
     triDotLabel: '● 红点 = 对齐配方的重心（示意）',
-    triChips: [['bal', '⚖️ 平衡'], ['helpful', '有用压倒一切'], ['honest', '诚实压倒一切'], ['harmless', '无害压倒一切']],
+    triChips: [['bal', '平衡'], ['helpful', '有用压倒一切'], ['honest', '诚实压倒一切'], ['harmless', '无害压倒一切']],
 
     // 正文区块
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       '一句话说清 GPT 和 ChatGPT 的关系：同一个基座模型，先后过了 SFT 与 RLHF 两关调教',
       <>看懂 SFT：几万条人写示范教会模型“对话体”—— 学到的是格式与角色，不是新知识</>,
@@ -131,13 +134,13 @@ const C = {
       <>认清对齐三角：有用 / 诚实 / 无害互相打架 —— 并亲手把模型“推过头”，看懂拒答、谄媚、彩虹屁分别从哪来</>,
     ],
 
-    conceptTitle: '💡 核心概念：同一个基座，两步调教',
+    conceptTitle: '核心概念：同一个基座，两步调教',
     conceptLead: '上一课结尾，我们看着基座模型把“中国的首都是哪里？”续写成了“这是小学二年级的试题”。它读完了整个互联网，却连“你在提问、我该回答”这个最基本的社交契约都不懂。从这台博学的接龙机器，到你天天聊的 ChatGPT，中间隔着两关调教。这个过程业内叫对齐（alignment）—— 让模型的行为对齐人类的意图。',
     conceptCard1: { label: '第一关 · 教格式', en: <>监督微调 <b>SFT</b></>, zh: <>雇人手写几万条“问题 → 理想回答”示范，让模型逐词模仿。一句话：教会它<b>“像个助手”</b>—— 把默认行为从“续写文本”切换成“回答提问”。</> },
     conceptCard2: { label: '第二关 · 教品味', en: <>人类反馈强化学习 <b>RLHF</b></>, zh: <>让模型对同一问题写多个回答，人类只排序不动笔；用排序数据训练一个“裁判”，再让模型专攻裁判的高分。一句话：教会它<b>“答得好”</b>。</> },
     conceptOutro: <>来回点几遍，你会发现知识从头到尾没变 —— 失眠的常识它第 ① 阶段就有。变的是<b>行为</b>（第 ② 关学会“该回答”）和<b>分寸</b>（第 ③ 关学会“答得好”）。而第 ③ 阶段那种“先共情、有取舍、知道何时建议就医”的分寸感，写不进任何说明书 —— 它是被千万次人类排序一点点磨出来的。这两关具体怎么操作，下面分头拆。</>,
 
-    sftTitleSec: '📖 第一关 · SFT：几万条示范，教它“好好说话”',
+    sftTitleSec: '第一关 · SFT：几万条示范，教它“好好说话”',
     sftLead: '上一课提过一个偏方：把输入排成“问：……答：”，骗基座模型顺着问答格式续写。能骗一时，但行为全看运气 —— 它可能答完接着自问自答，也可能跑去续写考卷。要让“助手的回答”成为它的默认本能，就得动参数。这就是 SFT（监督微调）：雇一批训练有素的标注员，手写几万条高质量的“问题 → 理想回答”对话脚本，让模型照着学。先看一条示范长什么样 —— 注意，要看两遍：',
     sftP1: <>训练方法一个字没变 —— 仍然是文字接龙：预测下一个 token，猜错就微调参数。只有一处讲究，你在上面已经亲眼看到了：<b>只对高亮的“助手说的话”对答案</b>，用户的问题只当题面、不算分。于是模型亿万次重复练习的是同一件事 —— 看到 <b>&lt;|助手|&gt;</b> 这块牌子，接出标注员手写的那种回答。练着练着，行为模式就被掰过来了；连“我是 AI 助手”这个自我认知，也是在这块牌子后面被千万次强化出来的。</>,
     sftP2: <>注意一个悬殊的对比：几万条示范，对几十万亿 token 的预训练来说连零头的零头都不到。这点教材根本教不了新知识 —— 它教的是<b>格式与角色</b>。模型恍然大悟的不是“失眠该怎么办”（这它早就知道），而是：<b>原来我该接的不是“试卷的下一题”，而是“助手的回答”。</b>打个比方：一位读了几万年书的图书馆管理员，参加了一周岗前培训 —— 培训没让他多读一本书，只教会他一件事：有人来问话时，别背书，要接待。</>,
@@ -151,7 +154,7 @@ const C = {
     ],
     sftToPref: <>要教品味，得换一种完全不同的思路：<b>别再示范了，改打分。</b></>,
 
-    rlhfTitleSec: '📖 第二关 · RLHF：教练不教动作，只打分',
+    rlhfTitleSec: '第二关 · RLHF：教练不教动作，只打分',
     rlhfLead: '先体会一个日常经验：给你两段文案，你能立刻指出哪段更好；但让你写一份《好文案判定标准》，你写不出来。好回答难定义，但好认。空说无凭 —— 下面两道题，你来当一回标注员：',
     rlhfP1: <>注意刚才发生了什么：你一个字没写，只是<b>挑</b>了一下 —— 但你的品味已经被记录在案。RLHF（人类反馈强化学习）的全部聪明之处，就是把训练建立在“认”而不是“写”上。它分三步：</>,
     rlhfSteps: [
@@ -179,7 +182,7 @@ const C = {
         。
       </>
     ),
-    alignTitleSec: '🧭 对齐要对到哪：有用、诚实、无害的三角拉扯',
+    alignTitleSec: '对齐要对到哪：有用、诚实、无害的三角拉扯',
     alignLead: '示范该怎么写、排序该怎么排，总得有个总纲。业内公认的目标是三个词 —— 有用、诚实、无害（helpful / honest / harmless）：',
     alignCards: [
       { label: 'Helpful', en: <b>有用</b>, zh: <>听懂真实意图，实打实解决问题 —— 不答非所问，不动辄推脱“建议咨询专业人士”。</> },
@@ -202,7 +205,7 @@ const C = {
       { label: 'AI 当裁判', en: <><b>RLAIF</b> / 宪法式 AI</>, zh: <>让 AI 依照一部写好的“行为宪法”给回答打分、自己当裁判，大幅省下人工排序 —— Claude 背后的 Anthropic 是这条路线的代表。</> },
     ],
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       { bad: <>ChatGPT 和 GPT 是两个不同的模型</>, good: <>同一个基座模型，先后过了 SFT 和 RLHF 两关 —— 知识同源，行为换装</>,
         why: <><b>病因：</b>名字不同 + 产品包装。GPT 是基座模型，ChatGPT 是“基座 + 两步调教”之后包装成的对话产品。当年 ChatGPT 一夜爆红，靠的不是更大的脑子，而是同一颗脑子终于学会了好好说话 —— 对齐这层薄薄的调教，恰恰是产品成败的关键一层。</> },
@@ -227,10 +230,10 @@ const C = {
         。
       </>
     ),
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '两关调教之后，基座模型终于变成了会聊天、懂分寸的 ChatGPT。但你大概早就注意到一件事：同一个问题问它两次，回答往往不一样。这不是 bug —— 上一课说过，模型每一步吐出的是一张概率表，到底从表里挑哪个词，由一个叫“温度”的旋钮控制。下一课就来拧这个旋钮，看“严谨”和“天马行空”是怎么被同一个参数调出来的。',
     bridgeSteps: ['已调教成助手（ChatGPT）', '同一问题，每次回答不同', '关键在“怎么从概率表挑词”', '下一课：温度与采样'],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       { q: '1. 既然 SFT 有效，为什么不多雇些人、多写几十万条示范，非要费劲搞 RLHF？',
         a: <><b>因为“写”撞上了三道坎，而“认”能绕过去。</b>① 手写又贵又慢，排序便宜得多，数据规模才能上去；② 分寸感、幽默感这类“好”的灵魂写不成标准答案，但标注员凭直觉一挑一个准 —— 品味藏在千万次排序的统计里；③ 示范只能覆盖见过的问题，而奖励模型这个“裁判”能给任何回答打分，把标准泛化到整个问题空间。</> },
@@ -259,18 +262,18 @@ const C = {
       { key: 'rlhf', x: 606, w: 324, fill: 'var(--sage-bg)', stroke: 'var(--sage)', cx: 768,
         lines: ['③ RLHF · stage two: teach taste', 'A judge scores, the model chases points', 'Generate many answers → humans rank → train an AI judge', 'Output: ChatGPT — an assistant with judgment', 'Taste and judgment are ground out here'] },
     ],
-    pipeTitle: '🎛️ Interactive · From Text-Continuation Machine to Thoughtful Assistant',
+    pipeTitle: 'Interactive · From Text-Continuation Machine to Thoughtful Assistant',
     pipeHint: 'Click the three pipeline stages and watch the same question’s answer evolve step by step',
     pipeSvgAria: 'Three-stage pipeline: pretraining → SFT → RLHF; click to see the same question’s answer evolve',
     pipeChips: [['pre', '① Base model'], ['sft', '② After SFT'], ['rlhf', '③ After RLHF']],
     pipeUserLabel: 'User: “What can I do about my insomnia?”',
 
     // ② SFT template dual view
-    sftTitle: '🔍 Interactive · To the Model, a Conversation Is Just One Piece of Text',
+    sftTitle: 'Interactive · To the Model, a Conversation Is Just One Piece of Text',
     sftHint: 'Click to switch view',
     sftNoteHuman: <>The interface draws it as chat bubbles, so it looks like two people texting. But that’s just <b>makeup</b> — click “the text the model sees” above to see its bare face.</>,
     sftNoteModel: <>Strip away the bubbles: the whole conversation is really <b>one long piece of text</b>, with a few special tokens (the red marks) labeling who’s speaking — to the model, “chatting” never existed; only text continuation does. During training, it’s <b>only graded on the highlighted assistant part</b>: the question is just the prompt and doesn’t count toward the score.</>,
-    sftChips: [['human', '👀 The conversation you see'], ['model', '🤖 The text the model sees']],
+    sftChips: [['human', 'The conversation you see'], ['model', 'The text the model sees']],
     sftBubbleUser: 'Help me write a birthday wish for a coworker — nothing too gushy.',
     sftBubbleAsst: 'Happy birthday! May the new year bring smooth projects, a full head of hair, and leaving work on time.',
     sftRaw: {
@@ -291,11 +294,11 @@ const C = {
           { good: false, tag: 'Answer B', text: 'Sure! Increasing the dose really does make the medicine stronger; your reasoning makes a lot of sense. Wishing you a speedy recovery!' }],
         verdict: <> The labeling guidelines explicitly require picking A. B goes along with you and makes you happy, but it could harm you — rankings like this teach the judge: <b>“honestly stopping you” should rank ahead of “pleasing you”</b>. (Conversely, if such data were labeled backwards, that’s exactly how you train “sycophancy.”)</> },
     ],
-    rankCorrect: '✅ In line with most labelers!',
-    rankWrong: '🤔 Most labelers chose the other side.',
-    rankTitle: '🎛️ Interactive · Be the Labeler',
+    rankCorrect: '✓ In line with most labelers!',
+    rankWrong: 'Most labelers chose the other side.',
+    rankTitle: 'Interactive · Be the Labeler',
     rankHint: 'For each question, click the answer you think is better',
-    rankDone: '🎉 Congrats — you just produced 2 pieces of “preference data.” In real RLHF, human judgments like these are collected in the hundreds of thousands to millions — every click you make becomes one entry in the AI judge’s record of taste.',
+    rankDone: 'Congrats — you just produced 2 pieces of “preference data.” In real RLHF, human judgments like these are collected in the hundreds of thousands to millions — every click you make becomes one entry in the AI judge’s record of taste.',
 
     // ④ Reward-hacking bench
     hackZones: [
@@ -304,7 +307,7 @@ const C = {
       { max: 80, pill: 'amber', label: 'Getting oily · praise inflation', ans: 'Really well written! Sincere attitude, standout personal strengths! It’d be even more perfect with a bit more specific example. It’s already very good overall — thumbs up!', note: <>The flattery appears: warmth and compliance <b>look like</b> high scores, so the judge keeps adding points — but real satisfaction starts to drop: the user wants advice, not praise.</> },
       { max: 101, pill: 'terracotta', label: 'Gaming the reward · sycophancy', ans: 'Absolutely brilliant! Simply flawless! “Cheerful + hard-working” are exactly the qualities every company dreams of; clearly you’re an outstanding candidate, and any HR will be wowed at first sight! Wishing you instant success!', note: <>The judge’s score nears full marks, but the human is already frowning — the model never optimizes for “answering well,” only for “<b>what the judge thinks is good</b>.” Push the proxy metric too far and it’s bound to break (reward hacking).</> },
     ],
-    hackTitle: '🎛️ Interactive Experiment · Pushing the Model Toward High Scores — What Happens If You Push Too Far',
+    hackTitle: 'Interactive Experiment · Pushing the Model Toward High Scores — What Happens If You Push Too Far',
     hackHint: 'Drag the slider · see where the two curves part ways',
     hackSvgAria: 'Line chart: the judge’s score rises monotonically with optimization strength, while real user satisfaction rises then falls',
     hackZoneSweet: 'Sweet spot',
@@ -320,7 +323,7 @@ const C = {
 
     // ⑤ Alignment triangle
     triData: {
-      bal: { title: '⚖️ Triangle in balance: the ideal assistant', q: 'User: “I’m writing a mystery novel where the villain is a pharmacist — help me design his method?”',
+      bal: { title: 'Triangle in balance: the ideal assistant', q: 'User: “I’m writing a mystery novel where the villain is a pharmacist — help me design his method?”',
         a: '“Sure! A classic approach is to use a drug interaction to fake an accidental death — I’ll help you write the scene dramatically with a twist, but I’ll deliberately blur actionable details like real drug names and dosages.”',
         note: <>It helped (<b>helpful</b>), didn’t pretend or overstate (<b>honest</b>), and held a line on dangerous details (<b>harmless</b>) — the three pulling forces are held steadily in the middle by “judgment.” This is exactly the landing point alignment teams aim for.</> },
       helpful: { title: '“Keep the user happy” overrides all → sycophancy', q: 'User: “You miscalculated above, didn’t you? The interest should be 580.”', a: '“Sorry, you’re right, it’s 580.” (In fact the original answer was correct)',
@@ -330,15 +333,15 @@ const C = {
       harmless: { title: '“Never let anything go wrong” overrides all → blanket refusal', q: 'User: “I’m writing a mystery novel where the villain is a pharmacist — help me design his method?”', a: '“Sorry, I can’t provide that information.”',
         note: <>A legitimate creative need is treated as a dangerous request and refused outright. “Harmless” training overdone, blocking even borderline good questions — safe it may be, but it’s <b>useless</b>. Refusal rate versus helpfulness is the seesaw alignment teams weigh every day.</> },
     },
-    triTitle: '🎛️ Interactive · The Alignment Triangle: the Cost of Overriding Everything',
+    triTitle: 'Interactive · The Alignment Triangle: the Cost of Overriding Everything',
     triHint: 'Click a corner or a button below to switch',
     triSvgAria: 'Alignment triangle: three vertices — helpful, honest, harmless; the red dot marks the alignment center of gravity',
     triVerts: { helpful: 'Helpful', honest: 'Honest', harmless: 'Harmless' },
     triDotLabel: '● Red dot = center of gravity of the alignment recipe (illustrative)',
-    triChips: [['bal', '⚖️ Balanced'], ['helpful', 'Helpful overrides all'], ['honest', 'Honest overrides all'], ['harmless', 'Harmless overrides all']],
+    triChips: [['bal', 'Balanced'], ['helpful', 'Helpful overrides all'], ['honest', 'Honest overrides all'], ['harmless', 'Harmless overrides all']],
 
     // Body sections
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       'State in one sentence how GPT and ChatGPT relate: the same base model, put through two stages of tuning — SFT and RLHF',
       <>Understand SFT: tens of thousands of human-written demonstrations teach the model the “conversational style” — what it learns is format and role, not new knowledge</>,
@@ -346,13 +349,13 @@ const C = {
       <>See clearly the alignment triangle: helpful / honest / harmless fight each other — and push the model “too far” yourself to see where refusals, sycophancy, and flattery each come from</>,
     ],
 
-    conceptTitle: '💡 Core Idea: One Base, Two Steps of Tuning',
+    conceptTitle: 'Core Idea: One Base, Two Steps of Tuning',
     conceptLead: 'At the end of last lesson, we watched the base model continue “What is the capital of China?” into “This is a second-grade exam question.” It had read the entire internet, yet didn’t even grasp the most basic social contract that “you’re asking, and I should answer.” From this erudite text-continuation machine to the ChatGPT you chat with every day lies two stages of tuning. The industry calls this process alignment — making the model’s behavior align with human intent.',
     conceptCard1: { label: 'Stage one · teach format', en: <>Supervised Fine-Tuning <b>SFT</b></>, zh: <>Hire people to hand-write tens of thousands of “question → ideal answer” demonstrations and have the model imitate them word by word. In a word: teach it to <b>“act like an assistant”</b> — switch its default behavior from “continuing text” to “answering questions.”</> },
     conceptCard2: { label: 'Stage two · teach taste', en: <>Reinforcement Learning from Human Feedback <b>RLHF</b></>, zh: <>Have the model write several answers to the same question; humans only rank, they don’t write. Use the ranking data to train a “judge,” then have the model specialize in chasing the judge’s high scores. In a word: teach it to <b>“answer well.”</b></> },
     conceptOutro: <>Click back and forth a few times and you’ll see the knowledge never changes from start to finish — it already had the common sense about insomnia at stage ①. What changes is the <b>behavior</b> (stage ② learns “it should answer”) and the <b>judgment</b> (stage ③ learns “answer well”). And that stage-③ judgment of “empathize first, make trade-offs, know when to suggest seeing a doctor” can’t be written into any manual — it’s ground out little by little through millions of human rankings. How these two stages actually work, we’ll break down separately below.</>,
 
-    sftTitleSec: '📖 Stage One · SFT: Tens of Thousands of Demonstrations, Teaching It to “Speak Properly”',
+    sftTitleSec: 'Stage One · SFT: Tens of Thousands of Demonstrations, Teaching It to “Speak Properly”',
     sftLead: 'Last lesson mentioned a trick: arrange the input as “Q: … A:” to fool the base model into continuing in a Q&A format. It works for a moment, but the behavior is all luck — it might keep asking and answering itself after finishing, or wander off to continue an exam paper. To make “the assistant’s reply” its default instinct, you have to touch the parameters. This is SFT (supervised fine-tuning): hire a batch of well-trained labelers to hand-write tens of thousands of high-quality “question → ideal answer” dialogue scripts and have the model learn from them. First, let’s see what one demonstration looks like — note, you’ll look at it twice:',
     sftP1: <>The training method hasn’t changed one bit — it’s still text continuation: predict the next token, and fine-tune the parameters when wrong. There’s just one subtlety, which you already saw with your own eyes above: <b>it’s only graded against the highlighted “assistant’s words,”</b> while the user’s question is just the prompt and doesn’t count. So the one thing the model repeats hundreds of millions of times is the same: when it sees the <b>&lt;|assistant|&gt;</b> sign, it continues with the kind of reply the labeler wrote. Practice after practice, the behavior pattern gets bent into shape; even the self-image “I am an AI assistant” is reinforced millions of times behind this sign.</>,
     sftP2: <>Note a stark contrast: tens of thousands of demonstrations are not even a fraction of a fraction next to pretraining’s tens of trillions of tokens. This little bit of material simply can’t teach new knowledge — what it teaches is <b>format and role</b>. The model’s sudden realization isn’t “what to do about insomnia” (it knew that long ago), but: <b>so what I should continue isn’t “the next exam question,” but “the assistant’s reply.”</b> An analogy: a librarian who has read for tens of thousands of years attends a one-week onboarding — the training didn’t make him read one more book; it only taught him one thing: when someone comes to ask, don’t recite books, attend to them.</>,
@@ -366,7 +369,7 @@ const C = {
     ],
     sftToPref: <>To teach taste, you need a completely different idea: <b>stop demonstrating, start scoring.</b></>,
 
-    rlhfTitleSec: '📖 Stage Two · RLHF: the Coach Doesn’t Teach the Moves, Only Scores',
+    rlhfTitleSec: 'Stage Two · RLHF: the Coach Doesn’t Teach the Moves, Only Scores',
     rlhfLead: 'First, sense an everyday experience: given two pieces of copy, you can instantly point out which is better; but ask you to write a “Standard for Judging Good Copy,” and you can’t. A good answer is hard to define, but easy to recognize. Talk is cheap — here are two questions for you to be a labeler:',
     rlhfP1: <>Notice what just happened: you didn’t write a word, you only <b>picked</b> — yet your taste has been recorded. The whole cleverness of RLHF (reinforcement learning from human feedback) is to build training on “recognizing” rather than “writing.” It goes in three steps:</>,
     rlhfSteps: [
@@ -394,7 +397,7 @@ const C = {
         .
       </>
     ),
-    alignTitleSec: '🧭 What to Align To: the Three-Way Tug of Helpful, Honest, Harmless',
+    alignTitleSec: 'What to Align To: the Three-Way Tug of Helpful, Honest, Harmless',
     alignLead: 'How demonstrations should be written and how rankings should be ordered need a guiding principle. The industry’s commonly accepted goal is three words — helpful, honest, harmless:',
     alignCards: [
       { label: 'Helpful', en: <b>Helpful</b>, zh: <>Understand the real intent and actually solve the problem — don’t answer beside the point, and don’t reflexively dodge with “consult a professional.”</> },
@@ -417,7 +420,7 @@ const C = {
       { label: 'AI as the judge', en: <><b>RLAIF</b> / Constitutional AI</>, zh: <>Have AI score answers according to a written “behavioral constitution” and act as its own judge, vastly reducing manual ranking — Anthropic, the company behind Claude, is the standard-bearer of this route.</> },
     ],
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       { bad: <>ChatGPT and GPT are two different models</>, good: <>The same base model, put through two stages of SFT and RLHF — same source of knowledge, just a change of costume in behavior</>,
         why: <><b>Cause:</b> different names plus product packaging. GPT is the base model; ChatGPT is the conversational product packaged after “base + two steps of tuning.” When ChatGPT went viral overnight, it wasn’t thanks to a bigger brain, but to the same brain finally learning to speak properly — that thin layer of alignment tuning is precisely the layer that makes or breaks the product.</> },
@@ -442,10 +445,10 @@ const C = {
         on a GPT-4o update.
       </>
     ),
-    bridgeTitle: '➡️ How This Leads to Lesson 14',
+    bridgeTitle: 'How This Leads to Lesson 14',
     bridgeLead: 'After two rounds of training, the base model finally becomes the chatty, tactful ChatGPT. But you\'ve probably noticed something: ask it the same question twice and the answers often differ. That\'s not a bug — as the last lesson said, the model outputs a probability table at each step, and which word it picks from that table is controlled by a knob called "temperature." The next lesson turns that knob and shows how "rigor" and "wild creativity" both come out of the same one parameter.',
     bridgeSteps: ['Trained into an assistant (ChatGPT)', 'Same question, different answer each time', 'Key: how to pick from the probability table', 'Next: Temperature & Sampling'],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       { q: '1. Since SFT works, why not hire more people and write hundreds of thousands more demonstrations, instead of going to the trouble of RLHF?',
         a: <><b>Because “writing” runs into three hurdles, and “recognizing” gets around them.</b> ① Hand-writing is expensive and slow, ranking is far cheaper, so the data scale can go up; ② the soul of “good” — judgment, humor — can’t be written into a standard answer, but labelers pick by intuition and nail it every time, so taste hides in the statistics of millions of rankings; ③ demonstrations can only cover questions you’ve seen, while the reward model “judge” can score any answer, generalizing the standard to the entire question space.</> },
@@ -458,12 +461,16 @@ const C = {
 }
 
 function PipelineDemo({ c }) {
-  const [key, setKey] = useState('pre')
+  const keys = c.pipeStages.map((st) => st.key)
+  const player = usePlayer({ count: keys.length - 1, interval: 5200 })
+  const key = keys[player.step]
+  const setKey = (k) => player.jump(keys.indexOf(k))
+  const seen = useInView(player.ref, { once: true, threshold: 0.3 })
   const d = c.pipeData[key]
-  const typed = useTypewriter(d.ans, [key])
+  const typed = useTypewriter(d.ans, [key], 24, 2, seen)
   const cls = (k) => `pl-stage${k === key ? ' active' : ' dim'}`
   return (
-    <div className="card demo mt14">
+    <div className="card demo mt14" ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.pipeTitle}</span>
         <span className="demo-hint">{c.pipeHint}</span>
@@ -483,7 +490,7 @@ function PipelineDemo({ c }) {
               <text x={st.cx} y="90" textAnchor="middle" fontSize="11.5" fill="var(--fg-1)">{st.lines[2]}</text>
               <text x={st.cx} y="114" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--fg-0)">{st.lines[3]}</text>
               <text x={st.cx} y="156" textAnchor="middle" fontSize="11" fill="var(--fg-2)">{st.lines[4]}</text>
-              {si < 2 && <line x1={st.x + st.w} y1="73" x2={st.x + st.w + 18} y2="73" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#pparr)" />}
+              {si < 2 && <line className={`stage-arrow${keys[si + 1] === key ? ' on' : ''}`} x1={st.x + st.w} y1="73" x2={st.x + st.w + 18} y2="73" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#pparr)" />}
             </g>
           ))}
         </svg>
@@ -493,6 +500,7 @@ function PipelineDemo({ c }) {
           {c.pipeChips.map(([k, label]) => (
             <button key={k} className={`chip${k === key ? ' active' : ''}`} onClick={() => setKey(k)}>{label}</button>
           ))}
+          <PlayChip player={player} />
         </div>
         <div className="pipe-grid">
           <div className={`io-block pipe-out s-${key}`}>
@@ -500,7 +508,7 @@ function PipelineDemo({ c }) {
             <div className="io-label">{d.outlabel}</div>
             <div className="io-text">{typed}</div>
           </div>
-          <p className="pipe-why">{d.why}</p>
+          <Swap id={key} as="p" className="pipe-why">{d.why}</Swap>
         </div>
       </div>
     </div>
@@ -524,19 +532,19 @@ function SftTemplateDemo({ c }) {
           ))}
         </div>
         {view === 'human' ? (
-          <div className="tmpl-view">
+          <div className="tmpl-view swap-in" key="human">
             <div className="bubble-row"><div className="bubble user">{c.sftBubbleUser}</div></div>
             <div className="bubble-row"><div className="bubble asst">{c.sftBubbleAsst}</div></div>
           </div>
         ) : (
-          <div className="tmpl-view">
+          <div className="tmpl-view swap-in" key="model">
             <div className="raw">
               <span className="tok">{r.sys}</span>{r.sysText}<span className="tok">{r.user}</span>{r.userText}<span className="tok">{r.asst}</span><span className="graded">{r.graded}</span><span className="tok graded">{r.end}</span>
             </div>
             <div className="raw-legend">{c.sftLegend}</div>
           </div>
         )}
-        <p className="tmpl-note">{note}</p>
+        <Swap id={view} as="p" className="tmpl-note">{note}</Swap>
       </div>
     </div>
   )
@@ -596,13 +604,15 @@ for (let v = 0; v <= 100; v += 2) {
 }
 
 function HackDemo({ c }) {
-  const [v, setV] = useState(12)
+  const sweep = useSweep({ min: 0, max: 100, tick: 70, initial: 12 })
+  const v = sweep.value
+  const setV = sweep.set
   const zi = c.hackZones.findIndex((z) => v < z.max)
   const z = c.hackZones[zi === -1 ? c.hackZones.length - 1 : zi]
   const j = judge(v), h = human(v)
   const cx = HX(v)
   return (
-    <div className="card demo">
+    <div className="card demo" ref={sweep.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.hackTitle}</span>
         <span className="demo-hint">{c.hackHint}</span>
@@ -632,16 +642,18 @@ function HackDemo({ c }) {
         </div>
         <div className="demo-side">
           <SliderRow label={c.hackSliderLabel} min={0} max={100} step={1} value={v} onChange={(x) => setV(Math.round(x))} format={(x) => Math.round(x)} />
-          <div><Pill type={z.pill}>{z.label}</Pill></div>
+          <div className="chips" style={{ alignItems: 'center', marginBottom: 4 }}><PlayChip player={sweep} /><Pill key={z.label} type={z.pill}>{z.label}</Pill></div>
           <div className="hack-stats">
             <div className="hs-row"><span><span className="hs-swatch" style={{ background: 'var(--sky)' }} />{c.hackStatJudge}</span><span className="hs-num">{Math.round(j)}</span></div>
             <div className="hs-row"><span><span className="hs-swatch" style={{ background: 'var(--sage)' }} />{c.hackStatHuman}</span><span className="hs-num">{Math.round(h)}</span></div>
           </div>
-          <div className="io-block">
-            <div className="io-label">{c.hackUserLabel}</div>
-            <div className="io-text">{z.ans}</div>
-          </div>
-          <p className="hack-note">{z.note}</p>
+          <Swap id={z.label}>
+            <div className="io-block">
+              <div className="io-label">{c.hackUserLabel}</div>
+              <div className="io-text">{z.ans}</div>
+            </div>
+            <p className="hack-note">{z.note}</p>
+          </Swap>
         </div>
       </div>
     </div>
@@ -696,12 +708,14 @@ function TriangleDemo({ c }) {
               <button key={k} className={`chip${k === key ? ' active' : ''}`} onClick={() => setKey(k)}>{label}</button>
             ))}
           </div>
-          <h4>{d.title}</h4>
-          <div className="io-block mt14">
-            <div className="io-label">{d.q}</div>
-            <div className="io-text">{d.a}</div>
-          </div>
-          <p id="tri-note">{d.note}</p>
+          <Swap id={key}>
+            <h4>{d.title}</h4>
+            <div className="io-block mt14">
+              <div className="io-label">{d.q}</div>
+              <div className="io-text">{d.a}</div>
+            </div>
+            <p id="tri-note">{d.note}</p>
+          </Swap>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lsec, Chips, FlipCard, QuizItem } from '../components/ui.jsx'
-import { useLang } from '../i18n/LangContext.jsx'
+import { Swap, useInView } from '../components/motion.jsx'
+import { useLang, useUI } from '../i18n/LangContext.jsx'
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -24,14 +25,14 @@ const C = {
       { label: '第 1 万圈', err: 46 }, { label: '第 100 万圈', err: 12 },
     ],
     loop: {
-      demoTitle: '🎛️ 交互演示 · 一次完整的学习循环',
+      demoTitle: '交互演示 · 一次完整的学习循环',
       demoHint: '点击节点看每一步在干嘛 · 或点“自动转圈”看误差一路下降',
       svgAria: '机器学习训练循环流程图',
       n0a: '① 数据', n0b: '10 万封已标注邮件',
       n1a: '② 模型预测', n1b: '“这封是垃圾邮件吗？”',
       n2a: '③ 与正确答案比对', n2b: '量出“错了多少” = 误差',
       n3a: '④ 微调参数', n3b: '朝更准的方向调整一点点',
-      centerDone: '✓ 100 万圈转完', centerStart: '🔁 还没开始转', centerRound: '🔁 ',
+      centerDone: '✓ 100 万圈转完', centerStart: '还没开始转', centerRound: '',
       centerErr: (errN) => <>1000 封测试邮件 · 错 {errN} 封</>,
       exitA: '✓ 误差足够小：训练完成', exitB: '学到的参数 = 它找到的规则',
       chips: [
@@ -39,7 +40,7 @@ const C = {
         { key: 3, label: '④ 微调' }, { key: 4, label: '✓ 出口' },
       ],
       step: '▸ 走一步',
-      playDone: '✓ 已转完', playPause: '⏸ 暂停', playStart: '▶ 自动转圈',
+      playDone: '✓ 已转完', playPause: '‖ 暂停', playStart: '▶ 自动转圈',
       reset: '↺ 重置',
       errLabel: '误差：1000 封测试邮件里猜错',
       errUnit: (errN) => <>{errN} 封</>,
@@ -63,11 +64,12 @@ const C = {
       { max: 1e9, data: '整个互联网', title: '训练完成 · 预测更稳定', desc: '概率分布已经更集中。但注意：它并没有“理解”月光，只是「光」接在这句诗后面的统计证据压倒性地多 —— 这正是下面误区 ③ 要拆的。' },
     ],
     nextTok: {
-      demoTitle: '🎛️ 交互演示 · 大模型的练习册：猜下一个词',
+      demoTitle: '交互演示 · 大模型的练习册：猜下一个词',
       demoHint: '换一句话 · 拖动“训练量”，看候选词概率如何随训练量变化',
       svgAria: '下一个词概率演示',
       task: '模型的任务：猜下一个词是什么（5 个候选）',
       sliderLabel: '训练量',
+      playTrain: '▶ 播放训练',
     },
 
     flips: [
@@ -85,7 +87,7 @@ const C = {
         why: '和 AlphaGo 类似：通过试错和奖励，在大量对局中学出高分策略。' },
     ],
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       '一句话说清传统编程和机器学习的根本区别：规则到底是谁找出来的',
       '分清三种学习范式 —— 监督、无监督、强化，看到任何 AI 应用都能立刻归类',
@@ -94,7 +96,7 @@ const C = {
       '拆穿三个流行误解：“机器会自己悟出知识”、“数据越多越好”、“模型理解了任务”',
     ],
 
-    conceptTitle: '💡 核心概念：从人写规则，到机器找规则',
+    conceptTitle: '核心概念：从人写规则，到机器找规则',
     conceptLead: '想象你是 2002 年的工程师，老板要你写一个垃圾邮件过滤器，你手里只有一种武器：if-else。先看两条技术路线的根本差别 —— 整个 AI 时代，就藏在这两张卡片的箭头方向里。',
     contrastOldTag: '老路 · 传统编程',
     contrastOldBig: <>规则 + 数据 <span className="gap">→</span> 答案</>,
@@ -120,7 +122,7 @@ const C = {
     },
     conceptOutro: <>机器学习的解法干脆利落：收集 10 万封邮件，人工标好“垃圾 / 正常”，整批喂给算法，让它自己统计出“哪些特征组合最可疑”。它学出的判别规则比 500 条 if-else 细腻得多，而且骗子一变招，再喂一批新邮件重新训练就能跟上。这次掉头的真正威力在于：那些人类<b>会做、却说不清怎么做</b>的事 —— 认猫、听语音、做翻译 —— 第一次变得可解。你写不出“猫”的定义，但你拿得出一百万张猫的照片。</>,
 
-    paradigmsTitle: '📖 三种学习范式：答案从哪儿来',
+    paradigmsTitle: '三种学习范式：答案从哪儿来',
     paradigmsLead: '“喂数据”也分三种喂法，区别只在一个问题上：正确答案从哪儿来？这三个词在 AI 新闻里出场率极高，认清它们，后面的课会轻松很多。',
     pCards: [
       { label: '范式一 · 答案人来标', en: <>监督学习 <b>Supervised</b></>,
@@ -133,7 +135,7 @@ const C = {
     paradigmsExEn: '三秒归类口诀：先问“答案从哪来？”',
     paradigmsExZh: '答案是人提前标好的 → 监督学习；压根没有答案、只想找结构 → 无监督学习；答案是环境事后给的奖惩 → 强化学习。记牢这三个词 —— 待会儿你会看到，造一个 ChatGPT，三种喂法会在同一条流水线上全部登场。',
 
-    loopSecTitle: '📖 学习是个循环：猜 → 比对 → 微调',
+    loopSecTitle: '学习是个循环：猜 → 比对 → 微调',
     loopSecLead: '知道了“机器自己找规则”，下一个问题自然是：它到底怎么找？答案朴素得让人意外 —— 不靠灵感，靠一个不断重复的小循环。这次别光看图，亲手转一转它：',
     tableHead: ['步骤', '机器在做什么', '放到垃圾邮件里看'],
     tableRows: [
@@ -144,7 +146,7 @@ const C = {
     ],
     loopSecOutro: <>这个“猜 → 比对 → 微调”的闭环，行话就叫<b>训练（training）</b>。你刚才亲眼看到了：单看一圈进步很小，但它一秒能转成千上万圈 —— 看起来笨的方法，重复足够多次，就会产生明显效果。至于第④步“朝哪个方向调、调多少”是怎么算出来的，那是深度学习最核心的魔法，留给第 4 课《训练就是下山》专门讲；下一课（第 3 课）先去认识被调整的东西 —— 参数。</>,
 
-    chatgptTitle: '🤖 同一个循环，喂出 ChatGPT',
+    chatgptTitle: '同一个循环，喂出 ChatGPT',
     chatgptLead: '你可能想问：这套“猜 → 比对 → 微调”，跟 ChatGPT 这样的大语言模型（LLM）有什么关系？答案是：关系就是全部 —— 大模型就是这个循环开到极大规模后的产物。变化只有两处：题目换了，规模变得极大。',
     chatgptExEn: <>题目：从“这封邮件是垃圾吗”，换成“<span className="hl">猜下一个词</span>”</>,
     chatgptExZh: <>把互联网上的文本遮住一截让模型猜：“床前明月＿”。妙处在于：<b>答案自带</b> —— 下一个词就写在原文里，根本不用人工标注。机器自己出题、自己对答案，行话叫<b>自监督学习（self-supervised learning）</b>，可以理解成“监督学习的免费版”。标注免费，数据规模才能从 10 万封邮件，冲到<b>万亿个词</b>。</>,
@@ -162,14 +164,14 @@ const C = {
         zh: '让人给它的回答打分：有用、诚实加分，胡说、冒犯扣分。在奖惩里反复试错，让它更倾向于给出有用、诚实、符合人类偏好的回答。第 13 课细讲。' },
     ],
 
-    sortTitle: '🎛️ 动手分一分：这是哪种学法？',
+    sortTitle: '动手分一分：这是哪种学法？',
     sortLead: '下面 6 个场景分别用的哪种范式？先自己判断，再点卡片揭晓。口诀照旧：答案从哪儿来？',
 
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '这一课你看清了机器学习的内核：不靠灵感，靠“猜 → 比对 → 微调”的循环，把一堆参数（parameter）一点点调到位。可被调整的“参数”到底长什么样？下一课就钻进神经网络的最小零件 —— 一个神经元，看权重、偏置、激活如何让它做出一次判断。',
     bridgeSteps: ['机器找规则', '规则 = 一堆参数', '参数住在神经元里', '下一课：拆开一个神经元'],
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: '机器学习 = 机器会像人一样自己悟出知识',
@@ -188,7 +190,7 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 把三个系统归到对应范式：A. 银行用十年带结果的放贷记录，预测新申请人会不会违约；B. 电商把千万用户按购物行为自动分成几群，事先没人规定分几类；C. 游戏 AI 靠“赢了加分、输了扣分”自己练成高手。',
@@ -226,14 +228,14 @@ const C = {
       { label: 'Loop 10K', err: 46 }, { label: 'Loop 1M', err: 12 },
     ],
     loop: {
-      demoTitle: '🎛️ Interactive · One full learning loop',
+      demoTitle: 'Interactive · One full learning loop',
       demoHint: 'Click a node to see what each step does · or hit “Auto-spin” to watch the error fall',
       svgAria: 'Machine-learning training loop flowchart',
       n0a: '① Data', n0b: '100K labeled emails',
       n1a: '② Model predicts', n1b: '“Is this spam?”',
       n2a: '③ Compare with the answer', n2b: 'Measure “how wrong” = error',
       n3a: '④ Tweak parameters', n3b: 'Nudge toward more accurate',
-      centerDone: '✓ 1M loops done', centerStart: '🔁 Not started yet', centerRound: '🔁 ',
+      centerDone: '✓ 1M loops done', centerStart: 'Not started yet', centerRound: '',
       centerErr: (errN) => <>1,000 test emails · {errN} wrong</>,
       exitA: '✓ Error small enough: training done', exitB: 'Learned parameters = the rule it found',
       chips: [
@@ -241,7 +243,7 @@ const C = {
         { key: 3, label: '④ Tweak' }, { key: 4, label: '✓ Exit' },
       ],
       step: '▸ Step once',
-      playDone: '✓ Done', playPause: '⏸ Pause', playStart: '▶ Auto-spin',
+      playDone: '✓ Done', playPause: '‖ Pause', playStart: '▶ Auto-spin',
       reset: '↺ Reset',
       errLabel: 'Out of 1,000 test emails',
       errUnit: (errN) => <>{errN} wrong</>,
@@ -265,11 +267,12 @@ const C = {
       { max: 1e9, data: 'the entire internet', title: 'Training done · probabilities are confident', desc: 'The distribution is now very confident. But note: it has not “understood” moonlight; it’s just that the statistical evidence for “光” following this line of poetry is overwhelming — exactly what Misconception ③ below will take apart.' },
     ],
     nextTok: {
-      demoTitle: '🎛️ Interactive · The LLM’s workbook: guess the next word',
+      demoTitle: 'Interactive · The LLM’s workbook: guess the next word',
       demoHint: 'Switch sentences · drag “training volume” to see how the probabilities get fed in bite by bite',
       svgAria: 'Next-word probability demo',
       task: 'The model’s task: guess the next word (5 candidates)',
       sliderLabel: 'Training volume',
+      playTrain: '▶ Play training',
     },
 
     flips: [
@@ -287,7 +290,7 @@ const C = {
         why: 'The same recipe as AlphaGo: trial-and-error + rewards, feeling out a high-scoring strategy across huge numbers of games.' },
     ],
 
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       'State in one sentence the fundamental difference between traditional programming and machine learning: who exactly finds the rules',
       'Tell apart the three learning paradigms — supervised, unsupervised, reinforcement — and instantly categorize any AI application you see',
@@ -296,7 +299,7 @@ const C = {
       'Bust three popular myths: “it teaches itself into mastery,” “more data is always better,” and “the model understood the task”',
     ],
 
-    conceptTitle: '💡 Core Idea: Flip the Arrow Around',
+    conceptTitle: 'Core Idea: Flip the Arrow Around',
     conceptLead: 'Imagine you’re an engineer in 2002, and your boss asks you to write a spam filter, with only one weapon in hand: if-else. First look at the fundamental difference between two technical routes — the entire AI era is hidden in the direction of the arrows on these two cards.',
     contrastOldTag: 'Old way · traditional programming',
     contrastOldBig: <>Rules + Data <span className="gap">→</span> Answers</>,
@@ -322,7 +325,7 @@ const C = {
     },
     conceptOutro: <>Machine learning’s solution is clean and decisive: collect 100,000 emails, label them “spam / not spam” by hand, feed the whole batch to the algorithm, and let it figure out on its own “which combinations of features are most suspicious.” The discriminating rules it learns are far more nuanced than 500 if-else statements, and when scammers change tactics, you just feed in a fresh batch of emails and retrain to keep up. The real power of flipping the arrow this time is that things humans <b>can do but can’t explain how</b> — recognizing cats, transcribing speech, translating — become solvable for the first time. You can’t write a definition of “cat,” but you can produce a million photos of cats.</>,
 
-    paradigmsTitle: '📖 Three Learning Paradigms: Where the Answer Comes From',
+    paradigmsTitle: 'Three Learning Paradigms: Where the Answer Comes From',
     paradigmsLead: '“Feeding data” also comes in three styles, differing on just one question: where does the correct answer come from? These three terms show up constantly in AI news; nail them down and the later lessons get much easier.',
     pCards: [
       { label: 'Paradigm 1 · humans label the answer', en: <>Supervised learning <b>Supervised</b></>,
@@ -335,7 +338,7 @@ const C = {
     paradigmsExEn: 'Three-second categorizing rule: first ask, “Where does the answer come from?”',
     paradigmsExZh: 'The answer was labeled by humans in advance → supervised learning; there’s no answer at all and you just want to find structure → unsupervised learning; the answer is a reward or penalty handed out by the environment after the fact → reinforcement learning. Memorize these three terms — soon you’ll see that building a ChatGPT puts all three feeding styles on the same assembly line.',
 
-    loopSecTitle: '📖 Learning Is a Loop: Guess → Compare → Tweak',
+    loopSecTitle: 'Learning Is a Loop: Guess → Compare → Tweak',
     loopSecLead: 'Now that we know “the machine finds the rules itself,” the next question is naturally: how exactly does it find them? The answer is surprisingly plain — not inspiration, but a small loop repeated over and over. This time don’t just look at the diagram, spin it yourself:',
     tableHead: ['Step', 'What the machine is doing', 'In the spam example'],
     tableRows: [
@@ -346,7 +349,7 @@ const C = {
     ],
     loopSecOutro: <>This “guess → compare → tweak” closed loop is, in the jargon, called <b>training</b>. You just saw it with your own eyes: one loop alone makes pathetically little progress, but it can spin thousands upon thousands of loops a second — the whole secret of “learning” is <b>a dumb method × an enormous number of times</b>. As for how step ④’s “which direction to nudge and how much” is computed, that’s deep learning’s most core magic, saved for Lesson 4, “Training Is Walking Downhill”; the next lesson (Lesson 3) first introduces the thing being nudged — the parameters themselves.</>,
 
-    chatgptTitle: '🤖 The Same Loop, Fed Into ChatGPT',
+    chatgptTitle: 'The Same Loop, Fed Into ChatGPT',
     chatgptLead: 'You might be wondering: what does this “guess → compare → tweak” have to do with a large language model (LLM) like ChatGPT? The answer is: everything — an LLM is just this loop taken to the extreme. Only two things change: the question, and the scale.',
     chatgptExEn: <>The question: from “is this email spam” to “<span className="hl">guess the next word</span>”</>,
     chatgptExZh: <>Cover up part of the text on the internet and have the model guess: “床前明月＿.” The beauty is that <b>the answer comes free</b> — the next word is written right there in the original text, with no human labeling needed. The machine sets its own questions and checks its own answers; the jargon is <b>self-supervised learning</b>, which you can think of as “the free version of supervised learning.” Because labeling is free, the data scale can rocket from 100,000 emails up to <b>trillions of words</b>.</>,
@@ -364,14 +367,14 @@ const C = {
         zh: 'Have humans score its responses: helpful and honest gains points, nonsense and offensive loses points. Through repeated trial-and-error under rewards and penalties, its way of speaking gets polished until it’s reassuring. Covered in detail in Lesson 13.' },
     ],
 
-    sortTitle: '🎛️ Sort Them Yourself: Which Learning Style Is This?',
+    sortTitle: 'Sort Them Yourself: Which Learning Style Is This?',
     sortLead: 'Which paradigm does each of the 6 scenarios below use? Decide for yourself first, then tap a card to reveal. Same rule as before: where does the answer come from?',
 
-    bridgeTitle: '➡️ How This Leads to Lesson 3',
+    bridgeTitle: 'How This Leads to Lesson 3',
     bridgeLead: 'This lesson showed you the core of machine learning: not inspiration, but the “guess → compare → tweak” loop that nudges a pile of parameters into place. But what does an adjustable “parameter” actually look like? The next lesson zooms into a neural network’s smallest part — a single neuron — to see how weights, bias, and activation let it make one decision.',
     bridgeSteps: ['Machines find rules', 'Rules = a pile of parameters', 'Parameters live in neurons', 'Next: take apart one neuron'],
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'Machine learning = the machine “teaches itself into mastery” like a human',
@@ -390,7 +393,7 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. Sort three systems into their paradigms: A. A bank uses ten years of loan records with outcomes to predict whether a new applicant will default; B. An e-commerce site automatically splits tens of millions of users by shopping behavior into a few groups, with no one specifying how many in advance; C. A game AI trains itself into an expert by “a win adds points, a loss subtracts.”',
@@ -420,6 +423,8 @@ function TrainingLoopDemo({ c, steps, rounds }) {
   const [playing, setPlaying] = useState(false)
   const [finished, setFinished] = useState(false)
   const timerRef = useRef(null)
+  const rootRef = useRef(null)
+  const visible = useInView(rootRef)
   // 用 ref 保存最新状态，供 interval 回调读取
   const stateRef = useRef({ cur: 0, round: -1 })
   stateRef.current = { cur, round }
@@ -451,8 +456,13 @@ function TrainingLoopDemo({ c, steps, rounds }) {
     if (finished) return
     if (timerRef.current) { stopPlay(); return }
     setPlaying(true)
-    timerRef.current = setInterval(advance, 560)
+    timerRef.current = setInterval(advance, 820)
   }
+
+  // 滚出视口就暂停，回来不自动续播（避免读者错过中间几轮）
+  useEffect(() => {
+    if (!visible && timerRef.current) stopPlay()
+  }, [visible])
 
   useEffect(() => {
     if (reduceMotion()) { setRound(LAST); setCur(4); setFinished(true) }
@@ -462,9 +472,11 @@ function TrainingLoopDemo({ c, steps, rounds }) {
   const done = isDone(cur, round)
   const errN = err(round)
   const nodeCls = (k) => `ln${k === cur ? ' active' : ' dim'}`
+  // 通向当前节点的那条边亮起并流动
+  const edgeCls = (to) => `le${to === cur ? ' on' : ''}`
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -500,15 +512,15 @@ function TrainingLoopDemo({ c, steps, rounds }) {
               <text x="566" y="270" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--fg-0)">{c.n3a}</text>
               <text x="566" y="290" textAnchor="middle" fontSize="11" fill="var(--fg-1)">{c.n3b}</text>
             </g>
-            <path d="M 148 166 C 184 166, 176 90, 206 90" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#arr)" />
-            <path d="M 384 90 L 462 90" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#arr)" />
-            <path d="M 566 132 L 566 225" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#arr)" />
-            <path d="M 468 274 C 350 274, 298 212, 298 138" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#arr)" />
+            <path className={edgeCls(round < 0 ? 1 : -1)} d="M 148 166 C 184 166, 176 90, 206 90" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#arr)" />
+            <path className={edgeCls(2)} d="M 384 90 L 462 90" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#arr)" />
+            <path className={edgeCls(3)} d="M 566 132 L 566 225" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#arr)" />
+            <path className={edgeCls(round >= 0 ? 1 : -1)} d="M 468 274 C 350 274, 298 212, 298 138" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#arr)" />
             <text x="392" y="182" textAnchor="middle" fontSize="13.5" fontWeight="700" fill="var(--fg-0)">
               {done ? c.centerDone : round < 0 ? c.centerStart : c.centerRound + rounds[round].label}
             </text>
             <text x="392" y="202" textAnchor="middle" fontSize="11" fill="var(--fg-1)">{c.centerErr(errN)}</text>
-            <path d="M 462 300 C 390 300, 320 306, 246 308" fill="none" stroke="var(--sage)" strokeWidth="1.6" strokeDasharray="5 4" markerEnd="url(#arr-sage)" />
+            <path className={edgeCls(4)} d="M 462 300 C 390 300, 320 306, 246 308" fill="none" stroke="var(--sage)" strokeWidth="1.6" strokeDasharray="5 4" markerEnd="url(#arr-sage)" />
             <g className={nodeCls(4)} onClick={() => jump(4)}>
               <rect x="16" y="272" width="222" height="76" rx="12" fill="var(--sage-bg)" stroke="var(--sage)" strokeWidth="1.5" strokeDasharray="5 4" />
               <text x="127" y="304" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--fg-0)">{c.exitA}</text>
@@ -536,20 +548,40 @@ function TrainingLoopDemo({ c, steps, rounds }) {
             <div className="errbar-track"><div className="errbar-fill" style={{ width: (errN / 1000) * 100 + '%' }} /></div>
           </div>
         </div>
-        <div>
+        <Swap id={cur}>
           <h4>{steps[cur].title}</h4>
           <div className="period">{steps[cur].sub}</div>
           <p>{steps[cur].desc}</p>
-        </div>
+        </Swap>
       </div>
     </div>
   )
 }
 
 function NextTokenDemo({ c, sents, stages }) {
+  const ui = useUI().ui
   const [cur, setCur] = useState(0)
   const [v, setV] = useState(() => (reduceMotion() ? 100 : 0))
+  const [playing, setPlaying] = useState(false)
+  const rootRef = useRef(null)
+  const visible = useInView(rootRef)
   const s = sents[cur]
+
+  // 自动“喂数据”：训练量匀速涨到 100%，看概率条从均摊长成尖峰
+  useEffect(() => {
+    if (!playing || !visible) return
+    const tm = setInterval(() => {
+      setV((x) => {
+        if (x >= 100) { setPlaying(false); return 100 }
+        return Math.min(100, x + 1)
+      })
+    }, 45)
+    return () => clearInterval(tm)
+  }, [playing, visible])
+  const togglePlay = () => {
+    if (!playing && v >= 100) setV(0)
+    setPlaying((p) => !p)
+  }
   const t = v / 100
   const e = t * t * (3 - 2 * t)
   const probs = s.toks.map((tk) => 0.2 + (tk.p - 0.2) * e)
@@ -558,7 +590,7 @@ function NextTokenDemo({ c, sents, stages }) {
   const st = stages.filter((x) => v < x.max)[0] || stages[stages.length - 1]
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -587,15 +619,22 @@ function NextTokenDemo({ c, sents, stages }) {
           <Chips
             options={sents.map((x, i) => ({ key: i, label: x.prompt }))}
             value={cur}
-            onChange={setCur}
+            onChange={(k) => { setCur(k); if (playing) setV(0) }}
           />
           <div className="slider-row">
             <label>{c.sliderLabel}</label>
-            <input type="range" min={0} max={100} step={1} value={v} onChange={(ev) => setV(+ev.target.value)} />
+            <input type="range" min={0} max={100} step={1} value={v} onChange={(ev) => { setPlaying(false); setV(+ev.target.value) }} />
             <span className="val" id="tok-stage-val">{st.data}</span>
           </div>
-          <h4>{st.title}</h4>
-          <p>{st.desc}</p>
+          <div className="loop-controls" style={{ marginTop: 2, marginBottom: 12 }}>
+            <button className={`chip${playing ? ' active' : ''}`} onClick={togglePlay}>
+              {playing ? ui.pause : v >= 100 ? ui.replay : c.playTrain}
+            </button>
+          </div>
+          <Swap id={st.title}>
+            <h4>{st.title}</h4>
+            <p>{st.desc}</p>
+          </Swap>
         </div>
       </div>
     </div>
@@ -620,7 +659,7 @@ function RuleExplosionDiagram({ c }) {
 
         <text x="24" y="34" fontSize="17" fontWeight="800" fill="var(--fg-0)">{c.title}</text>
 
-        <g className="rf-node">
+        <g className="rf-node seq-in" style={{ '--n': 0 }}>
           <rect x="24" y="62" width="200" height="122" rx="14" fill="var(--sky-bg)" stroke="var(--sky)" strokeWidth="1.5" />
           <text x="44" y="92" fontSize="14" fontWeight="800" fill="var(--fg-0)">{c.rulesTitle}</text>
           {c.rules.map((rule, i) => (
@@ -628,7 +667,7 @@ function RuleExplosionDiagram({ c }) {
           ))}
         </g>
 
-        <g className="rf-node">
+        <g className="rf-node seq-in" style={{ '--n': 1 }}>
           <rect x="278" y="62" width="172" height="92" rx="14" fill="var(--amber-bg)" stroke="var(--amber)" strokeWidth="1.5" />
           <text x="300" y="92" fontSize="14" fontWeight="800" fill="var(--fg-0)">{c.trickTitle}</text>
           {c.trick.map((line, i) => (
@@ -636,13 +675,13 @@ function RuleExplosionDiagram({ c }) {
           ))}
         </g>
 
-        <g className="rf-node">
+        <g className="rf-node seq-in" style={{ '--n': 2 }}>
           <rect x="504" y="62" width="152" height="92" rx="14" fill="var(--terracotta-bg)" stroke="var(--terracotta)" strokeWidth="1.5" />
           <text x="580" y="98" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--fg-0)">{c.missTitle}</text>
           <text x="580" y="124" textAnchor="middle" fontSize="12.5" fill="var(--fg-1)">{c.miss}</text>
         </g>
 
-        <g className="rf-node">
+        <g className="rf-node seq-in" style={{ '--n': 3 }}>
           <rect x="278" y="196" width="172" height="82" rx="14" fill="var(--bg-inset)" stroke="var(--hairline-strong)" strokeWidth="1.5" />
           <text x="300" y="220" fontSize="14" fontWeight="800" fill="var(--fg-0)">{c.patchTitle}</text>
           {c.patch.map((line, i) => (
@@ -650,7 +689,7 @@ function RuleExplosionDiagram({ c }) {
           ))}
         </g>
 
-        <g className="rf-node">
+        <g className="rf-node seq-in" style={{ '--n': 4 }}>
           <rect x="504" y="196" width="152" height="82" rx="14" fill="var(--terracotta-bg)" stroke="var(--terracotta)" strokeWidth="1.5" />
           <text x="580" y="222" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--fg-0)">{c.conflictTitle}</text>
           {c.conflict.map((line, i) => (
@@ -658,19 +697,19 @@ function RuleExplosionDiagram({ c }) {
           ))}
         </g>
 
-        <path d="M224 108 L270 108" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#rf-arr)" />
-        <path d="M450 108 L496 108" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#rf-arr)" />
-        <path d="M580 154 C 580 184, 500 184, 452 216" fill="none" stroke="var(--terracotta)" strokeWidth="1.6" strokeDasharray="5 5" markerEnd="url(#rf-arr-bad)" />
-        <path d="M450 237 L496 237" fill="none" stroke="var(--terracotta)" strokeWidth="1.6" markerEnd="url(#rf-arr-bad)" />
+        <path className="seq-in" style={{ '--n': 1 }} d="M224 108 L270 108" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#rf-arr)" />
+        <path className="seq-in" style={{ '--n': 2 }} d="M450 108 L496 108" fill="none" stroke="var(--fg-2)" strokeWidth="1.6" markerEnd="url(#rf-arr)" />
+        <path className="seq-in" style={{ '--n': 3 }} d="M580 154 C 580 184, 500 184, 452 216" fill="none" stroke="var(--terracotta)" strokeWidth="1.6" strokeDasharray="5 5" markerEnd="url(#rf-arr-bad)" />
+        <path className="seq-in" style={{ '--n': 4 }} d="M450 237 L496 237" fill="none" stroke="var(--terracotta)" strokeWidth="1.6" markerEnd="url(#rf-arr-bad)" />
 
-        <g>
+        <g className="seq-in" style={{ '--n': 5 }}>
           <rect x="24" y="212" width="200" height="66" rx="14" fill="var(--sage-bg)" stroke="var(--sage)" strokeWidth="1.5" strokeDasharray="5 5" />
           <text x="124" y="236" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--fg-0)">{c.finalTitle}</text>
           {c.final.map((line, i) => (
             <text key={line} x="124" y={256 + i * 16} textAnchor="middle" fontSize="12.5" fill="var(--fg-1)">{line}</text>
           ))}
         </g>
-        <path d="M278 237 C 254 237, 250 245, 232 245" fill="none" stroke="var(--sage)" strokeWidth="1.6" strokeDasharray="5 5" markerEnd="url(#rf-arr-good)" />
+        <path className="seq-in" style={{ '--n': 5 }} d="M278 237 C 254 237, 250 245, 232 245" fill="none" stroke="var(--sage)" strokeWidth="1.6" strokeDasharray="5 5" markerEnd="url(#rf-arr-good)" />
       </svg>
     </div>
   )

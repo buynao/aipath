@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Lsec, QuizItem, DeepDive } from '../components/ui.jsx'
+import { Swap, Num, PlayChip, useInView } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // ============================================================
@@ -18,7 +19,7 @@ const ACT_K = 4 // 演示每 token 点亮的专家数
 const C = {
   zh: {
     // ---- 核心概念 ----
-    conceptTitle: '💡 核心概念:它不是"便宜",是"把省钱做成了系统工程"',
+    conceptTitle: '核心概念:它不是"便宜",是"把省钱做成了系统工程"',
     conceptLead: '2025 年 1 月,一家中国公司 DeepSeek(深度求索)让全世界吓了一跳:它的模型登顶美国 App Store,英伟达单日蒸发近 6 千亿美元。最广为流传的一句话是"DeepSeek 只花了 560 万美元就训出了顶尖模型"。这句话既对又极易误读 —— 拆清它,正是这一课的价值所在 ——',
     contrastTag1: '直觉印象',
     contrastBig1: <>DeepSeek 用<span className="gap">560 万美元</span>造出了顶尖模型,大厂的钱都白烧了</>,
@@ -29,7 +30,7 @@ const C = {
     exampleEn: <>V3 技术报告里写得明明白白:那 557.6 万美元是 <span className="hl">"假设 H800 租金每卡时 2 美元"算出的最后一次正式训练的算力成本,不含前期研究、消融实验</span>(也不含人力、硬件采购、之前的试错)。把它当成"DeepSeek 的全部投入",是全网最大的误读。</>,
     exampleZh: <>这接上 L12「预训练」和 L15「Scaling Laws」:同样是"大力出奇迹",DeepSeek 证明了"大力"也可以很省 —— 关键看你怎么用力。</>,
     // ---- 事实卡 ----
-    factsTitle: '🧩 先认清 DeepSeek:四张事实卡',
+    factsTitle: '先认清 DeepSeek:四张事实卡',
     factsLead: '动手拆原理前,先用四张经核实的卡片摆清底细:',
     facts: [
       { label: '出身 · 幻方', term: <>量化基金<b>孵化</b></>, body: <>母公司是中国量化对冲基金<b>幻方量化(High-Flyer)</b>,创始人<b>梁文锋</b>。幻方早年为炒股囤下的大批 GPU,成了 DeepSeek 的算力底座 —— 一家"做研究"的机构,不急着商业化。</> },
@@ -46,7 +47,7 @@ const C = {
       </>
     ),
     // ---- 拆解正文 ----
-    sysTitle: '📖 省钱从哪来:四件贯穿全栈的工程',
+    sysTitle: '省钱从哪来:四件贯穿全栈的工程',
     sysLead: 'DeepSeek 的"便宜"不是某一个魔法开关,而是从算法到硬件层层省下来的。下面四件,前三件管"训练与推理更省",最后一件管"推理能力怎么来"。每条配一个生活类比。',
     sys: [
       { n: '01', term: 'MoE 混合专家:参数很大,但每步只用一小撮', tag: '省算力',
@@ -74,10 +75,10 @@ const C = {
       </>
     ),
     // ---- 交互演示 ----
-    demoSecTitle: '🎛️ 交互演示:为什么"参数很大"却"算得很省"',
+    demoSecTitle: '交互演示:为什么"参数很大"却"算得很省"',
     demoSecLead: '这就是第一件工程(MoE)的手感。切换"稠密 / MoE",点"下一个 token",看每生成一个字时到底动用了多少参数 —— 稠密模型每步点亮全部,MoE 每步只点亮一小撮。容量一样大,单步成本天差地别。这正是 DeepSeek "便宜"的根。',
     demo: {
-      title: '🎛️ MoE 稀疏激活 · 演示',
+      title: 'MoE 稀疏激活 · 演示',
       hint: '稠密=每步全用 · MoE=每步只用一小撮',
       modeDense: '稠密模型(每步全用)',
       modeMoe: 'MoE(每步只用一小撮)',
@@ -92,13 +93,13 @@ const C = {
       verdictMoe: 'MoE:容量仍是 671B,但每步只激活约 37B(5.5%)—— 一样聪明,单步便宜十几倍。',
     },
     // ---- 交互演示 2:成本口径 ----
-    costSecTitle: '🎛️ 交互演示 2:「560 万美元」在整本账里有多大',
+    costSecTitle: '交互演示 2:「560 万美元」在整本账里有多大',
     costSecLead: '再把那条最著名的误读玩成手感。先看「新闻标题的算法」—— 一格 560 万,确实震撼;再点「把账本摊开」,看这一格在 DeepSeek 的真实投入里占多大位置。每个数字的口径都标在图里。',
     cost: {
-      title: '🎛️ 成本口径 · 对比演示',
+      title: '成本口径 · 对比演示',
       hint: '同一家公司,两种算法,差约 280 倍',
-      modeNews: '📰 新闻标题的算法',
-      modeLedger: '📒 把账本摊开',
+      modeNews: '新闻标题的算法',
+      modeLedger: '把账本摊开',
       newsBar: '最后一次训练运行的算力(官方自报)',
       newsVerdict: '只看这一格,「几百万美元造出顶尖模型」当然震撼 —— 但这一格的口径是:假设 H800 租金 $2/卡时 × 最后一次正式训练的 GPU 工时,仅此而已。',
       capexLabel: '服务器资本开支 ≈ $1.6B(SemiAnalysis 估算,含囤下的数万张 GPU)',
@@ -115,7 +116,7 @@ const C = {
       srcNote: '($5.576M 据 V3 技术报告自报口径;$1.6B 为 SemiAnalysis 对其服务器资本开支的第三方估算(2025-01),非官方数字,量级仅供理解。)',
     },
     // ---- 误区 ----
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: 'DeepSeek 只花 560 万美元就造出了顶尖模型,证明训大模型不烧钱了',
@@ -134,7 +135,7 @@ const C = {
       },
     ],
     // ---- 小测 ----
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 新闻说"DeepSeek 只花 560 万美元就干翻了烧掉几十亿的大厂"。用本课学到的,指出这个对比错在哪。',
@@ -154,14 +155,14 @@ const C = {
       },
     ],
     // ---- 收尾 ----
-    finalTitle: '🔭 番外·第三篇:省钱,也是一种顶级能力',
+    finalTitle: '番外·第三篇:省钱,也是一种顶级能力',
     finalP1: <>Manus 拼上下文工程,Cursor 拼"模型之外的子系统",DeepSeek 则把<b>"省"做成了贯穿算法到硬件的系统工程</b> —— MoE 省算力、MLA 省显存、FP8 抠硬件,再用纯 RL 省下海量人工标注。三家拼的都不是"谁的模型更大",而是<b>谁的工程更聪明</b>。</>,
     finalP2: <>它也给你留下一个看新闻的护身符:<b>下次再看到惊人的"成本数字",先问一句——这个数,到底算了什么、没算什么?</b> 560 万美元的故事告诉我们,一个被掐头去尾的数字,能掀起近 6 千亿美元的市场地震。番外篇下一站,我们去看一个你天天聊天的产品:为什么 Character.AI 能用极低的成本,扛住海量用户同时陪聊。</>,
   },
 
   en: {
     // ---- Core Idea ----
-    conceptTitle: '💡 Core Idea: it\'s not "cheap," it "made frugality a systems discipline"',
+    conceptTitle: 'Core Idea: it\'s not "cheap," it "made frugality a systems discipline"',
     conceptLead: 'In January 2025, a Chinese company, DeepSeek, startled the world: its model topped the US App Store, and Nvidia shed nearly $600B in a single day. The most-repeated line was "DeepSeek trained a top model for just $5.6M." That line is both true and dangerously easy to misread — untangling it is what this lesson is worth —',
     contrastTag1: 'Gut impression',
     contrastBig1: <>DeepSeek built a top model for<span className="gap">$5.6M</span>, so Big Tech burned its money for nothing</>,
@@ -172,7 +173,7 @@ const C = {
     exampleEn: <>The V3 tech report says it plainly: that $5.576M is <span className="hl">the compute cost of the final official training run, "assuming H800 rental at $2 per GPU-hour," excluding prior research and ablation experiments</span> (and excluding salaries, hardware purchases, and earlier failed runs). Treating it as "DeepSeek's total spend" is the internet's biggest misread.</>,
     exampleZh: <>This connects to L12 "Pretraining" and L15 "Scaling Laws": still "bigger is smarter," but DeepSeek proved "bigger" can also be frugal — it depends on how you spend the effort.</>,
     // ---- Facts ----
-    factsTitle: '🧩 Know DeepSeek First: four fact cards',
+    factsTitle: 'Know DeepSeek First: four fact cards',
     factsLead: 'Before taking the principles apart, four verified cards to lay out the basics:',
     facts: [
       { label: 'Origin · High-Flyer', term: <>Quant-fund <b>spinout</b></>, body: <>Owned by the Chinese quant hedge fund <b>High-Flyer</b>, founded by <b>Liang Wenfeng</b>. The GPUs High-Flyer once stockpiled for trading became DeepSeek's compute base — a research-first outfit in no rush to monetize.</> },
@@ -189,7 +190,7 @@ const C = {
       </>
     ),
     // ---- Body ----
-    sysTitle: '📖 Where the Savings Come From: four full-stack engineering moves',
+    sysTitle: 'Where the Savings Come From: four full-stack engineering moves',
     sysLead: 'DeepSeek\'s "cheapness" isn\'t one magic switch; it\'s saved layer by layer, from algorithms to hardware. Of the four below, the first three make training and inference cheaper, and the last is where the reasoning comes from. Each with an everyday analogy.',
     sys: [
       { n: '01', term: 'MoE: huge in parameters, but only a sliver used per step', tag: 'less compute',
@@ -217,10 +218,10 @@ const C = {
       </>
     ),
     // ---- Interactive demo ----
-    demoSecTitle: '🎛️ Interactive Demo: why "huge in parameters" can still be "cheap to run"',
+    demoSecTitle: 'Interactive Demo: why "huge in parameters" can still be "cheap to run"',
     demoSecLead: 'Here\'s the feel of the first move (MoE). Toggle "dense / MoE," click "next token," and watch how many parameters each generated character actually uses — a dense model lights up all of them every step, MoE only a sliver. Same capacity, wildly different per-step cost. This is the root of DeepSeek\'s frugality.',
     demo: {
-      title: '🎛️ MoE Sparse Activation · Demo',
+      title: 'MoE Sparse Activation · Demo',
       hint: 'dense = all every step · MoE = a sliver every step',
       modeDense: 'Dense model (all every step)',
       modeMoe: 'MoE (a sliver every step)',
@@ -235,13 +236,13 @@ const C = {
       verdictMoe: 'MoE: capacity is still 671B, but each step activates only ~37B (5.5%) — just as smart, an order of magnitude cheaper per step.',
     },
     // ---- Interactive demo 2: cost scope ----
-    costSecTitle: '🎛️ Interactive Demo 2: how big is "$5.6M" in the whole ledger?',
+    costSecTitle: 'Interactive Demo 2: how big is "$5.6M" in the whole ledger?',
     costSecLead: 'Now feel the most famous misread. First look at "the headline\'s math" — one bar, $5.6M, genuinely stunning; then click "open the ledger" and see how much room that bar takes in DeepSeek\'s real spending. Every figure\'s scope is labeled in the chart.',
     cost: {
-      title: '🎛️ Cost Scope · Comparison Demo',
+      title: 'Cost Scope · Comparison Demo',
       hint: 'same company, two ways to count, ~280x apart',
-      modeNews: '📰 The headline\'s math',
-      modeLedger: '📒 Open the ledger',
+      modeNews: 'The headline\'s math',
+      modeLedger: 'Open the ledger',
       newsBar: 'Compute of the final training run (self-reported)',
       newsVerdict: 'Looking at this bar alone, "a top model for a few million dollars" is stunning — but its scope is: assume $2 per H800 GPU-hour × the final official run\'s GPU-hours. Nothing more.',
       capexLabel: 'Server CapEx ≈ $1.6B (SemiAnalysis estimate, incl. the tens of thousands of stockpiled GPUs)',
@@ -258,7 +259,7 @@ const C = {
       srcNote: '($5.576M per the V3 tech report\'s self-reported scope; $1.6B is SemiAnalysis\'s third-party estimate of server CapEx (2025-01), not an official figure — order of magnitude only.)',
     },
     // ---- Misconceptions ----
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'DeepSeek built a top model for just $5.6M, proving training big models isn\'t expensive anymore',
@@ -277,7 +278,7 @@ const C = {
       },
     ],
     // ---- Quiz ----
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. The news says "DeepSeek beat labs that burned billions, for just $5.6M." Using this lesson, point out what\'s wrong with the comparison.',
@@ -297,7 +298,7 @@ const C = {
       },
     ],
     // ---- Closing ----
-    finalTitle: '🔭 Extras · Part Three: frugality is a top-tier capability too',
+    finalTitle: 'Extras · Part Three: frugality is a top-tier capability too',
     finalP1: <>Manus competes on context engineering, Cursor on "subsystems outside the model," and DeepSeek made <b>"saving" a systems discipline from algorithms to hardware</b> — MoE saves compute, MLA saves memory, FP8 wrings the hardware, and pure RL saves mountains of human annotation. None of the three compete on "whose model is bigger," but on <b>whose engineering is smarter</b>.</>,
     finalP2: <>It also leaves you a charm against bad headlines: <b>next time you see a stunning "cost figure," first ask — what exactly does this number count, and what does it leave out?</b> The $5.6M story shows how a figure stripped of context can trigger a near-$600B market quake. Next stop in the extras: a product you chat with daily — why Character.AI can serve a flood of users at remarkably low cost.</>,
   },
@@ -308,6 +309,16 @@ function MoeDemo({ c }) {
   const d = c.demo
   const [moe, setMoe] = useState(true)
   const [tok, setTok] = useState(1)
+  // 自动连续生成：每个 token 换一批专家上岗（稠密模型则每次全员出动）
+  const [playing, setPlaying] = useState(false)
+  const rootRef = useRef(null)
+  const visible = useInView(rootRef)
+  useEffect(() => {
+    if (!playing || !visible) return
+    const tm = setInterval(() => setTok((t) => t + 1), 750)
+    return () => clearInterval(tm)
+  }, [playing, visible])
+  const auto = { playing, atEnd: false, toggle: () => setPlaying((p) => !p) }
 
   // 激活的专家:稠密=全部;MoE=随 token 滑动的一窗 ACT_K 个
   const active = new Set()
@@ -321,7 +332,7 @@ function MoeDemo({ c }) {
   const computeRel = activeParams / TOTAL_PARAMS
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{d.title}</span>
         <span className="demo-hint">{d.hint}</span>
@@ -334,8 +345,9 @@ function MoeDemo({ c }) {
             <button className={`chip${moe ? ' active' : ''}`} onClick={() => setMoe(true)}>{d.modeMoe}</button>
           </div>
           <div className="chips">
-            <button className="chip" onClick={() => setTok((t) => t + 1)}>{d.nextToken}</button>
-            <button className="chip" onClick={() => setTok(1)}>{d.reset}</button>
+            <PlayChip player={auto} />
+            <button className="chip" onClick={() => { setPlaying(false); setTok((t) => t + 1) }}>{d.nextToken}</button>
+            <button className="chip" onClick={() => { setPlaying(false); setTok(1) }}>{d.reset}</button>
             <span className="footnote" style={{ alignSelf: 'center' }}>{d.tokenLabel(tok)}</span>
           </div>
         </div>
@@ -346,7 +358,7 @@ function MoeDemo({ c }) {
             {Array.from({ length: GRID }, (_, i) => {
               const on = active.has(i)
               return (
-                <div key={i} style={{
+                <div key={i} className={on ? 'moe-on' : undefined} style={{
                   aspectRatio: '1 / 1',
                   borderRadius: 10,
                   border: `1px solid ${on ? 'var(--sky)' : 'var(--hairline)'}`,
@@ -354,7 +366,7 @@ function MoeDemo({ c }) {
                   opacity: on ? 1 : 0.4,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   fontSize: 15, transition: 'all .25s ease',
-                }}>{on ? '🧠' : '·'}</div>
+                }}>{on ? '●' : '·'}</div>
               )
             })}
           </div>
@@ -365,8 +377,8 @@ function MoeDemo({ c }) {
         <div className="use-grid">
           {[
             { label: d.statTotal, value: `${TOTAL_PARAMS}B` },
-            { label: d.statActive, value: `${activeParams}B`, color: moe ? 'var(--sage)' : 'var(--terracotta)' },
-            { label: d.statCompute, value: `${(computeRel * 100).toFixed(0)}%`, color: moe ? 'var(--sage)' : 'var(--terracotta)' },
+            { label: d.statActive, value: <Num value={activeParams} format={(v) => `${Math.round(v)}B`} duration={600} />, color: moe ? 'var(--sage)' : 'var(--terracotta)' },
+            { label: d.statCompute, value: <Num value={computeRel * 100} format={(v) => `${v.toFixed(0)}%`} duration={600} />, color: moe ? 'var(--sage)' : 'var(--terracotta)' },
           ].map((s, i) => (
             <div key={i} style={{ border: '1px solid var(--hairline)', borderRadius: 12, background: 'var(--bg-inset)', padding: '16px 18px', minHeight: 88, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
               <div style={{ fontSize: 12.5, color: 'var(--fg-2)', fontWeight: 600 }}>{s.label}</div>
@@ -375,7 +387,7 @@ function MoeDemo({ c }) {
           ))}
         </div>
 
-        <p style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: moe ? 'var(--sage)' : 'var(--terracotta)' }}>{moe ? d.verdictMoe : d.verdictDense}</p>
+        <Swap id={moe ? 'moe' : 'dense'} as="p" style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: moe ? 'var(--sage)' : 'var(--terracotta)' }}>{moe ? d.verdictMoe : d.verdictDense}</Swap>
       </div>
     </div>
   )
@@ -409,30 +421,25 @@ function CostLedgerDemo({ c }) {
           <button className={`chip${ledger ? ' active' : ''}`} onClick={() => setLedger(true)}>{d.modeLedger}</button>
         </div>
 
+        {/* 同一根条贯穿两种口径：切到完整账本时，560 万从占满全宽缩成 16 亿里的一条细缝 */}
+        <div>
+          <p className="footnote" style={{ marginBottom: 6, opacity: ledger ? 1 : 0, transition: 'opacity .4s ease' }}>{d.capexLabel}</p>
+          <div className={`ledger-bar${ledger ? ' full' : ''}`}>
+            <div className="ledger-fill" style={{ width: ledger ? `${ratioPct}%` : '100%' }} />
+            <span className="ledger-num">$5.6M</span>
+          </div>
+          <Swap id={ledger ? 'l' : 'n'} as="p" className="footnote" style={{ marginTop: 6, ...(ledger ? { color: 'var(--sage)', fontWeight: 700 } : null) }}>{ledger ? d.runLabel : d.newsBar}</Swap>
+        </div>
+
         {!ledger ? (
-          <>
-            {/* 新闻口径:一格 560 万,占满全宽 */}
-            <div>
-              <div style={{ height: 44, borderRadius: 10, background: 'var(--sage-bg)', border: '1px solid var(--sage)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800, color: 'var(--fg-0)' }}>$5.6M</div>
-              <p className="footnote" style={{ marginTop: 6 }}>{d.newsBar}</p>
-            </div>
-            <p style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: 'var(--fg-1)' }}>{d.newsVerdict}</p>
-          </>
+          <Swap id="news" as="p" style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: 'var(--fg-1)' }}>{d.newsVerdict}</Swap>
         ) : (
           <>
-            {/* 完整账本:560 万缩成 16 亿里的一条细缝 */}
-            <div>
-              <p className="footnote" style={{ marginBottom: 6 }}>{d.capexLabel}</p>
-              <div style={{ position: 'relative', height: 44, borderRadius: 10, background: 'var(--terracotta-bg)', border: '1px solid var(--terracotta)', overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${ratioPct}%`, minWidth: 7, background: 'var(--sage)' }} />
-              </div>
-              <p className="footnote" style={{ marginTop: 6, color: 'var(--sage)', fontWeight: 700 }}>{d.runLabel}</p>
-            </div>
-            <div>
+            <div className="rise-in" style={{ animationDelay: '0.9s' }}>
               <p className="footnote" style={{ margin: '0 0 8px', fontWeight: 700 }}>{d.hiddenTitle}</p>
               <div style={{ display: 'grid', gap: 8 }}>
                 {d.hiddenItems.map((h, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, border: '1px dashed var(--hairline-strong)', borderRadius: 10, padding: '10px 14px', fontSize: 13.5 }}>
+                  <div key={i} className="rise-in" style={{ animationDelay: `${1 + i * 0.12}s`, display: 'flex', justifyContent: 'space-between', gap: 12, border: '1px dashed var(--hairline-strong)', borderRadius: 10, padding: '10px 14px', fontSize: 13.5 }}>
                     <span style={{ fontWeight: 600 }}>{h.k}</span>
                     <span style={{ color: 'var(--fg-2)', whiteSpace: 'nowrap' }}>{h.v}</span>
                   </div>
@@ -444,7 +451,7 @@ function CostLedgerDemo({ c }) {
               {statCard(d.statCapex, '~$1.6B', 'var(--terracotta)')}
               {statCard(d.statRatio, `≈ ${ratioPct.toFixed(2)}%`)}
             </div>
-            <p style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: 'var(--terracotta)' }}>{d.ledgerVerdict}</p>
+            <p className="rise-in" style={{ animationDelay: '1.4s', margin: 0, fontWeight: 600, lineHeight: 1.7, color: 'var(--terracotta)' }}>{d.ledgerVerdict}</p>
           </>
         )}
         <p className="footnote" style={{ margin: 0 }}>{d.srcNote}</p>

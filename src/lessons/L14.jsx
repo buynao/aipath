@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Lsec, SliderRow, Pill, QuizItem } from '../components/ui.jsx'
+import { reduceMotion } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // ============================================================
@@ -19,12 +20,12 @@ const C = {
     tok: (t) => t.w,
     slotInit: '__',
     sentence: (slot) => <>今天天气真<span className="slot">{slot}</span></>,
-    demoTitle: '🎛️ 交互演示 · 「今天天气真__」抽签机',
+    demoTitle: '交互演示 · 「今天天气真__」抽签机',
     demoHint: '滑块调温度 · 胶囊切截断 · 按钮抽词',
     svgAria: '柱状图：8 个候选词在当前温度下的概率分布，被截断的词显示为灰色',
     svgCaption: '8 个候选词的概率（合计 100%，已四舍五入）',
     chips: [['none', '关闭截断'], ['topk', 'top-k = 3'], ['topp', 'top-p = 0.9']],
-    sampleBtn: '🎲 采样一个',
+    sampleBtn: '采样一个',
     clearBtn: '清空记录',
     note: '被截掉的词概率清零（灰色柱），幸存的词按比例分摊后参与抽签。',
     tempText: (T) => {
@@ -40,7 +41,7 @@ const C = {
       return '截断：关闭 —— 全部 ' + TOKENS.length + ' 个词都参与抽签。'
     },
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>看穿「重新生成」按钮的本质：模型每步交出的是全词表的概率分布，回答是被“抽”出来的</>,
       <>用“调对比度”的直觉吃透 temperature：低温放大差距趋向贪心，高温抹平差距让冷门词翻身</>,
@@ -48,7 +49,7 @@ const C = {
       <>学会按任务拧旋钮：写代码低温、头脑风暴高温、聊天居中，并能识破“温度 = 创造力”的话术</>,
     ],
 
-    conceptTitle: '💡 核心概念：答案不是“想”出来的，是“抽”出来的',
+    conceptTitle: '核心概念：答案不是“想”出来的，是“抽”出来的',
     conceptLead:
       '你一定见过这个现象：同一个问题问 ChatGPT 两遍，得到两版不同的回答；不满意还能点「重新生成」，它又换个说法再来一版。程序不是“同样输入、同样输出”吗？谜底其实在第 10 课的结尾就埋好了 —— Transformer 一路加工到最后，交出来的不是一个词，而是一张概率表：词表里十几万个 token，每个都分到一份概率，加起来正好 100%。模型的工作到此为止。「接下来选哪个词」是另一道独立的工序，叫采样（sampling）—— 同一张概率表，抽签方式不同，模型表现出的“性格”就完全不同。',
     contrastTag1: '直觉印象',
@@ -70,7 +71,7 @@ const C = {
     ],
     nextLead: <>接下来两节分别拆这两步加工：<b>温度</b>管概率表的形状，<b>top-k / top-p</b> 管概率表的边界。</>,
 
-    tempTitle: '📖 温度：给概率表“调对比度”',
+    tempTitle: '温度：给概率表“调对比度”',
     tempLead: '想象修图软件里的对比度滑块：往右拉，亮处更亮、暗处更暗，主角从画面里跳出来；往左拉，整张图灰成一片，谁也不比谁突出。temperature（温度）就是概率表的对比度滑块，只是方向相反 —— 温度越低，对比越强。它的全部动作只有一步：在 softmax 把分数变成概率之前，先把每个候选词的分数除以 T。',
     formulaEn: '新概率表 = softmax（ 原始分数 ÷ T ）',
     formulaZh: <>全课唯一的式子，三个零件全是熟人：<b>原始分数</b>，模型给每个候选词打的“看好程度”（第 10 课叫 logits）；<b>÷ T</b>，温度做的唯一动作 —— 一步除法；<b>softmax</b>，把任意一串分数压成总和 100% 的概率（第 10 课讲过）。没有新数学，只是在老流程里插了一步除法。</>,
@@ -90,7 +91,7 @@ const C = {
     ],
     boundaryPara: <>最后划清边界：<b>温度改变的只是“怎么抽”，不是“模型知道什么”。</b>你拧动旋钮时，模型的参数、知识、推理能力一丝一毫没变 —— 升温逼不出它没有的知识，降温也补不上它缺的能力。它只是同一颗大脑的两种出牌方式。另有一个工程冷知识：哪怕 T 压到 0，两次输出也可能有微小差异 —— GPU 并行计算时浮点加法的顺序不固定，会带来极细微的数值抖动，偶尔恰好翻转两个得分接近的词的排名。所以 T = 0 是“接近确定”，别指望逐字复现。</>,
 
-    cutTitle: '📖 top-k 与 top-p：先剪掉胡话，再抽签',
+    cutTitle: 'top-k 与 top-p：先剪掉胡话，再抽签',
     cutLead: '温度有个管不住的死角：长尾。演示里只画了 8 个词，但真实概率表上「怪」后面还排着十几万个词 ——「葡萄糖」「函数」「申报单」…… 每一个的概率都微乎其微，可十几万个“微乎其微”加在一起，常常凑出好几个百分点。而一篇 500 字的回答意味着连抽几百次签：单次 1% 的事故率，几百次下来踩雷几乎是必然。更糟的是错误会滚雪球 —— 抽中的怪词立刻成为上下文的一部分，后面所有抽签都建立在它之上：',
     cutExEn: <>红烧肉做法：五花肉切块、冷水下锅焯水，加冰糖炒出糖色，然后倒入<b>……海关申报单</b>。</>,
     cutExZh: <>一次长尾事故毁掉整段专业感 —— 而且模型接下来还会一本正经地把「海关申报单」圆下去，越走越偏。截断策略要做的，就是把这类事故的概率<b>直接清零</b>。</>,
@@ -117,13 +118,13 @@ const C = {
         。
       </>
     ),
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '到这里，“大模型篇”的内部机制——分词、预训练、对齐、采样——基本拼齐了。但有个更大的问题一直没问：为什么非要把模型堆得这么大？参数、数据、算力同时翻十倍，能力到底怎么变？下一课讲 Scaling Laws 与涌现，解释“大力出奇迹”背后那条惊人平滑的曲线，以及模型“突然学会”新本领的神秘瞬间。',
     bridgeSteps: ['机制已拼齐（含采样）', '为什么要堆这么大？', '参数 / 数据 / 算力一起放大', '下一课：Scaling Laws 与涌现'],
-    demoSecTitle: '🎛️ 交互演示：亲手拧一拧温度旋钮',
+    demoSecTitle: '交互演示：亲手拧一拧温度旋钮',
     demoSecLead: '理论齐了，上手验证。建议按顺序做三个实验：① 把 T 拉到 0.1，连点十次「采样」—— 几乎次次都是「好」；② 拉到 2.0 再连点 ——「怪」「糟糕」开始出没；③ 保持高温，切换 top-k / top-p —— 看被截掉的柱子变灰，再调温度，观察 top-p 的圈子如何自动伸缩。',
 
-    practiceTitle: '🧭 实战：这颗旋钮该拧到哪',
+    practiceTitle: '实战：这颗旋钮该拧到哪',
     practiceLead: '没有“最佳温度”，只有“合适的温度”。拧之前先问一句：这个任务要的是「对」、「自然」，还是「广」？',
     practiceCards: [
       { label: '低温 0 ~ 0.3', en: <>求<b>对</b> · 代码与事实</>, zh: <>改 bug、翻译合同、按格式提取数据 —— 这些任务答案空间小、容错低，要的是稳定可复现，不需要“妙笔”。</> },
@@ -132,7 +133,7 @@ const C = {
     ],
     practiceFootnote: '两个提醒：① 各家 API 的默认值和取值范围不一样（有的默认 1.0、最高可调到 2.0），动手前以官方文档为准；② 网页版 ChatGPT / Claude 不开放这颗旋钮，厂商已替你选好折中值 —— 所以“同一个模型”在不同产品里手感不同，往往不是模型变了，是采样设置变了。',
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: 'temperature 是“创造力”开关，调高 AI 就更有创意',
@@ -151,7 +152,7 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 同事用 API 给商品批量生成文案，抱怨“每次生成的都差不多，换汤不换药”。该把 temperature 往哪边调？要不要顺手关掉 top-p？',
@@ -172,12 +173,12 @@ const C = {
     tok: (t) => t.en,
     slotInit: '__',
     sentence: (slot) => <>The weather today is really <span className="slot">{slot}</span></>,
-    demoTitle: '🎛️ Interactive · "The weather today is really __" sampler',
+    demoTitle: 'Interactive · "The weather today is really __" sampler',
     demoHint: 'Slider sets temperature · chips switch truncation · button draws a token',
     svgAria: 'Bar chart: probability distribution of 8 candidate tokens at the current temperature; truncated tokens are shown in gray',
     svgCaption: 'Probabilities of 8 candidate tokens (sum to 100%, rounded)',
     chips: [['none', 'Truncation off'], ['topk', 'top-k = 3'], ['topp', 'top-p = 0.9']],
-    sampleBtn: '🎲 Sample one',
+    sampleBtn: 'Sample one',
     clearBtn: 'Clear history',
     note: 'Truncated tokens have their probability zeroed (gray bars); the survivors are rescaled proportionally before the draw.',
     tempText: (T) => {
@@ -193,7 +194,7 @@ const C = {
       return 'Truncation: off — all ' + TOKENS.length + ' tokens take part in the draw.'
     },
 
-    goalsTitle: "🎯 What You'll Learn",
+    goalsTitle: "What You'll Learn",
     goals: [
       <>See through the "Regenerate" button: at each step the model hands over a probability distribution over the whole vocabulary, and the answer is "drawn" from it</>,
       <>Grasp temperature through the "adjust contrast" intuition: low temperature amplifies gaps and trends toward greedy, high temperature flattens gaps and lets rare tokens make a comeback</>,
@@ -201,7 +202,7 @@ const C = {
       <>Learn to turn the knob by task: low temperature for code, high for brainstorming, middling for chat — and see through the "temperature = creativity" spin</>,
     ],
 
-    conceptTitle: '💡 Core Idea: the answer isn’t "thought up," it’s "drawn"',
+    conceptTitle: 'Core Idea: the answer isn’t "thought up," it’s "drawn"',
     conceptLead:
       'You’ve surely seen this: ask ChatGPT the same question twice and get two different answers; unhappy with it, you hit "Regenerate" and it rephrases yet again. Aren’t programs supposed to give "same input, same output"? The answer was actually planted at the end of Lesson 10 — after all of the Transformer’s processing, what it hands over is not a single word but a probability table: hundreds of thousands of tokens in the vocabulary, each assigned a slice of probability, summing to exactly 100%. The model’s job ends there. "Which word to pick next" is a separate, independent step called sampling — with the same probability table, a different way of drawing gives the model a completely different "personality."',
     contrastTag1: 'Intuitive impression',
@@ -223,7 +224,7 @@ const C = {
     ],
     nextLead: <>The next two sections break down these two processing steps separately: <b>temperature</b> governs the shape of the probability table, <b>top-k / top-p</b> govern its boundary.</>,
 
-    tempTitle: '📖 Temperature: "adjusting the contrast" of the probability table',
+    tempTitle: 'Temperature: "adjusting the contrast" of the probability table',
     tempLead: 'Picture the contrast slider in a photo editor: drag right and bright gets brighter, dark gets darker, and the subject pops out of the frame; drag left and the whole image grays into a blur where nothing stands out. temperature is the contrast slider for the probability table, just reversed — the lower the temperature, the stronger the contrast. Its entire action is a single step: before softmax turns scores into probabilities, divide each candidate’s score by T.',
     formulaEn: 'new probability table = softmax( raw scores ÷ T )',
     formulaZh: <>The only formula in the whole lesson, and all three parts are old friends: <b>raw scores</b>, the "how favorable" the model assigns each candidate (called logits in Lesson 10); <b>÷ T</b>, temperature's only action — one division; <b>softmax</b>, squashing any string of scores into probabilities summing to 100% (covered in Lesson 10). No new math, just one division inserted into the old pipeline.</>,
@@ -243,7 +244,7 @@ const C = {
     ],
     boundaryPara: <>Finally, draw the line clearly: <b>temperature only changes "how to draw," not "what the model knows."</b> When you turn the knob, the model's parameters, knowledge, and reasoning ability don't change one bit — heating it up can't force out knowledge it lacks, and cooling it down can't make up for ability it's missing. It's just two ways the same brain plays its hand. One more engineering tidbit: even with T pushed to 0, two runs can differ slightly — during GPU parallel computation the order of floating-point additions isn't fixed, introducing tiny numerical jitter that occasionally flips the ranking of two near-tied words. So T = 0 is "near-deterministic" — don't expect a word-for-word reproduction.</>,
 
-    cutTitle: '📖 top-k and top-p: trim the nonsense first, then draw',
+    cutTitle: 'top-k and top-p: trim the nonsense first, then draw',
     cutLead: 'Temperature has a blind spot it can’t control: the long tail. The demo draws only 8 words, but in the real probability table hundreds of thousands of words queue up behind "weird" — "glucose," "function," "declaration form"… each with a minuscule probability, yet hundreds of thousands of "minuscules" added together often amount to several percent. And a 500-word answer means hundreds of draws in a row: at a 1% per-draw accident rate, hitting a mine over hundreds of draws is nearly inevitable. Worse, errors snowball — a drawn odd word immediately becomes part of the context, and every subsequent draw is built on top of it:',
     cutExEn: <>Red-braised pork recipe: cut the pork belly into chunks, blanch in cold water from a cold start, fry rock sugar to a caramel color, then pour in <b>… a customs declaration form</b>.</>,
     cutExZh: <>One long-tail accident ruins the whole stretch of professionalism — and the model will then earnestly keep rationalizing "customs declaration form," drifting further and further off. What truncation strategies do is <b>zero out</b> the probability of accidents like this.</>,
@@ -270,13 +271,13 @@ const C = {
         .
       </>
     ),
-    bridgeTitle: '➡️ How This Leads to Lesson 15',
+    bridgeTitle: 'How This Leads to Lesson 15',
     bridgeLead: 'With this, the inner machinery of the "large models" stage — tokenization, pretraining, alignment, sampling — is basically assembled. But a bigger question has gone unasked: why pile the model up so large in the first place? When parameters, data, and compute all scale 10×, how exactly does capability change? The next lesson covers scaling laws and emergence, explaining the astonishingly smooth curve behind "bigger is smarter" and the mysterious moments when a model "suddenly learns" a new skill.',
     bridgeSteps: ['Machinery assembled (incl. sampling)', 'Why build it this big?', 'Scale params / data / compute together', 'Next: Scaling Laws & Emergence'],
-    demoSecTitle: '🎛️ Interactive: turn the temperature knob yourself',
+    demoSecTitle: 'Interactive: turn the temperature knob yourself',
     demoSecLead: 'The theory is in place; time to verify hands-on. Try three experiments in order: ① pull T to 0.1 and click "Sample" ten times — almost always "nice"; ② pull it to 2.0 and click again — "weird" and "awful" start showing up; ③ keep it hot and switch top-k / top-p — watch the truncated bars turn gray, then adjust temperature and observe how the top-p circle stretches and shrinks on its own.',
 
-    practiceTitle: '🧭 In Practice: where to set this knob',
+    practiceTitle: 'In Practice: where to set this knob',
     practiceLead: 'There is no "best temperature," only a "suitable temperature." Before you turn it, ask one question: does this task want "correct," "natural," or "broad"?',
     practiceCards: [
       { label: 'Low 0 ~ 0.3', en: <>for <b>correct</b> · code and facts</>, zh: <>Fixing bugs, translating contracts, extracting data in a fixed format — these tasks have a small answer space and low tolerance for error; they want stable, reproducible results, not "a flourish of the pen."</> },
@@ -285,7 +286,7 @@ const C = {
     ],
     practiceFootnote: 'Two reminders: ① each API’s default value and range differ (some default to 1.0 and go up to 2.0), so check the official docs before you start; ② the web versions of ChatGPT / Claude don’t expose this knob — the vendor has picked a compromise value for you, so when "the same model" feels different across products, it’s often not the model that changed but the sampling settings.',
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'temperature is a "creativity" switch; turn it up and the AI gets more creative',
@@ -304,7 +305,7 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. A colleague uses the API to batch-generate product copy and complains that "every generation is about the same, old wine in a new bottle." Which way should temperature go? Should top-p be turned off along the way?',
@@ -328,6 +329,10 @@ function SamplerDemo({ c }) {
   const [slot, setSlot] = useState(c.slotInit)
   const [picked, setPicked] = useState(-1)
   const [history, setHistory] = useState([])
+  // 抽签动画：高亮在候选柱之间跳几下、越跳越慢，最后落在抽中的那一根上
+  const [spin, setSpin] = useState(-1)
+  const spinRef = useRef(null)
+  useEffect(() => () => clearTimeout(spinRef.current), [])
 
   const probs = softmaxT(temp)
   const keep = keepMask(probs, mode)
@@ -342,11 +347,28 @@ function SamplerDemo({ c }) {
       r -= kept[i]
       if (r <= 0) { idx = i; break }
     }
-    setPicked(idx)
-    setSlot(c.tok(TOKENS[idx]))
-    setHistory((h) => [...h, c.tok(TOKENS[idx])].slice(-24))
+    const land = () => {
+      setSpin(-1)
+      setPicked(idx)
+      setSlot(c.tok(TOKENS[idx]))
+      setHistory((h) => [...h, c.tok(TOKENS[idx])].slice(-24))
+    }
+    const alive = kept.map((p, i) => (p > 0 ? i : -1)).filter((i) => i >= 0)
+    if (reduceMotion() || alive.length <= 1) { land(); return }
+    const seq = Array.from({ length: 8 }, () => alive[Math.floor(Math.random() * alive.length)])
+    seq.push(idx)
+    let k = 0
+    setPicked(-1)
+    clearTimeout(spinRef.current)
+    const hop = () => {
+      setSpin(seq[k])
+      k++
+      spinRef.current = k < seq.length ? setTimeout(hop, 46 + k * 16) : setTimeout(land, 140)
+    }
+    hop()
   }
-  function clearAll() { setHistory([]); setSlot(c.slotInit); setPicked(-1) }
+  function clearAll() { clearTimeout(spinRef.current); setSpin(-1); setHistory([]); setSlot(c.slotInit); setPicked(-1) }
+  const spinning = spin >= 0
 
   return (
     <div className="card demo">
@@ -363,7 +385,7 @@ function SamplerDemo({ c }) {
               const h = probs[i] * MAX_H
               const x = COL_X[i]
               const cx = x + 19
-              const colCls = `ts-col${!keep[i] ? ' cut' : ''}${picked === i ? ' picked' : ''}`
+              const colCls = `ts-col${!keep[i] ? ' cut' : ''}${picked === i ? ' picked' : ''}${spin === i ? ' spin' : ''}`
               return (
                 <g key={i} className={colCls}>
                   <rect className="bar" x={x} y={BASE_Y - h} width="38" height={h} rx="3" />
@@ -382,13 +404,13 @@ function SamplerDemo({ c }) {
             ))}
           </div>
           <p>{c.tempText(temp)}<br />{c.cutText(keep, mode)}</p>
-          <div className="ts-sentence">{c.sentence(slot)}</div>
+          <div className="ts-sentence" key={history.length}>{c.sentence(slot)}</div>
           <div className="ts-actions">
-            <button className="chip ts-primary" onClick={sample}>{c.sampleBtn}</button>
+            <button className="chip ts-primary" onClick={sample} disabled={spinning}>{c.sampleBtn}</button>
             <button className="chip" onClick={clearAll}>{c.clearBtn}</button>
           </div>
           <div className="ts-history">
-            {history.map((w, i) => <Pill key={i} type={i === history.length - 1 ? 'amber' : 'ink'}>{w}</Pill>)}
+            {history.map((w, i) => <span key={i} className={i === history.length - 1 ? 'pop-in' : undefined}><Pill type={i === history.length - 1 ? 'amber' : 'ink'}>{w}</Pill></span>)}
           </div>
           <p className="ts-note">{c.note}</p>
         </div>

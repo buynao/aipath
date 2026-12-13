@@ -20,7 +20,7 @@ const STR = {
     localMin: (L) =>
       '<span class="ok">✓ 停进了一个坑底</span>（损失 <span class="num">' +
       L.toFixed(2) + '</span>）。旋转地形看看 —— 远处还有更深的谷。这就是<b>局部最优</b>。',
-    saddle: '⏸ 停在了一处平地（鞍点或山顶附近），梯度 ≈ 0 也会卡住。换个起点再试。',
+    saddle: '‖ 停在了一处平地（鞍点或山顶附近），梯度 ≈ 0 也会卡住。换个起点再试。',
     diverge: '<span class="warn">✗ 学习率太大，小球被甩出了山谷！</span>调小学习率，点「重新随机起点」再来。',
     stepInfo: (steps, L) =>
       '第 <span class="num">' + steps + '</span> 步 · 当前损失 <span class="num">' + L.toFixed(3) + '</span>',
@@ -36,7 +36,7 @@ const STR = {
     localMin: (L) =>
       '<span class="ok">✓ Settled into a pit</span> (loss <span class="num">' +
       L.toFixed(2) + '</span>). Rotate the terrain — there’s a deeper valley off in the distance. This is a <b>local minimum</b>.',
-    saddle: '⏸ Stopped on a flat patch (near a saddle point or a peak); a gradient ≈ 0 stalls it too. Pick a new start and try again.',
+    saddle: '‖ Stopped on a flat patch (near a saddle point or a peak); a gradient ≈ 0 stalls it too. Pick a new start and try again.',
     diverge: '<span class="warn">✗ The learning rate is too large — the ball got flung out of the valley!</span> Lower the learning rate and click "Re-randomize start" to retry.',
     stepInfo: (steps, L) =>
       'Step <span class="num">' + steps + '</span> · current loss <span class="num">' + L.toFixed(3) + '</span>',
@@ -166,11 +166,18 @@ export function createGradientDescent(container, opts) {
   controls.maxDistance = 13
   controls.maxPolarAngle = 1.45
   controls.enableDamping = !reduceMotion
+  // 空闲时缓慢自转，提示“这是能转的 3D 地形”；读者一上手拖动就停
+  controls.autoRotate = !reduceMotion
+  controls.autoRotateSpeed = 0.7
+  controls.addEventListener('start', () => { controls.autoRotate = false })
   controls.update()
 
   // ----- 下山状态机 -----
   let px = 0
   let pz = 0
+  // 小球的“显示位置”：每帧向真实位置 (px, pz) 缓动，贴着地表滚过去而不是瞬移
+  let vx = 0
+  let vz = 0
   let steps = 0
   let done = false
   let playing = false
@@ -179,8 +186,23 @@ export function createGradientDescent(container, opts) {
   function render() {
     renderer.render(scene, camera)
   }
-  function placeBall() {
-    ball.position.set(px, lossFn(px, pz) * YS + 0.12, pz)
+  function placeBall(snap) {
+    if (snap || reduceMotion) {
+      vx = px
+      vz = pz
+    }
+    ball.position.set(vx, lossFn(vx, vz) * YS + 0.12, vz)
+  }
+  // 每帧推进显示位置；返回是否还在滚动中
+  function rollBall(dt) {
+    const dx = px - vx
+    const dz = pz - vz
+    if (Math.abs(dx) + Math.abs(dz) < 1e-4) return false
+    const k = 1 - Math.exp(-dt / 55)
+    vx += dx * k
+    vz += dz * k
+    placeBall()
+    return true
   }
   function pushTrail() {
     if (trailCount >= MAXP) return
@@ -255,7 +277,7 @@ export function createGradientDescent(container, opts) {
     hist = [lossFn(px, pz)]
     trailCount = 0
     trailGeo.setDrawRange(0, 0)
-    placeBall()
+    placeBall(true)
     pushTrail()
     emitHistory()
     const L0 = hist[0]
@@ -285,18 +307,37 @@ export function createGradientDescent(container, opts) {
   // ----- 渲染循环 -----
   randomStart()
   let lastStep = 0
+  let lastT = 0
+  const loop = (t) => {
+    const dt = Math.min(64, t - lastT || 16)
+    lastT = t
+    controls.update()
+    if (playing && t - lastStep > 160) {
+      lastStep = t
+      doStep()
+    }
+    rollBall(dt)
+    render()
+  }
+  // 滚出视口或切到后台标签页时停掉渲染循环（省电、不抢主线程）；自动播放也一并暂停
+  let onScreen = true
+  const syncLoop = () => {
+    if (reduceMotion) return
+    const run = onScreen && !document.hidden
+    if (!run && playing) setPlaying(false)
+    renderer.setAnimationLoop(run ? loop : null)
+  }
+  const io = new IntersectionObserver(([e]) => {
+    onScreen = e.isIntersecting
+    syncLoop()
+  })
+  io.observe(container)
+  document.addEventListener('visibilitychange', syncLoop)
   if (reduceMotion) {
     controls.addEventListener('change', render)
     render()
   } else {
-    renderer.setAnimationLoop((t) => {
-      controls.update()
-      if (playing && t - lastStep > 160) {
-        lastStep = t
-        doStep()
-      }
-      render()
-    })
+    syncLoop()
   }
 
   // ----- 对外接口 -----
@@ -328,6 +369,8 @@ export function createGradientDescent(container, opts) {
     },
     dispose() {
       renderer.setAnimationLoop(null)
+      io.disconnect()
+      document.removeEventListener('visibilitychange', syncLoop)
       ro.disconnect()
       mq.removeEventListener('change', onScheme)
       controls.dispose()

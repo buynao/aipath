@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lsec, SliderRow, Pill, QuizItem } from '../components/ui.jsx'
+import { Swap, usePlayer, PlayChip, useInView } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -29,7 +30,7 @@ const C = {
       { val: '十万亿级', name: '读完整个互联网', period: '训练量 · 十万亿级 token', desc: '四道题全都接得又稳又准 —— 语法、事实、记忆、编程，没有一样是单独教的，全是把接龙玩到极致之后的副产品。' },
     ],
     ntGrade: { g1: '接近零 —— 这道题它吃透了', g2: '不算高 —— 参数只需轻轻再拧几把', g3: '还很高 —— 每次比对都要狠拧参数', g4: '爆表 —— 全靠瞎蒙，参数被狠狠地拧' },
-    ntTitle: '🎛️ 交互演示 · 亲手把模型“喂”大',
+    ntTitle: '交互演示 · 亲手把模型“喂”大',
     ntHint: '选接龙题 + 拖动训练量滑块',
     ntAria: '文字接龙训练演示：给定一段前文，模型对四个候选 token 报出概率',
     ntProbHead: '模型报出的概率表（押注越高，越相信它是下一个 token）',
@@ -47,12 +48,12 @@ const C = {
       train: { title: '④ 训练：一个循环连跑几个月', desc: '截一段前文 → 猜下一个 token → 比对原文 → 反向传播拧参数。这个第 4、6 课的循环，在数万张 GPU 上昼夜连转数月、重复上万亿次。中途机器崩了，就从最近的“存档点”爬起来接着跑。' },
       base: { title: '⑤ 成品：基座模型（毛坯房）', desc: '读完了整个互联网，满腹经纶 —— 但只会续写，不会对话。它是 ChatGPT 的“毛坯房”：知识、语法、推理都已浇筑在参数里，“精装修”（调教成听话的助手）是下一课 SFT 与 RLHF 的工作。' },
     },
-    plTitle: '🎛️ 交互演示 · 预训练流水线',
+    plTitle: '交互演示 · 预训练流水线',
     plHint: '点击图中任意一站，或下方按钮',
     plAria: '预训练流水线：网页书籍代码经过清洗和分词，进入预测下一个词的训练循环，产出基座模型',
     plChips: [['raw', '① 原料'], ['clean', '② 清洗'], ['tok', '③ 分词'], ['train', '④ 训练'], ['base', '⑤ 成品']],
     plSvg: {
-      s1: '① 原料', s1a: '🌐 网页', s1b: '📚 书籍 · 百科', s1c: '💻 代码 · 论文', s1d: '数十万亿 token 的生数据',
+      s1: '① 原料', s1a: '网页', s1b: '书籍 · 百科', s1c: '代码 · 论文', s1d: '数十万亿 token 的生数据',
       s2: '② 清洗', s2t: '数据清洗', s2a: '去重 · 去广告', s2b: '过滤有害内容', s2c: '配比：代码 · 多语言', s2d: '脏活累活 · 决定上限',
       s3: '③ 分词', s3t: '分词', s3a: '切成 token 流', s3b: '（第 11 课）',
       s4: '④ 训练', s4t: '「预测下一个词」循环', s4a: '猜 → 比对原文 → 微调参数', s4b: '× 上万亿次', s4c: '第 4 / 6 课的循环 · 互联网尺度',
@@ -74,7 +75,7 @@ const C = {
         base: { out: '北京。', why: '妙！把输入排成“问答体文档”，基座模型为了把这篇文档续写得像样，只能顺着格式写出答案 —— 这个骗术就是提示工程的雏形（第 16 课）。' },
         asst: { out: '北京。', why: '对助手模型来说这个模板属于多此一举 —— 它本来就会回答。' } },
     },
-    bpTitle: '🎛️ 交互演示 · 调戏一下基座模型',
+    bpTitle: '交互演示 · 调戏一下基座模型',
     bpHint: '换输入、换模型，看它接什么',
     bpInputLabel: '你输入的文字',
     bpOutBase: '基座模型接出 ↓',
@@ -85,7 +86,7 @@ const C = {
     bpModelChips: [['base', '基座模型'], ['asst', '调教后的助手']],
 
     // 正文
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>一句话说清预训练在干什么：预测下一个 token，猜错就微调参数，重复上万亿次</>,
       <>理解“自监督”为什么是规模的钥匙：文本自带答案，省掉人工标注，才敢拿整个互联网当教材</>,
@@ -94,7 +95,7 @@ const C = {
       <>认清刚出炉的“基座模型”：满腹经纶却只会续写 —— 并亲手“调戏”它一次，体会什么叫“知识在，但不听话”</>,
     ],
 
-    conceptTitle: '💡 核心概念：一个游戏，玩上万亿次',
+    conceptTitle: '核心概念：一个游戏，玩上万亿次',
     conceptLead: '上一课说过，大模型眼中的世界是一串 token。这一课回答下一个问题：拿到几十万亿个 token 之后，它到底在学什么？答案朴素得让人不敢相信 —— 整个预训练只做一件事，玩文字接龙。',
     concCards: [
       { label: '第一步 · 出题', en: <>给一段<b>前文</b></>, zh: <>从语料里随手截一段：“床前明月光，疑是地上”—— 让模型猜下一个 token 是什么。它输出的不是一个词，而是一张<b>概率表</b>：霜 92%、雪 3%、水 1%……每个候选都有一个押注。</> },
@@ -106,7 +107,7 @@ const C = {
     concP1: <>空说无凭 —— 下面这个训练台让你亲手体验一回。选一道接龙题，然后拖动“训练量”滑块，看模型怎么从纯瞎猜一步步变成押注 95% 的老手。注意一个细节：<b>四道题进步的速度不一样</b>，语料里越常见的规律，学得越早。</>,
     concP2: <>这个游戏真正的妙处在第二步。第 2 课说过，监督学习最贵的环节是<b>人工标注答案</b> —— 标一百万张猫片就要雇一支队伍，而且标到一百万张就到头了。文字接龙的答案是文本自带的，标注成本直接归零；于是训练规模的天花板，从“雇得起多少标注员”一下子变成了“互联网有多大”。这就是大模型能“大”起来的第一个秘密：<b>不是游戏多高级，而是这个游戏可以无限供货。</b>换别的任务都做不到 —— 让模型学“翻译”，你得先雇人配好百万句对照；学“摘要”，你得先雇人写百万篇摘要；只有“预测下一个词”，整个互联网每一句话都是现成考题。</>,
 
-    compTitle: '📖 压缩即智能：接龙怎么就接出了“理解”',
+    compTitle: '压缩即智能：接龙怎么就接出了“理解”',
     compLead: '一个合理的怀疑：这么简单的游戏，怎么可能玩出智能？关键在“接对”二字。互联网语料无奇不有，想把各种句子都接对，光靠背是不够的 —— 每类接龙题，都在逼模型学会一种真本事：',
     compThead: ['语料里真实会遇到的接龙题', '想接对，就必须……'],
     compRows: [
@@ -128,7 +129,7 @@ const C = {
         ；理论根基可追溯到 Kolmogorov 复杂度与 Solomonoff 归纳。
       </>
     ),
-    autoTitle: '📖 逐字蹦出的秘密：接龙的现场直播',
+    autoTitle: '逐字蹦出的秘密：接龙的现场直播',
     autoLead: '训练时玩接龙，用的时候 —— 还是玩接龙，只是反着玩：这回没有原文对答案了，模型从自己的概率表里挑一个词接上去，再把这个词贴回前文末尾，整个重算一遍、接下一个……一个字一个字往外滚，直到接出“该停了”的信号。这个“自己接自己”的玩法叫自回归生成（autoregressive generation）。记住它，你在 ChatGPT 里看到的好几个“怪现象”瞬间全通了：',
     autoCards: [
       { label: '你看到的现象', en: <>回答<b>一个字一个字蹦</b>出来</>, zh: <><b>背后机制：</b>不是打字机特效。每个 token 都是一轮完整的接龙 —— 算完一个才有下一个，你看到的是生成现场的实时直播。</> },
@@ -138,7 +139,7 @@ const C = {
     ],
     autoP1: <>顺着这条机制还能看清它的一个天生局限：接龙模型<b>没有全局提纲</b>。它不是先打腹稿再下笔，而是写一个字算一步 —— 所以偶尔会写到一半发现前后矛盾，只能硬着头皮往回圆。怎么让模型“先打草稿、想清楚再回答”？这正是推理模型要解决的问题，第 23 课见。</>,
 
-    factoryTitle: '🏭 数据车间：脏活累活与天文数字',
+    factoryTitle: '数据车间：脏活累活与天文数字',
     factoryLead: '“用整个互联网训练”听着浪漫，车间现场全是脏活累活。下面的流水线现在是可以点的 —— 从生数据到基座模型一共五站，点击任何一站看看它在干什么，然后我们放大看最脏的那一步。',
     factoryP1: <>第 ② 站最不起眼，却最要命。原始网页里满是广告、乱码、模板文字、垃圾站自动生成的胡话 —— 直接喂进去，模型学到的就是这些。各家实验室在这一步投入的工程量，不比训练本身少：</>,
     factoryCards: [
@@ -164,11 +165,11 @@ const C = {
         。
       </>
     ),
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '预训练把满肚子知识浇进了参数，却留下一个怪毛病：基座模型只会续写文档，不会好好回答你 —— 知识在，但不听话。下一课就来做“精装修”：先用人写的优质问答示范教它“该这么说话”（监督微调），再用人类的打分把它调得更懂分寸（人类反馈强化学习）。同一个基座，就这样被调教成你熟悉的 ChatGPT。',
     bridgeSteps: ['基座模型：知识已就位', '只会续写、不会对话', '用示范 + 打分来调教', '下一课：SFT 与 RLHF'],
 
-    baseTitle: '📖 刚出炉的基座模型：满腹经纶，却不会聊天',
+    baseTitle: '刚出炉的基座模型：满腹经纶，却不会聊天',
     baseLead: '烧掉几个月电费之后，你得到的并不是 ChatGPT，而是一个“基座模型（base model）”。给它一个最准确的心智模型：宇宙文档补全器 —— 无论你输入什么，它都假设这是互联网上某篇文档的开头，然后竭尽全力把这篇文档“写完”。它读完了整个互联网，但行为模式只有这一种。不信你问它一个问题 ——',
     baseContrast1Tag: '你以为它会答',
     baseContrast1Big: <>“中国的首都是哪里？”<br />—— <span className="hl">北京。</span></>,
@@ -179,7 +180,7 @@ const C = {
     baseP1: <>注意，问题不在于它<b>不知道</b>，而在于它<b>不听话</b>：它只有“续写”这一种行为模式，根本不懂“你在提问、我该回答”这个社交契约。下面这个试玩间里有四种输入 —— 自己换着喂喂看，重点试试第 ② 和第 ④ 种，你会亲眼看到“知识早就在参数里了，只是要摆对姿势才掏得出来”：</>,
     baseP2: <>第 ④ 种输入值得多看一眼：早期玩家发现，把输入排成“问：……”换行“答：”，基座模型为了把这篇“问答体文档”续写得像样，只能乖乖写出答案 —— 这个骗术正是<b>提示工程的雏形</b>（第 16 课）。但骗术终究是骗术：它时灵时不灵，而且骗不出“礼貌”“拒绝有害请求”“承认不知道”这些助手品质。把接龙机器真正调教成有问必答、还懂规矩的助手，靠的是另一套手术：监督微调与人类反馈强化学习 —— 下一课的主角。</>,
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: '大模型内部存了一个原文数据库，回答问题就是去里面“查资料”',
@@ -193,7 +194,7 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       { q: '1. 预训练号称“不需要人工标注”，可它明明在不停地对答案 —— 这和第 2 课“监督学习需要标注”矛盾吗？',
         a: <><b>不矛盾。</b>预训练仍然是“有答案的学习”，只是答案不用人写 —— 原文的下一个 token 就是现成的标准答案，所以叫<b>自监督</b>。正因为省掉了人工标注这个最贵的瓶颈，数据规模才能从“百万级标注样本”推到“十万亿级 token”。</> },
@@ -226,7 +227,7 @@ const C = {
       { val: 'tens of trillions', name: 'Read the whole internet', period: 'Training · tens of trillions of tokens', desc: 'All four questions are answered steadily and accurately — grammar, facts, memory, programming, none of them taught separately, all byproducts of playing the continuation game to perfection.' },
     ],
     ntGrade: { g1: 'near zero — it has fully mastered this one', g2: 'not high — the parameters only need a few gentle more tweaks', g3: 'still high — every comparison forces a hard tweak of the parameters', g4: 'off the charts — pure guessing, the parameters get tweaked hard' },
-    ntTitle: '🎛️ Interactive · Feed the model bigger with your own hands',
+    ntTitle: 'Interactive · Feed the model bigger with your own hands',
     ntHint: 'Pick a continuation question + drag the training slider',
     ntAria: 'Next-token training demo: given a piece of preceding text, the model reports a probability for each of four candidate tokens',
     ntProbHead: 'The probability table the model reports (the higher the bet, the more it believes that is the next token)',
@@ -244,12 +245,12 @@ const C = {
       train: { title: '④ Training: one loop running for months on end', desc: 'Slice a piece of preceding text → guess the next token → compare with the source → backpropagate and tweak the parameters. This loop from Lessons 4 and 6 runs day and night on tens of thousands of GPUs for months, repeated trillions of times. When a machine crashes mid-run, it climbs back up from the most recent "checkpoint" and keeps going.' },
       base: { title: '⑤ Finished product: the base model (the bare shell)', desc: 'It has read the whole internet and is full of knowledge — but it can only continue text, not converse. It is ChatGPT\'s "bare shell": knowledge, grammar, and reasoning are already cast into the parameters; the "interior finishing" (training it into an obedient assistant) is the job of next lesson\'s SFT and RLHF.' },
     },
-    plTitle: '🎛️ Interactive · The pretraining pipeline',
+    plTitle: 'Interactive · The pretraining pipeline',
     plHint: 'Click any station in the diagram, or a button below',
     plAria: 'Pretraining pipeline: web pages, books, and code go through cleaning and tokenization, enter the next-token prediction training loop, and produce a base model',
     plChips: [['raw', '① Raw'], ['clean', '② Clean'], ['tok', '③ Tokenize'], ['train', '④ Train'], ['base', '⑤ Product']],
     plSvg: {
-      s1: '① Raw', s1a: '🌐 Web pages', s1b: '📚 Books · Wiki', s1c: '💻 Code · Papers', s1d: 'Tens of trillions of tokens of raw data',
+      s1: '① Raw', s1a: 'Web pages', s1b: 'Books · Wiki', s1c: 'Code · Papers', s1d: 'Tens of trillions of tokens of raw data',
       s2: '② Clean', s2t: 'Data cleaning', s2a: 'Dedup · de-ad', s2b: 'Filter harmful content', s2c: 'Mix: code · multilingual', s2d: 'Grunt work · sets the ceiling',
       s3: '③ Tokenize', s3t: 'Tokenize', s3a: 'Cut into a token stream', s3b: '(Lesson 11)',
       s4: '④ Train', s4t: 'The "predict next word" loop', s4a: 'Guess → compare → tweak params', s4b: '× trillions', s4c: 'The Lesson 4 / 6 loop · internet scale',
@@ -271,7 +272,7 @@ const C = {
         base: { out: 'Beijing.', why: 'Clever! Arrange the input as a "Q&A document" and, to continue this document sensibly, the base model has to follow the format and write out the answer — this trick is the prototype of prompt engineering (Lesson 16).' },
         asst: { out: 'Beijing.', why: 'For the assistant model this template is superfluous — it answers anyway.' } },
     },
-    bpTitle: '🎛️ Interactive · Tease the base model',
+    bpTitle: 'Interactive · Tease the base model',
     bpHint: 'Swap the input, swap the model, see what it continues',
     bpInputLabel: 'The text you type',
     bpOutBase: 'Base model continues ↓',
@@ -282,7 +283,7 @@ const C = {
     bpModelChips: [['base', 'Base model'], ['asst', 'Trained assistant']],
 
     // Body
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       <>State in one sentence what pretraining does: predict the next token, tweak the parameters when wrong, repeat trillions of times</>,
       <>Understand why "self-supervised" is the key to scale: text carries its own answers, dropping human labeling, so you dare to use the whole internet as your textbook</>,
@@ -291,7 +292,7 @@ const C = {
       <>Recognize the freshly baked "base model": full of knowledge yet only able to continue text — and "tease" it once with your own hands to feel what "the knowledge is there, but it won\'t obey" means</>,
     ],
 
-    conceptTitle: '💡 Core Idea: One Game, Played a Trillion Times',
+    conceptTitle: 'Core Idea: One Game, Played a Trillion Times',
     conceptLead: 'Last lesson we said that to a large model, the world is a string of tokens. This lesson answers the next question: once it has tens of trillions of tokens, what is it actually learning? The answer is unbelievably plain — all of pretraining does just one thing: play a word-continuation game.',
     concCards: [
       { label: 'Step 1 · Pose the question', en: <>Give a piece of <b>preceding text</b></>, zh: <>Grab a random slice from the corpus: "床前明月光，疑是地上" — and have the model guess the next token. What it outputs is not a single word but a <b>probability table</b>: 霜 92%, 雪 3%, 水 1%… every candidate gets a bet.</> },
@@ -303,7 +304,7 @@ const C = {
     concP1: <>Talk is cheap — the trainer below lets you experience it with your own hands. Pick a continuation question, then drag the "Training" slider and watch the model go from pure guessing step by step to a veteran betting 95%. Note one detail: <b>the four questions improve at different speeds</b>; the more common a pattern is in the corpus, the earlier it is learned.</>,
     concP2: <>The real magic of this game is in step two. Lesson 2 said the most expensive part of supervised learning is <b>human-labeled answers</b> — labeling a million cat photos takes a whole team, and a million is where it tops out. The answers in word continuation come with the text itself, so the labeling cost drops to zero; the ceiling on training scale then jumps from "how many labelers can you afford" to "how big is the internet." This is the first secret to why large models can be "large": <b>it is not that the game is sophisticated, but that this game has an infinite supply.</b> No other task can do this — to make the model learn "translation" you must first hire people to align a million sentence pairs; to learn "summarization" you must first hire people to write a million summaries; only "predict the next word" turns every sentence on the entire internet into a ready-made question.</>,
 
-    compTitle: '📖 Compression Is Intelligence: How Continuation Adds Up to "Understanding"',
+    compTitle: 'Compression Is Intelligence: How Continuation Adds Up to "Understanding"',
     compLead: 'A reasonable doubt: how could such a simple game ever produce intelligence? The key is in "getting it right." Internet corpora hold everything imaginable, and getting all kinds of sentences right takes more than memorizing — each kind of continuation question forces the model to learn a real skill:',
     compThead: ['A continuation question really found in the corpus', 'To get it right, you must…'],
     compRows: [
@@ -325,7 +326,7 @@ const C = {
         ; its theoretical roots trace back to Kolmogorov complexity and Solomonoff induction.
       </>
     ),
-    autoTitle: '📖 The Secret of Spitting Out Text Character by Character: A Live Broadcast of Continuation',
+    autoTitle: 'The Secret of Spitting Out Text Character by Character: A Live Broadcast of Continuation',
     autoLead: 'In training it plays continuation; in use — it still plays continuation, just in reverse: this time there is no source to check against, so the model picks a word from its own probability table, appends it to the end of the preceding text, recomputes the whole thing, and continues the next one… rolling out character by character until it produces a "time to stop" signal. This "continuing on itself" play is called autoregressive generation. Remember it, and several "weird phenomena" you see in ChatGPT instantly all make sense:',
     autoCards: [
       { label: 'What you see', en: <>The answer <b>pops out character by character</b></>, zh: <><b>The mechanism behind it:</b> not a typewriter effect. Each token is a complete round of continuation — only after computing one is there a next, and what you see is a live broadcast of the generation in progress.</> },
@@ -335,7 +336,7 @@ const C = {
     ],
     autoP1: <>Following this mechanism, you can also see one of its innate limitations: a continuation model has <b>no global outline</b>. It does not draft in its head before putting pen to paper; it computes one step per character written — so it occasionally finds a contradiction halfway through and can only push on and smooth it over. How do you get a model to "draft first, think it through, then answer"? That is exactly the problem reasoning models set out to solve, see you in Lesson 23.</>,
 
-    factoryTitle: '🏭 The Data Workshop: Grunt Work and Astronomical Numbers',
+    factoryTitle: 'The Data Workshop: Grunt Work and Astronomical Numbers',
     factoryLead: '"Trained on the whole internet" sounds romantic, but the workshop floor is all grunt work. The pipeline below is now clickable — five stations from raw data to base model; click any station to see what it does, then we will zoom in on the dirtiest step.',
     factoryP1: <>Station ② is the least conspicuous yet the most critical. Raw web pages are full of ads, gibberish, template text, and nonsense auto-generated by junk sites — feed it straight in and that is what the model learns. The engineering each lab pours into this step is no less than training itself:</>,
     factoryCards: [
@@ -361,11 +362,11 @@ const C = {
         .
       </>
     ),
-    bridgeTitle: '➡️ How This Leads to Lesson 13',
+    bridgeTitle: 'How This Leads to Lesson 13',
     bridgeLead: 'Pretraining cast a head full of knowledge into the parameters, but left a quirk: the base model only continues documents, it won\'t actually answer you — the knowledge is there, but it won\'t obey. The next lesson does the "interior finishing": first teach it "how to speak" with human-written, high-quality Q&A demonstrations (supervised fine-tuning), then tune its sense of propriety with human ratings (reinforcement learning from human feedback). The same base, shaped into the ChatGPT you know.',
     bridgeSteps: ['Base model: knowledge in place', 'Only continues, can\'t converse', 'Tune with demos + ratings', 'Next: SFT & RLHF'],
 
-    baseTitle: '📖 The Freshly Baked Base Model: Full of Knowledge, Yet Cannot Chat',
+    baseTitle: 'The Freshly Baked Base Model: Full of Knowledge, Yet Cannot Chat',
     baseLead: 'After burning months of electricity, what you get is not ChatGPT but a "base model." Give it the most accurate mental model: a universal document completer — whatever you type, it assumes it is the opening of some document on the internet and does its utmost to "finish" that document. It has read the whole internet, but it has only this one behavior pattern. Don\'t believe it? Ask it a question —',
     baseContrast1Tag: 'What you think it will answer',
     baseContrast1Big: <>"中国的首都是哪里？" (Where is China\'s capital?)<br />—— <span className="hl">Beijing.</span></>,
@@ -376,7 +377,7 @@ const C = {
     baseP1: <>Note, the problem is not that it <b>does not know</b>, but that it <b>does not obey</b>: it has only the one behavior pattern of "continuing" and has no concept of the social contract that "you are asking, I should answer." The playground below has four inputs — feed it each in turn, and especially try ② and ④; you will see with your own eyes that "the knowledge was in the parameters all along, you just have to strike the right pose to draw it out":</>,
     baseP2: <>Input ④ deserves a closer look: early players found that arranging the input as "问：…" (Q:) on one line and "答：" (A:) on the next, the base model — to continue this "Q&A document" sensibly — has no choice but to obediently write out the answer — this trick is precisely the <b>prototype of prompt engineering</b> (Lesson 16). But a trick is still a trick: it works sometimes and not others, and it cannot trick out assistant qualities like "politeness," "refusing harmful requests," or "admitting when it does not know." Truly training the continuation machine into an assistant that answers everything and follows the rules takes another procedure: supervised fine-tuning and reinforcement learning from human feedback — the stars of the next lesson.</>,
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'A large model stores a database of source text inside, and answering a question is just "looking it up" there',
@@ -390,7 +391,7 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       { q: '1. Pretraining claims to "need no human labeling," yet it is constantly checking answers — does this contradict Lesson 2\'s "supervised learning needs labels"?',
         a: <><b>No contradiction.</b> Pretraining is still "learning with answers," it is just that the answers do not have to be written by humans — the next token in the source is the ready-made correct answer, which is why it is called <b>self-supervised</b>. Precisely because it drops human labeling, the most expensive bottleneck, the data scale can be pushed from "millions of labeled samples" to "tens of trillions of tokens."</> },
@@ -420,7 +421,8 @@ const NT_PROBS = {
 
 function NextTokenTrainer({ c }) {
   const [cur, setCur] = useState('poem')
-  const [lvl, setLvl] = useState(0)
+  const player = usePlayer({ count: 4, interval: 1500 })
+  const lvl = player.step
   const s = c.ntSents[cur]
   const probs = NT_PROBS[cur][lvl]
   const L = c.ntLevels[lvl]
@@ -432,7 +434,7 @@ function NextTokenTrainer({ c }) {
   else { grade = c.ntGrade.g4; color = 'var(--terracotta)' }
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.ntTitle}</span>
         <span className="demo-hint">{c.ntHint}</span>
@@ -464,10 +466,13 @@ function NextTokenTrainer({ c }) {
               <button key={k} className={`chip${k === cur ? ' active' : ''}`} onClick={() => setCur(k)}>{label}</button>
             ))}
           </div>
-          <SliderRow label={c.ntSliderLabel} min={0} max={4} step={1} value={lvl} onChange={(v) => setLvl(Math.round(v))} format={() => L.val} />
-          <h4>{L.name}</h4>
-          <div className="period">{L.period}</div>
-          <p>{L.desc}</p>
+          <SliderRow label={c.ntSliderLabel} min={0} max={4} step={1} value={lvl} onChange={(v) => player.jump(Math.round(v))} format={() => L.val} />
+          <div className="chips" style={{ marginBottom: 12 }}><PlayChip player={player} /></div>
+          <Swap id={lvl}>
+            <h4>{L.name}</h4>
+            <div className="period">{L.period}</div>
+            <p>{L.desc}</p>
+          </Swap>
           <p>{s.note}</p>
           <p style={{ fontWeight: 600, color: 'var(--fg-0)' }}>{c.ntReport(s.tokens[s.correct], pctText(pc))}</p>
         </div>
@@ -479,13 +484,18 @@ function NextTokenTrainer({ c }) {
 // ============================================================
 // ② 预训练流水线
 // ============================================================
+const PL_KEYS = ['raw', 'clean', 'tok', 'train', 'base']
+
 function PipelineDemo({ c }) {
-  const [key, setKey] = useState('raw')
+  const player = usePlayer({ count: PL_KEYS.length - 1, interval: 2600 })
+  const key = PL_KEYS[player.step]
+  const setKey = (k) => player.jump(PL_KEYS.indexOf(k))
   const cls = (k) => `pl-stage${k === key ? ' active' : ' dim'}`
   const on = (k) => ({ onClick: () => setKey(k) })
+  const arrow = (k) => `stage-arrow${k === key ? ' on' : ''}`
   const t = c.plSvg
   return (
-    <div className="card demo">
+    <div className="card demo" ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.plTitle}</span>
         <span className="demo-hint">{c.plHint}</span>
@@ -507,7 +517,7 @@ function PipelineDemo({ c }) {
             <text x="69" y="161" textAnchor="middle" fontSize="13" fill="var(--fg-0)">{t.s1c}</text>
             <text x="69" y="203" textAnchor="middle" fontSize="11" fill="var(--fg-2)">{t.s1d}</text>
           </g>
-          <line x1="134" y1="118" x2="154" y2="118" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#plarr)" />
+          <line className={arrow('clean')} x1="134" y1="118" x2="154" y2="118" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#plarr)" />
           <g className={cls('clean')} {...on('clean')}>
             <text x="232" y="24" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--fg-2)">{t.s2}</text>
             <rect x="160" y="58" width="144" height="120" rx="10" fill="var(--bg-inset)" stroke="var(--hairline-strong)" strokeWidth="1" />
@@ -517,7 +527,7 @@ function PipelineDemo({ c }) {
             <text x="232" y="148" textAnchor="middle" fontSize="11.5" fill="var(--fg-1)">{t.s2c}</text>
             <text x="232" y="203" textAnchor="middle" fontSize="11" fill="var(--fg-2)">{t.s2d}</text>
           </g>
-          <line x1="308" y1="118" x2="328" y2="118" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#plarr)" />
+          <line className={arrow('tok')} x1="308" y1="118" x2="328" y2="118" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#plarr)" />
           <g className={cls('tok')} {...on('tok')}>
             <text x="392" y="24" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--fg-2)">{t.s3}</text>
             <rect x="334" y="70" width="116" height="96" rx="10" fill="var(--amber-bg)" stroke="var(--amber)" strokeWidth="1" />
@@ -525,17 +535,17 @@ function PipelineDemo({ c }) {
             <text x="392" y="126" textAnchor="middle" fontSize="11.5" fill="var(--fg-1)">{t.s3a}</text>
             <text x="392" y="144" textAnchor="middle" fontSize="11" fill="var(--fg-2)">{t.s3b}</text>
           </g>
-          <line x1="454" y1="118" x2="474" y2="118" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#plarr)" />
+          <line className={arrow('train')} x1="454" y1="118" x2="474" y2="118" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#plarr)" />
           <g className={cls('train')} {...on('train')}>
             <text x="593" y="24" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--fg-2)">{t.s4}</text>
             <rect x="480" y="50" width="226" height="136" rx="12" fill="var(--sage-bg)" stroke="var(--sage)" strokeWidth="1.5" />
             <text x="593" y="78" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--fg-0)">{t.s4t}</text>
             <text x="593" y="106" textAnchor="middle" fontSize="12.5" fill="var(--fg-0)">{t.s4a}</text>
-            <path d="M 584 146 A 16 16 0 1 1 568 130" fill="none" stroke="var(--sage)" strokeWidth="1.8" markerEnd="url(#plarr)" />
+            <g className={`pl-spin${key === 'train' ? ' on' : ''}`}><path d="M 584 146 A 16 16 0 1 1 568 130" fill="none" stroke="var(--sage)" strokeWidth="1.8" markerEnd="url(#plarr)" /></g>
             <text x="594" y="150" fontSize="11.5" fontWeight="600" fill="var(--fg-1)">{t.s4b}</text>
             <text x="593" y="203" textAnchor="middle" fontSize="11" fill="var(--fg-2)">{t.s4c}</text>
           </g>
-          <line x1="710" y1="118" x2="730" y2="118" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#plarr)" />
+          <line className={arrow('base')} x1="710" y1="118" x2="730" y2="118" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#plarr)" />
           <g className={cls('base')} {...on('base')}>
             <text x="810" y="24" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--fg-2)">{t.s5}</text>
             <rect x="736" y="62" width="148" height="112" rx="12" fill="var(--bg-inset)" stroke="var(--fg-0)" strokeWidth="1.5" />
@@ -551,9 +561,12 @@ function PipelineDemo({ c }) {
           {c.plChips.map(([k, label]) => (
             <button key={k} className={`chip${k === key ? ' active' : ''}`} onClick={() => setKey(k)}>{label}</button>
           ))}
+          <PlayChip player={player} />
         </div>
-        <h4>{c.plData[key].title}</h4>
-        <p>{c.plData[key].desc}</p>
+        <Swap id={key}>
+          <h4>{c.plData[key].title}</h4>
+          <p>{c.plData[key].desc}</p>
+        </Swap>
       </div>
     </div>
   )
@@ -567,6 +580,8 @@ function BaseModelDemo({ c }) {
   const [curM, setCurM] = useState('base')
   const [typed, setTyped] = useState('')
   const timerRef = useRef(null)
+  const rootRef = useRef(null)
+  const seen = useInView(rootRef, { once: true, threshold: 0.3 })
   const d = c.bpPrompts[curP][curM]
 
   useEffect(() => {
@@ -574,6 +589,7 @@ function BaseModelDemo({ c }) {
     const text = d.out
     if (reduceMotion()) { setTyped(text); return }
     setTyped('')
+    if (!seen) return
     let i = 0
     timerRef.current = setInterval(() => {
       i++
@@ -581,10 +597,10 @@ function BaseModelDemo({ c }) {
       if (i >= text.length) { clearInterval(timerRef.current); timerRef.current = null }
     }, 26)
     return () => { if (timerRef.current) clearInterval(timerRef.current) }
-  }, [curP, curM])
+  }, [curP, curM, seen])
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{c.bpTitle}</span>
         <span className="demo-hint">{c.bpHint}</span>
@@ -615,7 +631,7 @@ function BaseModelDemo({ c }) {
               <button key={k} className={`chip${k === curM ? ' active' : ''}`} onClick={() => setCurM(k)}>{label}</button>
             ))}
           </div>
-          <p>{d.why}</p>
+          <Swap id={curP + curM} as="p">{d.why}</Swap>
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, QuizItem } from '../components/ui.jsx'
+import { Swap, usePlayer, Stepper } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // ============================================================
@@ -36,17 +37,17 @@ const C = {
   zh: {
     // 演示数据文本（与几何一一对应）
     docs: [
-      { name: '📄 员工手册', chunks: [
+      { name: '员工手册', chunks: [
         { t: '试用期为 3 个月' },
         { t: '入职满 1 年：年假 5 天', src: '员工手册 §2' },
         { t: '工作满 5 年：年假 10 天', src: '员工手册 §3' },
       ] },
-      { name: '📄 报销制度', chunks: [
+      { name: '报销制度', chunks: [
         { t: '打车报销需提供发票' },
         { t: '差旅住宿每晚上限 400 元' },
         { t: '出差餐补每日 30 元' },
       ] },
-      { name: '📄 考勤规定', chunks: [
+      { name: '考勤规定', chunks: [
         { t: '休假需提前 3 天在 OA 申请', src: '考勤规定 §1' },
         { t: '迟到超 30 分钟记缺勤' },
         { t: '加班 1 天可调休 1 天' },
@@ -64,7 +65,7 @@ const C = {
     info: [
       { t: '开局：三份文档、一个空库', d: '左边是公司的三份制度文档。RAG 的第一阶段是“建库”，离线做一次就好 —— 之后所有人的所有提问都复用这座库。点「下一步」开始。' },
       { t: '切块（chunk）', d: '整篇文档太长，不能直接当检索单位，于是切成一块块语义完整的小段。块太大，检索容易拿错、塞窗费 token；块太小，一句话被拦腰截断。切块质量直接决定最后答得好不好 —— 这是 RAG 工程的第一道关。' },
-      { t: '语义变坐标（第 8 课回归）', d: '每个块经 embedding 模型变成一串数字，相当于在“语义地图”上有了座标：讲休假的块彼此挨着，讲报销的块抱团在另一边。这张图就是向量库 —— 一种专门按“谁离谁近”做查询的数据库。' },
+      { t: '语义变坐标（第 8 课回归）', d: '每个块经 embedding 模型变成一串数字，相当于在“语义地图”上有了坐标：讲休假的块彼此挨着，讲报销的块抱团在另一边。这张图就是向量库 —— 一种专门按“谁离谁近”做查询的数据库。' },
       { t: '用户上线提问', d: '注意：问题里只有“年假”两个关键字，没提“休假”也没提“考勤”。如果用老式关键词搜索，考勤规定里那条“休假需提前申请”就漏掉了 —— 看下一步语义检索怎么处理。' },
       { t: '最近邻检索 top-3', d: '问题用同一个 embedding 模型变成点、落进同一张地图，然后找离它最近的 3 个块。看：两条年假条款＋一条休假申请规定被命中，报销类的块纹丝不动 —— 按“意思”找，不按字面找，还能跨文档命中。' },
       { t: '拼进 prompt', d: '命中的 3 块原文连同出处，和用户问题一起填进 prompt 模板。对模型来说，这只是一次普通的“带资料阅读理解”—— 它不知道向量库的存在，只看见窗内这几段文字（第 17 课）。' },
@@ -72,7 +73,7 @@ const C = {
     ],
     // SVG 内联文本
     svgAria: 'RAG 管线演示：文档切块、向量化入库、检索命中、拼装 prompt、生成带出处回答',
-    demoTitle: '🎛️ 交互演示 · RAG 全管线：从文档到带出处的回答',
+    demoTitle: '交互演示 · RAG 全管线：从文档到带出处的回答',
     demoHint: '蓝 = 员工手册 · 黄 = 报销制度 · 绿 = 考勤规定 · 红 = 用户问题',
     buildLabel: '建库（离线 · 只做一次）',
     vectorDbLabel: '向量库 · 语义地图',
@@ -99,7 +100,7 @@ const C = {
     resetBtn: '↺ 重置',
     stepLabel: (step) => `第 ${step} / ${STEPS} 步`,
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>一句话说清 RAG 的本质：开卷考试 —— 模型不背你的文档，答题时现场翻到对的那几页</>,
       <>把 RAG 管线拆成两条线：离线建库（切块 → 向量化 → 入库）与在线问答（检索 → 拼 prompt → 生成带出处的回答）</>,
@@ -107,7 +108,7 @@ const C = {
       <>认得出三种翻车现场：检索不准、切块切碎语义、模型无视小抄 —— 看穿“上了 RAG 怎么还会编”</>,
     ],
 
-    conceptTitle: '💡 核心概念：开卷考试 —— 小抄要带，更要翻得到',
+    conceptTitle: '核心概念：开卷考试 —— 小抄要带，更要翻得到',
     conceptLead: '上一课的最后一句话是：“把对的信息放进窗，胜过把所有信息塞进窗。”这一课就讲那套自动找出“对的信息”、再塞进窗的工程系统。先把动机算清楚 —— 你想让 AI 回答自家文档的问题时，面前横着三堵墙：',
     walls: [
       { label: '墙一 · 第 12 课讲过', en: <>知识有<b>截止日</b></>, zh: '预训练一结束，参数就封板。训练截止日之后的世界 —— 昨天发布的新品、今早改的价格 —— 模型一概不知。' },
@@ -140,7 +141,7 @@ const C = {
         。
       </>
     ),
-    twoPhaseTitle: '📖 两阶段拆透：先建库（离线），再问答（在线）',
+    twoPhaseTitle: '两阶段拆透：先建库（离线），再问答（在线）',
     twoPhaseLead: 'RAG 不是某个新模型，而是一条流水线 —— 准确说是两条：一条离线，建库时跑一次就好；一条在线，每次提问都从头跑一遍。分开看，每一步都不神秘。',
     phase1Tag: '阶段一 · 建库（离线，只做一次）',
     phase1: [
@@ -152,13 +153,13 @@ const C = {
     phase2Tag: '阶段二 · 问答（在线，每题跑一遍）',
     phase2: [
       <><b>问题向量化。</b>用户的问题用同一个 embedding 模型变成坐标。<span className="footnote">必须是同一个 —— 两套坐标系之间没法比距离。</span></>,
-      <><b>最近邻检索。</b>在向量库里找离问题最近的 top-k 个块，k 通常是个位数。<span className="footnote">“最近” = 语义最相关。这是按意思找，不是按字面找 —— 下一节会看到这件事的威力和软肋。</span></>,
+      <><b>最近邻检索。</b>在向量库里找离问题最近的 top-k 个块，k 通常是个位数。<span className="footnote">“最近” = 语义最相关。这是按意思找，不是按字面找 —— 后面「翻车现场」一节会看到这件事的威力和软肋。</span></>,
       <><b>拼装 prompt。</b>系统提示（“只根据下方资料回答，并注明出处”）＋命中的 k 块原文＋用户问题，拼成一个 prompt。<span className="footnote">上一课的口诀在这里落地：进窗的不是整个库，只是这 k 块。</span></>,
       <><b>生成回答。</b>模型读着窗内片段作答，按要求标出处。<span className="footnote">对模型来说，这只是一次普通的“带资料阅读理解”—— 它不知道向量库的存在，更没“学会”任何新知识。</span></>,
     ],
     twoPhaseAfter: <>最关键的一点值得单独画线：<b>整条流水线没改模型的任何一个参数。</b>知识冻结在参数里（第 12 课）、能变的只有窗内内容（第 17 课）—— RAG 完全顺着这两条铁律做事。所以严格说，RAG 没有“教会”模型什么，它只是给模型配了一位<b>非常会翻书的秘书</b>：每次提问，秘书把对的几页摊在模型面前。由此立刻得到两个推论：① 知识更新 = 换文档重建索引，分钟级生效；② 模型答完即忘，下一题秘书重新翻书。</>,
 
-    fineTitle: '📖 为什么不直接微调？算四笔账',
+    fineTitle: '为什么不直接微调？算四笔账',
     fineLead: '总有另一条路看起来更“彻底”：把公司文档拿去微调（第 13 课），让知识真正长进参数里 —— 一劳永逸，多好。但工程界在“知识注入”这件事上几乎一边倒选 RAG。账本摆开，四行看完：',
     fineHead: ['比什么', 'RAG · 外挂知识库', '微调 · 把知识练进参数'],
     fineRows: [
@@ -169,28 +170,29 @@ const C = {
     ],
     fineAfter: <>注意，这不是说微调没用 —— 微调的主场在<b>行为与风格</b>：让模型说话像客服、输出固定格式、熟悉行业黑话（第 13 课的本职工作）。一句话分工：<b>知识事实问 RAG，言行举止靠微调</b>，成熟系统经常两者并用 —— 微调教它“怎么答”，RAG 喂它“答什么”。</>,
 
-    failTitle: '🔧 工程师视角：三种翻车现场',
+    failTitle: '工程师视角：三种翻车现场',
     failLead: '流程图上的 RAG 人人会画，线上跑得稳的 RAG 凤毛麟角 —— 差距全在失败模式里。下面三种翻车现场，做 RAG 的工程师每天都在修：',
     fails: [
       { en: <>现场一 · 检索不准：<span className="hl">用户和文档不说同一种话</span>。用户问「电脑坏了找谁修？」，文档写的是「IT 设备故障请通过工单系统报修」—— 关键词一个都对不上。</>, zh: <>语义检索正是为此而生：「电脑坏了」和「设备故障报修」在向量空间里是近邻，<b>按意思能找到、按字面找不到</b>。但它也不万能 —— 在产品型号、人名、编号这类“字面必须精确”的查询上，语义检索反而常输给关键词搜索，所以成熟系统多用<b>混合检索（hybrid search）</b>（语义＋关键词各跑一遍再合并排序）。记住这条因果链：<b>检索拿错了页，后面的模型再强，也只能照着错页答。</b></> },
       { en: <>现场二 · 切块切碎语义：<span className="hl">一句话被拦腰截断</span>。原文是「年假 10 天（注：仅适用于工作满 5 年的员工）」，切块恰好从括号前断开 —— 检索只命中前半块，机器人自信回答「年假 10 天」。</>, zh: <>块是检索的最小单位，<b>切坏了，后面神仙难救</b>。三种常见病：句子被拦腰截断（如上）、限定条件和正文被切散、表格被切成无意义碎片。对策很朴素：按标题和段落边界切、相邻块留重叠、关键文档人工抽查切块结果 —— 不优雅，却是 RAG 工程里性价比最高的活。</> },
       { en: <>现场三 · 模型无视小抄：<span className="hl">片段就在窗里，它照样编</span>。片段明明写着「本产品不支持 Windows 7」，模型却热情回答「支持的，安装方法是……」。</>, zh: <>预训练的统计惯性（第 12 课）有时会压过窗内的事实；片段里没有答案时，模型也倾向于“友好地编一个”而不是认错。对策：系统提示写死「只根据资料回答，资料里没有就明说」、要求逐条标出处、把 temperature 调低（第 14 课）。但这些只能压低概率，<b>不能归零</b> —— 这正是出处必须可点开核查的原因。</> },
     ],
-    failAfter: <>三个现场分别对应管线的三段：检索、切块、生成 —— 修 RAG 的第一步永远是先定位翻车在哪一段。第 28 课《实战 RAG》会带你亲手写代码搭一个知识库，把这三个坑挨个踩一遍、再爬出来。</>,
+    failAfter: <>三个现场分别对应管线的三段：检索、切块、生成 —— 修 RAG 的第一步永远是先定位翻车在哪一段。第 28 课《实战 RAG》会带你亲手写代码搭一个知识库，把这三个坑挨个踩一遍、再爬出来；想进一步把玩具 RAG 升级成生产级，还可以去看选修专题《RAG 进阶三部曲》。</>,
 
-    demoSecTitle: '🎛️ 交互演示：把 RAG 管线亲手跑一遍',
+    demoSecTitle: '交互演示：把 RAG 管线亲手跑一遍',
     demoSecLead: '用一个具体场景走全程：把《员工手册》《报销制度》《考勤规定》三份文档建成知识库，然后问「年假有几天？」。连点「下一步」，看 6 步管线如何把一个问题变成一个带出处的回答 —— 尤其留意第 ④ 步：命中的三块里，有一块来自另一份文档。',
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       { bad: '上了 RAG，模型就“学会”了我的文档', good: '模型一个参数都没变 —— 只是答题时临时看了几页小抄，下一题就忘', why: <><b>病因：</b>把“答对了文档内容”误当成“学会了”。RAG 的全部“知识”都装在每次进窗的那几个片段里：回答一结束，窗一清，模型回到出厂状态（第 17 课：读完即忘）。一个拆穿它的实验：<b>把向量库删掉，它立刻“全忘”</b> —— 真学进参数的东西，是不会因为删个库就消失的。</> },
       { bad: '上了 RAG 就不会幻觉了，回答还带引用，可以放心抄', good: '检索错页、片段不全时照样编 —— 引用机制不是消灭幻觉，是让你能核查', why: <><b>病因：</b>把 RAG 当成了“幻觉杀毒软件”。它确实能压低幻觉 —— 因为给了模型可抄的材料 —— 但管线三段各有翻车方式：检索拿错页、切块丢了限定条件、模型无视小抄按旧知识作答。出处的真正价值是<b>可验证</b>：拿到带引用的回答，顺着出处点开原文核对一眼，永远胜过盲信任何 AI —— 这也是 RAG 比微调多给你的那份安全带，记得系上。</> },
+      { bad: '现在上下文窗口都有上百万 token 了，全塞进去就行，RAG 已经过时了', good: '长上下文适合一次深读几十页小文档；面对海量动态知识库、成本延迟与权限隔离，RAG 依然不可替代', why: <><b>病因：</b>只算了“装得下”，没算“划不划算、读不读得清”。几十页资料确实可以直接扔进长上下文，不再需要硬上 RAG；但企业知识库动辄上万份文档、实时更新、还要按人隔离权限，每轮全塞进去不仅极贵极慢，还会遭遇“中间遗忘”（第 17 课）。生产里两者往往是互补分工：RAG 先粗筛出相关片段，再交给长上下文精读 —— 详见选修《RAG 进阶 ③》。</> },
     ],
 
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: 'RAG 让模型“读得到”自家文档，但它本质还是在被动读资料、组织文字。如果用户问的是“今天北京天气怎样”“把这笔订单退掉”——答案不在任何文档里，而在一个需要实时调用的接口或动作里，RAG 也无能为力。下一课讲 Function Calling：教模型在合适的时候主动“伸手”调用外部工具，从“会说”跨到“会做”。',
     bridgeSteps: ['RAG：给模型外挂知识', '但它只会读资料、组织文字', '有些答案要靠实时动作', '下一课：Function Calling'],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       { q: '1. 公司今天上调了差旅报销标准。一个用 RAG 的客服机器人和一个把旧制度微调进参数的机器人，各自要做什么才能答对新标准？大概要多久？', a: <><b>RAG：</b>更新报销制度文档、重建（或增量更新）该文档的索引即可，<b>分钟级</b>生效 —— 模型本身不用碰。<b>微调：</b>要重新整理训练数据、再训练一轮、做回归测试防止“学新忘旧”，<b>天级起步</b>且需要专业团队。这正是“知识注入选 RAG”的第一笔账：知识会变，参数难改，文档好换。</> },
       { q: '2. 用户问“宠物能带进办公室吗”，知识库里明明有《办公场所管理规定》写着“禁止携带动物进入办公区”，机器人却回答“资料中没有相关规定”。猜两个最可能翻车的环节，并说说怎么排查。', a: <><b>环节一：检索不准。</b>“宠物”与“携带动物”虽然语义相近，但相似度可能仍排不进 top-k，于是该块没进窗。排查：看检索日志里实际命中了哪几块，试着调大 k 或换混合检索。<b>环节二：切块切碎。</b>这条规定可能和大量无关条文切在同一块里（语义被稀释），或者被拦腰截断。排查：直接搜库里包含“动物”的块。口诀：<b>先定位翻车在哪一段，再动手修</b>。</> },
@@ -200,17 +202,17 @@ const C = {
 
   en: {
     docs: [
-      { name: '📄 Employee Handbook', chunks: [
+      { name: 'Employee Handbook', chunks: [
         { t: 'Probation period: 3 months' },
         { t: '1 year of service: 5 days annual leave', src: 'Handbook §2' },
         { t: '5 years of service: 10 days annual leave', src: 'Handbook §3' },
       ] },
-      { name: '📄 Expense Policy', chunks: [
+      { name: 'Expense Policy', chunks: [
         { t: 'Taxi reimbursement requires a receipt' },
         { t: 'Travel lodging capped at ¥400/night' },
         { t: 'Travel meal allowance ¥30/day' },
       ] },
-      { name: '📄 Attendance Rules', chunks: [
+      { name: 'Attendance Rules', chunks: [
         { t: 'File leave in OA 3 days ahead', src: 'Attendance Rules §1' },
         { t: 'Over 30 min late counts as absence' },
         { t: '1 day overtime → 1 day time off' },
@@ -235,7 +237,7 @@ const C = {
       { t: 'An answer with sources', d: 'The model answers based on the snippets and marks their sources, so you can follow the citation to check the original — the key ability RAG adds over “asking naked.” Next question comes in? Rerun from step ③; the vector store needn’t be rebuilt; and the model has completely forgotten the question you just asked.' },
     ],
     svgAria: 'RAG pipeline demo: chunking documents, embedding into the store, retrieval hits, assembling the prompt, generating an answer with sources',
-    demoTitle: '🎛️ Interactive · The Full RAG Pipeline: from documents to a sourced answer',
+    demoTitle: 'Interactive · The Full RAG Pipeline: from documents to a sourced answer',
     demoHint: 'Blue = Handbook · Yellow = Expense Policy · Green = Attendance Rules · Red = user question',
     buildLabel: 'Build the store (offline · done once)',
     vectorDbLabel: 'Vector store · semantic map',
@@ -262,7 +264,7 @@ const C = {
     resetBtn: '↺ Reset',
     stepLabel: (step) => `Step ${step} / ${STEPS}`,
 
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       <>State the essence of RAG in one sentence: an open-book exam — the model doesn’t memorize your documents, it flips to the right pages on the spot while answering</>,
       <>Break the RAG pipeline into two lines: offline store-building (chunk → embed → index) and online Q&A (retrieve → assemble prompt → generate a sourced answer)</>,
@@ -270,7 +272,7 @@ const C = {
       <>Recognize three failure scenes: inaccurate retrieval, chunking that shreds meaning, and the model ignoring its cheat sheet — and understand “how can it still make things up after adding RAG”</>,
     ],
 
-    conceptTitle: '💡 Core Idea: an open-book exam — bring the cheat sheet, but you must find the page',
+    conceptTitle: 'Core Idea: an open-book exam — bring the cheat sheet, but you must find the page',
     conceptLead: 'The last line of the previous lesson was: “Putting the right information into the window beats stuffing all of it in.” This lesson covers the engineering system that automatically finds “the right information” and puts it into the window. First get the motivation straight — when you want AI to answer questions about your own documents, three walls stand in the way:',
     walls: [
       { label: 'Wall 1 · covered in Lesson 12', en: <>Knowledge has a <b>cutoff</b></>, zh: 'Once pre-training ends, the parameters are sealed. The world after the training cutoff — a product launched yesterday, a price changed this morning — is entirely unknown to the model.' },
@@ -282,7 +284,7 @@ const C = {
       { pill: 'pill-ink', tag: 'Intuitive approach', big: <>Make the AI “learn” my documents <span className="gap">→</span> training is too expensive, and stuffing everything into the window won’t fit</>, note: 'Both paths hit a wall: the parameters can’t be changed (Lesson 12), and the window can’t hold it or read it clearly (Lesson 17).' },
       { pill: 'pill-sage', tag: 'The real mainstream approach', big: <>Keep documents outside the window and <span className="hl">retrieve by question</span> <span className="gap">→</span> only put the few most relevant passages in each time</>, note: 'This is RAG: not one model parameter changes; what changes is only the in-window content fed to it each time.' },
     ],
-    ragDefEn: <>RAG = Retrieval-Augmented Generation, <span className="hl">retrieval-augmented generation</span> — use material retrieved (R) to augment (A) the model’s generation (G).</>,
+    ragDefEn: <>RAG = <span className="hl">Retrieval-Augmented Generation</span> — use material retrieved (R) to augment (A) the model’s generation (G).</>,
     ragDefZh: <>The most accurate analogy is an <b>open-book exam</b>: closed-book relies on memory (knowledge frozen in the parameters) and is doomed on new questions; open-book lets you bring a whole crate of material into the exam, but the exam is only two hours long — what decides your grade isn’t how much you brought, but <b>whether you can quickly flip to the right page</b>. “Flipping pages” is retrieval, and “organizing an answer from the material” is generation. The whole of RAG engineering, in one sentence: practice flipping through the book.</>,
     alreadyUsed: 'You’ve actually used RAG long ago — the product just didn’t show you the assembly line. Connect the everyday phenomena to the mechanism:',
     matchHead1: ['What you’ve seen in products', 'The same mechanism behind it'],
@@ -303,7 +305,7 @@ const C = {
         .
       </>
     ),
-    twoPhaseTitle: '📖 Two stages dissected: build the store first (offline), then answer (online)',
+    twoPhaseTitle: 'Two stages dissected: build the store first (offline), then answer (online)',
     twoPhaseLead: 'RAG isn’t some new model but a pipeline — two pipelines, to be precise: one offline, run once when building the store; one online, run from scratch on every question. Seen separately, every step is unmysterious.',
     phase1Tag: 'Stage 1 · Build the store (offline, done once)',
     phase1: [
@@ -315,13 +317,13 @@ const C = {
     phase2Tag: 'Stage 2 · Q&A (online, run per question)',
     phase2: [
       <><b>Embed the question.</b> The user’s question is turned into coordinates by the same embedding model.<span className="footnote">It must be the same one — you can’t compare distances between two coordinate systems.</span></>,
-      <><b>Nearest-neighbor retrieval.</b> Find the top-k chunks nearest the question in the vector store; k is usually a single digit.<span className="footnote">“Nearest” = most semantically relevant. This is finding by meaning, not by wording — the next section shows its power and its weakness.</span></>,
+      <><b>Nearest-neighbor retrieval.</b> Find the top-k chunks nearest the question in the vector store; k is usually a single digit.<span className="footnote">“Nearest” = most semantically relevant. This is finding by meaning, not by wording — the “failure scenes” section below shows its power and its weakness.</span></>,
       <><b>Assemble the prompt.</b> The system prompt (“answer only from the material below, and cite sources”) + the k hit chunks’ text + the user’s question are assembled into one prompt.<span className="footnote">The previous lesson’s motto lands here: what enters the window isn’t the whole store, just these k chunks.</span></>,
       <><b>Generate the answer.</b> The model answers while reading the in-window snippets and cites sources as required.<span className="footnote">To the model, this is just an ordinary “reading comprehension with reference material” — it doesn’t know the vector store exists, and hasn’t “learned” any new knowledge.</span></>,
     ],
     twoPhaseAfter: <>The most crucial point deserves its own underline: <b>the whole pipeline changed none of the model’s parameters.</b> Knowledge is frozen in the parameters (Lesson 12), and only the in-window content can change (Lesson 17) — RAG works fully along these two iron laws. So strictly speaking, RAG “taught” the model nothing; it just gave the model a <b>secretary who’s very good at flipping pages</b>: on every question, the secretary spreads the right pages in front of the model. Two corollaries follow immediately: ① knowledge update = swap documents and rebuild the index, effective in minutes; ② the model forgets right after answering, and the secretary flips the book anew for the next question.</>,
 
-    fineTitle: '📖 Why not just fine-tune? Tally four accounts',
+    fineTitle: 'Why not just fine-tune? Tally four accounts',
     fineLead: 'There’s always another path that looks more “thorough”: take the company documents and fine-tune (Lesson 13), so the knowledge truly grows into the parameters — solved once and for all, how nice. But on the matter of “knowledge injection,” the engineering world nearly unanimously picks RAG. Lay out the ledger; four rows say it all:',
     fineHead: ['Compare on', 'RAG · external knowledge base', 'Fine-tuning · train knowledge into parameters'],
     fineRows: [
@@ -332,28 +334,29 @@ const C = {
     ],
     fineAfter: <>Note, this doesn’t mean fine-tuning is useless — fine-tuning’s home turf is <b>behavior and style</b>: making the model talk like a support agent, output a fixed format, know the industry’s jargon (Lesson 13’s actual job). The division of labor in one sentence: <b>ask RAG for knowledge and facts, rely on fine-tuning for conduct and manner</b>; mature systems often use both — fine-tuning teaches it “how to answer,” RAG feeds it “what to answer.”</>,
 
-    failTitle: '🔧 An engineer’s view: three failure scenes',
+    failTitle: 'An engineer’s view: three failure scenes',
     failLead: 'Everyone can draw RAG on a flowchart; RAG that runs steadily in production is rare — the gap is all in the failure modes. The three failure scenes below are what RAG engineers fix every day:',
     fails: [
       { en: <>Scene 1 · inaccurate retrieval: <span className="hl">the user and the document don’t speak the same language</span>. The user asks “Who do I find to fix my broken computer?”, the document says “For IT equipment faults, report via the ticketing system” — not a single keyword matches.</>, zh: <>Semantic retrieval is born for exactly this: “broken computer” and “equipment fault report” are neighbors in vector space — <b>found by meaning, not by wording</b>. But it isn’t omnipotent — on queries where “wording must be exact,” like product models, names, and numbers, semantic retrieval often loses to keyword search, so mature systems mostly use <b>hybrid retrieval</b> (run semantic and keyword each, then merge and re-rank). Remember this causal chain: <b>if retrieval grabs the wrong page, no matter how strong the model is, it can only answer from the wrong page.</b></> },
       { en: <>Scene 2 · chunking shreds meaning: <span className="hl">a sentence is cut in half</span>. The original reads “10 days annual leave (note: applies only to employees with 5+ years of service),” and chunking happens to break right before the parenthesis — retrieval hits only the first half, and the bot confidently answers “10 days annual leave.”</>, zh: <>The chunk is the smallest unit of retrieval; <b>chunk it wrong and even a deity can’t save what follows</b>. Three common ailments: a sentence cut in half (as above), a qualifying condition split off from the main text, and a table chopped into meaningless fragments. The remedy is plain: split along heading and paragraph boundaries, overlap adjacent chunks, and manually spot-check chunking results on key documents — inelegant, but the highest-ROI work in RAG engineering.</> },
       { en: <>Scene 3 · the model ignores its cheat sheet: <span className="hl">the snippet is right there in the window, yet it makes things up</span>. The snippet plainly says “this product does not support Windows 7,” yet the model enthusiastically answers “It does; the installation method is…”.</>, zh: <>Pre-training’s statistical inertia (Lesson 12) sometimes overrides the facts in the window; when the snippet has no answer, the model also tends to “helpfully make one up” rather than admit it doesn’t know. Remedies: hard-code the system prompt to “answer only from the material; if it’s not there, say so,” require citing sources line by line, and lower the temperature (Lesson 14). But these only lower the probability, <b>not to zero</b> — which is exactly why sources must be clickable for verification.</> },
     ],
-    failAfter: <>The three scenes map respectively to three segments of the pipeline: retrieval, chunking, generation — the first step in fixing RAG is always to locate which segment failed. Lesson 28, “RAG in Practice,” walks you through writing code to build a knowledge base by hand, stepping into all three pits one by one and climbing back out.</>,
+    failAfter: <>The three scenes map respectively to three segments of the pipeline: retrieval, chunking, generation — the first step in fixing RAG is always to locate which segment failed. Lesson 28, “RAG in Practice,” walks you through writing code to build a knowledge base by hand, stepping into all three pits one by one and climbing back out; to upgrade toy RAG to production grade, see the elective “Advanced RAG Trilogy.”</>,
 
-    demoSecTitle: '🎛️ Interactive Demo: run the RAG pipeline yourself',
+    demoSecTitle: 'Interactive Demo: run the RAG pipeline yourself',
     demoSecLead: 'Walk through the whole thing with a concrete scenario: build a knowledge base from three documents — Employee Handbook, Expense Policy, Attendance Rules — then ask “How many days of annual leave?” Keep clicking “Next” and watch how the 6-step pipeline turns a question into a sourced answer — especially note step ④: among the three hit chunks, one comes from another document.',
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       { bad: 'Adding RAG means the model “learned” my documents', good: 'Not one model parameter changed — it just glanced at a few cheat-sheet pages while answering, and forgets by the next question', why: <><b>Cause:</b> mistaking “answered the document’s content correctly” for “learned it.” All of RAG’s “knowledge” lives in those few snippets that enter the window each time: once the answer ends and the window clears, the model returns to its factory state (Lesson 17: read and forget). An experiment that exposes it: <b>delete the vector store and it instantly “forgets everything”</b> — what truly learns into the parameters doesn’t vanish just because you delete a store.</> },
       { bad: 'With RAG there are no more hallucinations, the answers even come with citations, so I can copy them with peace of mind', good: 'It still makes things up when retrieval hits the wrong page or the snippet is incomplete — the citation mechanism doesn’t eliminate hallucination, it lets you verify', why: <><b>Cause:</b> treating RAG as “hallucination antivirus.” It does lower hallucination — because it gives the model material to copy from — but each of the pipeline’s three segments has its own way of failing: retrieval grabs the wrong page, chunking loses the qualifying condition, the model ignores the cheat sheet and answers from old knowledge. The real value of sources is that they’re <b>verifiable</b>: with a cited answer in hand, following the source to glance at the original always beats blindly trusting any AI — this is the extra seatbelt RAG gives you over fine-tuning; remember to buckle up.</> },
+      { bad: 'Context windows hold millions of tokens now — just stuff everything in; RAG is obsolete', good: 'Long context works great for reading a few dozen pages deeply; for massive, fast-changing, permissioned knowledge bases, RAG remains irreplaceable', why: <><b>Cause:</b> counting only “does it fit,” not “is it affordable, fast, and accurate.” A few dozen pages really can go straight into long context without heavy RAG; but enterprise knowledge bases span tens of thousands of live documents with per-user access controls — stuffing them in every turn is costly, slow, and vulnerable to “lost in the middle” (Lesson 17). In production the two complement each other: RAG filters to the relevant passages, long context reads them deeply (detailed in Elective “Advanced RAG ③”).</> },
     ],
 
-    bridgeTitle: '➡️ How This Leads to Lesson 19',
+    bridgeTitle: 'How This Leads to Lesson 19',
     bridgeLead: 'RAG lets the model "read" your own documents, but at heart it\'s still passively reading material and organizing words. If a user asks "what\'s the weather in Beijing today" or "cancel this order" — the answer isn\'t in any document, but in an API or action that must be called in real time, and RAG can\'t help. The next lesson covers Function Calling: teaching the model to reach out and call external tools at the right moment, crossing from "talking" to "doing."',
     bridgeSteps: ['RAG: bolt knowledge onto the model', 'But it only reads & organizes text', 'Some answers need real-time action', 'Next: Function Calling'],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       { q: '1. The company raised its travel-reimbursement standard today. What must a RAG-based support bot and a bot that fine-tuned the old policy into its parameters each do to answer the new standard correctly? And roughly how long does it take?', a: <><b>RAG:</b> just update the expense-policy document and rebuild (or incrementally update) that document’s index — effective in <b>minutes</b>; the model itself isn’t touched. <b>Fine-tuning:</b> you must re-prepare training data, run another round of training, and do regression testing to prevent “learning the new and forgetting the old” — <b>days at a minimum</b>, and it needs a specialist team. This is exactly the first account of “pick RAG for knowledge injection”: knowledge changes, parameters are hard to change, documents are easy to swap.</> },
       { q: '2. A user asks “Can I bring pets into the office,” the knowledge base clearly has an “Office Premises Rules” saying “animals are prohibited in the office area,” yet the bot answers “no relevant rule found in the material.” Guess the two most likely failing segments, and explain how to investigate.', a: <><b>Segment 1: inaccurate retrieval.</b> Although “pet” and “bring animals” are semantically close, the similarity may still not rank into the top-k, so that chunk never entered the window. Investigate: look at which chunks the retrieval log actually hit, try raising k or switching to hybrid retrieval. <b>Segment 2: chunking shredding.</b> This rule may be chunked together with a lot of unrelated clauses (its meaning diluted), or cut in half. Investigate: directly search the store for chunks containing “animal.” The motto: <b>locate which segment failed first, then fix it</b>.</> },
@@ -365,7 +368,8 @@ const C = {
 function tf(x, y) { return { transform: `translate(${x}px,${y}px)` } }
 
 function RagDemo({ c }) {
-  const [step, setStep] = useState(0)
+  const player = usePlayer({ count: STEPS, interval: 3000 })
+  const { step } = player
 
   // 把几何与当前语言文本合并成块/点列表（确定性，渲染前算好）
   const CHUNKS = []
@@ -384,7 +388,7 @@ function RagDemo({ c }) {
   const docTitleY = DOC_GEO.map((d, i) => ({ name: c.docs[i].name, y: d.y + 10 }))
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -404,13 +408,13 @@ function RagDemo({ c }) {
               </g>
               {/* 命中连线 */}
               <g className="rag-anim" style={{ opacity: step >= 4 ? 1 : 0 }}>
-                {HITS.map((h, i) => <line key={i} x1={STAR[0]} y1={STAR[1]} x2={h.dotPos[0]} y2={h.dotPos[1]} stroke="var(--terracotta)" strokeWidth="1.5" strokeDasharray="4 3" />)}
+                {HITS.map((h, i) => <line key={i} className={step === 4 ? 'flow-dash' : undefined} x1={STAR[0]} y1={STAR[1]} x2={h.dotPos[0]} y2={h.dotPos[1]} stroke="var(--terracotta)" strokeWidth="1.5" strokeDasharray="4 3" />)}
               </g>
               {/* 文档标题 */}
               {docTitleY.map((d, i) => <text key={i} x="16" y={d.y} fontSize="11" fontWeight="700" fill="var(--fg-0)">{d.name}</text>)}
               {/* 块条 */}
               {CHUNKS.map((ch, i) => (
-                <g key={i} className={`rag-chunk rag-anim c-${ch.color}${step >= 1 ? ' on' : ''}`} style={tf(16, step >= 1 ? ch.spreadY : ch.packedY)}>
+                <g key={i} className={`rag-chunk rag-anim c-${ch.color}${step >= 1 ? ' on' : ''}`} style={{ ...tf(16, step >= 1 ? ch.spreadY : ch.packedY), transitionDelay: `${(i % 3) * 70}ms` }}>
                   <rect x="0" y="0" width="148" height="22" rx="4" />
                   <text x="7" y="15" fontSize="9.5">{ch.t}</text>
                 </g>
@@ -421,7 +425,7 @@ function RagDemo({ c }) {
                 const p = inMap ? ch.dotPos : ch.dotFrom
                 const op = !inMap ? 0 : step >= 4 && !ch.hit ? 0.3 : 1
                 return (
-                  <g key={i} className={`rag-dot rag-anim${step >= 4 && ch.hit ? ' hit' : ''}`} style={{ ...tf(p[0], p[1]), opacity: op }}>
+                  <g key={i} className={`rag-dot rag-anim${step >= 4 && ch.hit ? ' hit' : ''}`} style={{ ...tf(p[0], p[1]), opacity: op, transitionDelay: step === 2 ? `${i * 60}ms` : '0ms' }}>
                     <circle cx="0" cy="0" r="5" fill={`var(--${ch.color})`} />
                   </g>
                 )
@@ -456,7 +460,7 @@ function RagDemo({ c }) {
               </g>
               {/* 飞入的填充块 */}
               {FILLS.map((f, i) => (
-                <g key={i} className="rag-anim" style={{ ...tf(...(step >= 5 ? f.home : f.dotPos)), opacity: step >= 5 ? 1 : 0 }}>
+                <g key={i} className="rag-anim" style={{ ...tf(...(step >= 5 ? f.home : f.dotPos)), opacity: step >= 5 ? 1 : 0, transitionDelay: step === 5 ? `${i * 110}ms` : '0ms' }}>
                   <rect x="0" y="0" width="202" height="30" rx="6" fill={`var(--${f.color}-bg)`} stroke={`var(--${f.color})`} strokeWidth="1" />
                   <text x="7" y="13" fontSize="9" fontWeight="600" fill="var(--fg-0)">{f.t}</text>
                   <text x="7" y="25" fontSize="8.5" fill="var(--fg-2)">—— {f.src}</text>
@@ -477,17 +481,15 @@ function RagDemo({ c }) {
                 <text x="500" y="398" fontSize="9.5" fill="var(--sky)">{c.answerSrc2}</text>
               </g>
             </svg>
-            <div className="rag-caption">{c.caps[step]}</div>
+            <div key={step} className="rag-caption swap-in">{c.caps[step]}</div>
           </div>
         </div>
         <div className="demo-side">
-          <div className="chips">
-            <button className="chip" disabled={step >= STEPS} onClick={() => setStep((s) => Math.min(STEPS, s + 1))}>{c.nextBtn}</button>
-            <button className="chip" onClick={() => setStep(0)}>{c.resetBtn}</button>
-            <span className="footnote" style={{ alignSelf: 'center' }}>{c.stepLabel(step)}</span>
-          </div>
-          <h4 style={{ marginTop: 14 }}>{c.info[step].t}</h4>
-          <p>{c.info[step].d}</p>
+          <Stepper player={player} />
+          <Swap id={step}>
+            <h4 style={{ marginTop: 14 }}>{c.info[step].t}</h4>
+            <p>{c.info[step].d}</p>
+          </Swap>
         </div>
       </div>
     </div>

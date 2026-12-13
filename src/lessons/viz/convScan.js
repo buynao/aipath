@@ -1,7 +1,7 @@
 // ============================================================
 // 卷积扫描演示控制器（canvas，框架无关）
 //   createConvScan(canvas, { onStatus, onPlaying, lang })
-//   → { selectKernel, togglePlay, step, reset, setLang, dispose }
+//   → { selectKernel, prime, pause, togglePlay, step, reset, setLang, dispose }
 // React 负责核的选择/按钮/文案；控制器负责画布绘制与逐格扫描。
 // lang 'zh' | 'en'，默认 'zh'，可通过 setLang 实时切换（仅重渲文案，不重置扫描）。
 // ============================================================
@@ -119,7 +119,9 @@ export function createConvScan(canvas, { onStatus, onPlaying, lang: lang0 }) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   }
 
-  let cur = 'h', pos = -1, playing = false, timer = null
+  // pos：已算完的最后一格；fpos：连续的“探测器位置”，小数部分让窗口在格子之间平滑滑动
+  let cur = 'h', pos = -1, fpos = -1, playing = false, raf = 0, lastT = 0
+  const SPEED = 11 // 每秒扫过的格数
   let fmap = new Array(M * M).fill(null)
 
   function convAt(idx) {
@@ -155,13 +157,19 @@ export function createConvScan(canvas, { onStatus, onPlaying, lang: lang0 }) {
       ctx.fillRect(IX + j * IC + 0.5, IY + i * IC + 0.5, IC - 1, IC - 1)
     }
 
+    // 同一行内窗口随 fpos 的小数部分滑向下一格；换行时直接跳到行首
+    const frac = playing && c < M - 1 ? Math.max(0, Math.min(1, fpos - pos)) : 0
+    const wc = c + frac
     if (has) {
+      ctx.fillStyle = colors.accent; ctx.globalAlpha = 0.1
+      ctx.fillRect(IX + wc * IC + 1, IY + r * IC + 1, IC * K - 2, IC * K - 2)
+      ctx.globalAlpha = 1
       ctx.strokeStyle = colors.accent; ctx.lineWidth = 2.5
-      ctx.strokeRect(IX + c * IC + 1, IY + r * IC + 1, IC * K - 2, IC * K - 2)
+      ctx.strokeRect(IX + wc * IC + 1, IY + r * IC + 1, IC * K - 2, IC * K - 2)
       ctx.globalAlpha = 0.3; ctx.lineWidth = 1
       ctx.beginPath()
-      ctx.moveTo(IX + (c + K) * IC, IY + r * IC); ctx.lineTo(KX, KY)
-      ctx.moveTo(IX + (c + K) * IC, IY + (r + K) * IC); ctx.lineTo(KX, KY + KC * K)
+      ctx.moveTo(IX + (wc + K) * IC, IY + r * IC); ctx.lineTo(KX, KY)
+      ctx.moveTo(IX + (wc + K) * IC, IY + (r + K) * IC); ctx.lineTo(KX, KY + KC * K)
       ctx.stroke(); ctx.globalAlpha = 1
     }
 
@@ -194,7 +202,13 @@ export function createConvScan(canvas, { onStatus, onPlaying, lang: lang0 }) {
       ctx.fillRect(OX + j * OC + 0.5, OY + i * OC + 0.5, OC - 1, OC - 1)
     }
     if (has) {
-      ctx.strokeStyle = colors.accent; ctx.lineWidth = 2
+      // 输出端：从卷积核引一条线到刚写入的那一格
+      ctx.strokeStyle = colors.accent; ctx.globalAlpha = 0.3; ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(KX + KC * K, KY); ctx.lineTo(OX + c * OC, OY + r * OC)
+      ctx.moveTo(KX + KC * K, KY + KC * K); ctx.lineTo(OX + c * OC, OY + (r + 1) * OC)
+      ctx.stroke(); ctx.globalAlpha = 1
+      ctx.lineWidth = 2
       ctx.strokeRect(OX + c * OC + 1, OY + r * OC + 1, OC - 2, OC - 2)
     }
   }
@@ -208,24 +222,45 @@ export function createConvScan(canvas, { onStatus, onPlaying, lang: lang0 }) {
   function setPlaying(v) { playing = v; onPlaying(v) }
   function stop() {
     setPlaying(false)
-    if (timer) { clearInterval(timer); timer = null }
+    if (raf) { cancelAnimationFrame(raf); raf = 0 }
+    fpos = pos
   }
   function step() {
     if (pos >= M * M - 1) { stop(); return }
     pos++
+    fpos = pos
     fmap[pos] = convAt(pos)
     draw(); setStatus()
     if (pos >= M * M - 1) stop()
   }
   function resetMap() {
     pos = -1
+    fpos = -1
     fmap = new Array(M * M).fill(null)
     draw(); setStatus()
+  }
+  function frame(t) {
+    raf = 0
+    if (!playing) return
+    fpos += (Math.min(64, t - lastT) * SPEED) / 1000
+    lastT = t
+    let moved = false
+    while (pos < Math.floor(fpos) && pos < M * M - 1) {
+      pos++
+      fmap[pos] = convAt(pos)
+      moved = true
+    }
+    if (pos >= M * M - 1) { stop(); draw(); setStatus(); return }
+    draw()
+    if (moved) setStatus()
+    raf = requestAnimationFrame(frame)
   }
   function play() {
     if (pos >= M * M - 1) resetMap()
     setPlaying(true)
-    timer = setInterval(step, 80)
+    lastT = performance.now()
+    if (pos < 0) fpos = -0.001
+    raf = requestAnimationFrame(frame)
   }
   function finish() {
     for (let i = 0; i < M * M; i++) fmap[i] = convAt(i)
@@ -247,7 +282,15 @@ export function createConvScan(canvas, { onStatus, onPlaying, lang: lang0 }) {
       if (reduceMotion) finish()
       else { resetMap(); play() }
     },
-    togglePlay() { playing ? stop() : play() },
+    // 只画出初始画面、不开始扫描（等演示滚进视口再播）
+    prime(key) {
+      cur = key
+      stop()
+      if (reduceMotion) finish()
+      else resetMap()
+    },
+    pause() { if (playing) { stop(); draw() } },
+    togglePlay() { playing ? (stop(), draw()) : play() },
     step() { stop(); step() },
     reset() { stop(); resetMap() },
     // 切换语言：仅更新 lang 并用新语言重渲画布文案与状态行，

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, QuizItem, DeepDive } from '../components/ui.jsx'
+import { Swap, Num, useSweep, PlayChip } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // ============================================================
@@ -18,7 +19,7 @@ const TOK_PER_ROUND = 2000 // 单轮新增上下文 token(示意)
 const C = {
   zh: {
     // ---- 核心概念 ----
-    conceptTitle: '💡 核心概念:护城河不在模型,在上下文',
+    conceptTitle: '核心概念:护城河不在模型,在上下文',
     conceptLead: '2025 年 3 月,一个叫 Manus 的「通用 AI Agent」突然刷屏:它能像数字员工一样,给个目标就自己筛简历、做调研、写网站,邀请码一度被炒到上万元。第一反应几乎人人相同 —— 它背后一定藏着某个我们还不知道的超强模型。但真相恰恰相反,也正是这一课最值钱的地方 ——',
     contrastTag1: '直觉印象',
     contrastBig1: <>Manus 这么强,一定<span className="gap">用了某个秘密的超强模型</span></>,
@@ -29,7 +30,7 @@ const C = {
     exampleEn: <>官方把这套哲学浓缩成一句标语:<span className="hl">Less structure, more intelligence(少结构,多智能)</span>。它刻意不去堆复杂架构,而是把心思全花在「每一轮该把哪些信息、以什么顺序放进上下文窗口」。</>,
     exampleZh: <>这正好接上 L20 那句最重要的话:<b>模型在自己的足迹上持续决策</b>。Manus 没改造模型的大脑,它只是把「足迹」(也就是上下文)经营到了工业级。</>,
     // ---- 背景事实 ----
-    factsTitle: '🧩 先认清 Manus:四张事实卡',
+    factsTitle: '先认清 Manus:四张事实卡',
     factsLead: '动手拆原理前,先用四张经过核实的卡片,把这个产品的底细摆清楚 —— 后面六条经验,都是从这些约束里逼出来的:',
     facts: [
       { label: '出身 · 2025/3', term: <><b>蝴蝶效应</b> 出品</>, body: <>开发商蝴蝶效应(Butterfly Effect),与浏览器插件 Monica 同一团队;肖弘任 CEO,<b>季逸超(Peak)任首席科学家</b>。2025 年 3 月以邀请制内测亮相。</> },
@@ -46,7 +47,7 @@ const C = {
       </>
     ),
     // ---- 六条经验 ----
-    lessonsTitle: '📖 六条实战经验:Manus 是怎么经营上下文的',
+    lessonsTitle: '六条实战经验:Manus 是怎么经营上下文的',
     lessonsLead: 'Manus 联合创始人季逸超在官方博客里,把团队反复重写过几次架构后沉淀的经验,总结成六条。下面每一条都配一个生活类比 —— 你会发现,它们全都绕着同一个目标转:让上下文又稳、又准、又便宜。',
     lessons: [
       { n: '01', term: '围绕 KV-Cache 设计:前缀要稳', tag: '省钱',
@@ -81,10 +82,10 @@ const C = {
       </>
     ),
     // ---- 交互演示 ----
-    demoSecTitle: '🎛️ 交互演示:一个时间戳,凭什么贵这么多',
+    demoSecTitle: '交互演示:一个时间戳,凭什么贵这么多',
     demoSecLead: '把第一条经验玩成手感。下面模拟 Manus 跑一个长任务:你能拨动「前缀是否稳定」「工具是否中途改动」两个开关,再拖动心跳轮数,实时看缓存命中率、有效单价和总账单怎么跳变。记住那条铁律:缓存命中 $0.30 / 未命中 $3.00 每百万 token —— 相差 10 倍。',
     demo: {
-      title: '🎛️ KV-Cache 命中率 · 成本演示',
+      title: 'KV-Cache 命中率 · 成本演示',
       hint: '命中 $0.30 vs 未命中 $3.00 / 百万 token(10×)',
       tgPrefixLabel: 'Prompt 前缀',
       tgPrefixStable: '✓ 稳定(只追加)',
@@ -106,18 +107,18 @@ const C = {
       note: '(价格与命中率为教学示意,10 倍价差参考主流厂商的缓存定价;真实命中率随实现而变,但「前缀一变、缓存作废」的机制是通用的。)',
     },
     // ---- 交互演示 2:lost-in-the-middle ----
-    lostSecTitle: '🎛️ 交互演示 2:目标是怎么被「挤到中间」弄丢的',
+    lostSecTitle: '交互演示 2:目标是怎么被「挤到中间」弄丢的',
     lostSecLead: '再把第四条经验玩成手感。任务每跑一轮,足迹就往上下文里追加一段,最初的目标被越挤越深 —— 拖动轮数,看目标在注意力里怎么变淡;再打开「todo.md 复述」,看 Manus 怎么用最朴素的办法把它救回来。',
     lost: {
-      title: '🎛️ lost-in-the-middle · 复述演示',
+      title: 'lost-in-the-middle · 复述演示',
       hint: '拖动轮数 · 开关复述,看目标注意力',
       reciteLabel: 'todo.md 复述',
       reciteOff: '✗ 不复述',
       reciteOn: '✓ 每轮重写、推到末尾',
       roundsLabel: (r) => `已跑轮数:${r}`,
-      sysBlock: '⚙️ 系统提示+工具',
-      goalBlock: '🎯 最初目标',
-      todoBlock: '📝 todo.md',
+      sysBlock: '系统提示+工具',
+      goalBlock: '最初目标',
+      todoBlock: 'todo.md',
       recentZone: '虚线框 = 最近注意力区 →',
       statDepth: '目标距末尾',
       statAttn: '目标注意力(示意)',
@@ -129,7 +130,7 @@ const C = {
       note: '(示意:真实注意力还有「开头较强、中间最弱」的 U 形效应,这里聚焦「离末尾越远越容易被忽略」这一面。)',
     },
     // ---- 常见误区 ----
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: 'Manus 这么强,一定是偷偷用了某个比 GPT、Claude 更强的秘密模型',
@@ -143,7 +144,7 @@ const C = {
       },
     ],
     // ---- 小练习 ----
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 为什么 Manus 连「在 prompt 开头放上当前时间」这种小事都坚决避免?用 KV-Cache 解释。',
@@ -163,14 +164,14 @@ const C = {
       },
     ],
     // ---- 番外·第一篇收尾 ----
-    finalTitle: '🔭 番外·第一篇:看懂上下文工程,你就看懂了下一个 Manus',
+    finalTitle: '番外·第一篇:看懂上下文工程,你就看懂了下一个 Manus',
     finalP1: <>这是「番外篇」的第一篇 —— 主课 30 讲带你从一个神经元一路走到亲手构建应用,而番外要做的,是把这些原理放到真实世界的明星产品上验货。Manus 交出的第一个结论是:<b>当顶尖模型变成人人可用的公共电力,真正的差距,落在你怎么把上下文喂给它。</b></>,
     finalP2: <>这正是 L20 那句洞察的工业级回响 —— <b>模型在自己的足迹上持续决策</b>,而上下文工程,就是经营这串足迹的手艺。往后你再看任何一个刷屏的 Agent 新品,都能一眼穿过营销话术,问出对的问题:它的前缀稳不稳?错误留不留?目标会不会被挤掉?番外篇下一站是 <b>Cursor</b> —— 那个天天帮无数人写代码的编辑器,看它怎么把 RAG、自研小模型和推理加速,拧成另一条「模型之外的护城河」。</>,
   },
 
   en: {
     // ---- Core Idea ----
-    conceptTitle: '💡 Core Idea: the moat isn\'t the model, it\'s the context',
+    conceptTitle: 'Core Idea: the moat isn\'t the model, it\'s the context',
     conceptLead: 'In March 2025 a "general AI agent" called Manus suddenly took over everyone\'s feed: hand it a goal and, like a digital employee, it would screen résumés, run research, and build websites on its own — invite codes were once scalped for thousands of dollars. Nearly everyone\'s first reaction was the same — there must be some super-powerful model we don\'t know about behind it. But the truth is exactly the opposite, and that\'s where this lesson earns its keep —',
     contrastTag1: 'Gut impression',
     contrastBig1: <>Manus is this good, it must<span className="gap">use some secret super-model</span></>,
@@ -181,7 +182,7 @@ const C = {
     exampleEn: <>The team distills this philosophy into one slogan:<span className="hl">Less structure, more intelligence</span>. It deliberately avoids piling on complex architecture, pouring its effort instead into "which information, in what order, goes into the context window each round."</>,
     exampleZh: <>This connects right back to the key line of L20: <b>the model keeps deciding on top of its own footprint</b>. Manus didn\'t remodel the model\'s brain; it just engineered that "footprint" — the context — to an industrial grade.</>,
     // ---- Facts ----
-    factsTitle: '🧩 Know Manus First: four fact cards',
+    factsTitle: 'Know Manus First: four fact cards',
     factsLead: 'Before taking the principles apart, four verified cards to lay out what this product actually is — the six lessons that follow are all forced out of these constraints:',
     facts: [
       { label: 'Origin · 2025/3', term: <>By <b>Butterfly Effect</b></>, body: <>The maker is Butterfly Effect, the same team behind the browser extension Monica; Xiao Hong is CEO, <b>Yichao "Peak" Ji is Chief Scientist</b>. Debuted as an invite-only beta in March 2025.</> },
@@ -197,7 +198,7 @@ const C = {
       </>
     ),
     // ---- Six lessons ----
-    lessonsTitle: '📖 Six Hands-On Lessons: how Manus engineers its context',
+    lessonsTitle: 'Six Hands-On Lessons: how Manus engineers its context',
     lessonsLead: 'In the official blog, Manus co-founder Yichao Ji distills the experience his team accreted after rebuilding the architecture several times into six lessons. Each one below comes with an everyday analogy — and you\'ll notice they all orbit the same goal: keep the context stable, sharp, and cheap.',
     lessons: [
       { n: '01', term: 'Design around the KV-cache: keep the prefix stable', tag: 'cheaper',
@@ -232,10 +233,10 @@ const C = {
       </>
     ),
     // ---- Interactive demo ----
-    demoSecTitle: '🎛️ Interactive Demo: how can one timestamp cost so much more',
+    demoSecTitle: 'Interactive Demo: how can one timestamp cost so much more',
     demoSecLead: 'Turn the first lesson into a feel. Below simulates Manus running a long task: flip the two switches — "is the prefix stable" and "do tools change mid-task" — then drag the heartbeat rounds, and watch the cache hit rate, effective unit price, and total bill jump in real time. Remember the iron rule: cache hit $0.30 / miss $3.00 per million tokens — a 10x gap.',
     demo: {
-      title: '🎛️ KV-Cache Hit Rate · Cost Demo',
+      title: 'KV-Cache Hit Rate · Cost Demo',
       hint: 'hit $0.30 vs miss $3.00 / M tokens (10x)',
       tgPrefixLabel: 'Prompt prefix',
       tgPrefixStable: '✓ Stable (append-only)',
@@ -257,18 +258,18 @@ const C = {
       note: '(Prices and hit rates are illustrative; the 10x gap mirrors mainstream providers\' cache pricing. Real hit rates vary by implementation, but "prefix changes, cache dies" is universal.)',
     },
     // ---- Interactive demo 2: lost-in-the-middle ----
-    lostSecTitle: '🎛️ Interactive Demo 2: how the goal gets "squeezed into the middle" and lost',
+    lostSecTitle: 'Interactive Demo 2: how the goal gets "squeezed into the middle" and lost',
     lostSecLead: 'Now turn the fourth lesson into a feel. Every round appends another chunk of footprint to the context, burying the original goal deeper and deeper — drag the rounds and watch the goal fade in the model\'s attention; then switch on "todo.md recitation" and watch Manus rescue it with the plainest trick in the book.',
     lost: {
-      title: '🎛️ Lost-in-the-Middle · Recitation Demo',
+      title: 'Lost-in-the-Middle · Recitation Demo',
       hint: 'drag rounds · toggle recitation, watch goal attention',
       reciteLabel: 'todo.md recitation',
       reciteOff: '✗ no recitation',
       reciteOn: '✓ rewrite & push to the end each round',
       roundsLabel: (r) => `Rounds run: ${r}`,
-      sysBlock: '⚙️ system prompt + tools',
-      goalBlock: '🎯 original goal',
-      todoBlock: '📝 todo.md',
+      sysBlock: 'system prompt + tools',
+      goalBlock: 'original goal',
+      todoBlock: 'todo.md',
       recentZone: 'dashed box = recent attention zone →',
       statDepth: 'Goal distance from end',
       statAttn: 'Goal attention (illustrative)',
@@ -280,7 +281,7 @@ const C = {
       note: '(Illustrative: real attention also shows a U-shape — stronger at the start, weakest in the middle; here we focus on "the farther from the end, the easier to ignore.")',
     },
     // ---- Misconceptions ----
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'Manus is this strong, it must secretly use some model more powerful than GPT or Claude',
@@ -294,7 +295,7 @@ const C = {
       },
     ],
     // ---- Quiz ----
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. Why does Manus firmly avoid even something as small as "putting the current time at the start of the prompt"? Explain with the KV-cache.',
@@ -314,7 +315,7 @@ const C = {
       },
     ],
     // ---- Extras · Part One closing ----
-    finalTitle: '🔭 Extras · Part One: understand context engineering and you understand the next Manus',
+    finalTitle: 'Extras · Part One: understand context engineering and you understand the next Manus',
     finalP1: <>This is the first piece of "Extras" — the main 30 lessons carried you from a single neuron all the way to building your own apps; what the extras do is stress-test those principles against real-world star products. Manus's first takeaway: <b>once top models become electricity anyone can use, the real gap lies in how you feed them context.</b></>,
     finalP2: <>This is the industrial-grade echo of L20's insight — <b>the model keeps deciding on top of its own footprint</b>, and context engineering is the craft of curating that footprint. From now on, whenever some viral agent product appears, you can see straight through the marketing and ask the right questions: is its prefix stable? does it keep errors? can its goal get squeezed out? Next stop in the extras: <b>Cursor</b> — the editor that codes alongside millions every day — and how it winds RAG, in-house small models, and inference acceleration into another "moat outside the model."</>,
   },
@@ -325,7 +326,10 @@ function KvCacheDemo({ c }) {
   const d = c.demo
   const [stamp, setStamp] = useState(false) // 开头放时间戳 → 前缀不稳
   const [mutate, setMutate] = useState(false) // 中途改工具
-  const [rounds, setRounds] = useState(20)
+  // 心跳轮数可一键自动推进：看“每轮重读越滚越长的上下文”怎么把账单滚大
+  const sweep = useSweep({ min: 1, max: 50, tick: 110, initial: 20 })
+  const rounds = sweep.value
+  const setRounds = sweep.set
 
   // 命中率:前缀不稳→0;只改工具→0.30;都稳→0.90
   const hit = stamp ? 0 : mutate ? 0.3 : 0.9
@@ -340,12 +344,11 @@ function KvCacheDemo({ c }) {
   const verdict = stamp && mutate ? d.verdictBoth : stamp ? d.verdictStamp : mutate ? d.verdictMutate : d.verdictGood
   const verdictClass = stamp || mutate ? 'fail' : 'good'
 
-  const tokM = (tokens / 1e6).toFixed(2)
   const stats = [
-    { label: d.statEff, value: `$${eff.toFixed(2)}` },
-    { label: d.statTokens, value: `${tokM}M` },
-    { label: d.statCost, value: `$${cost.toFixed(2)}` },
-    { label: d.statMult, value: d.multUnit(mult.toFixed(1)), color: mult > 1.01 ? 'var(--terracotta)' : 'var(--sage)' },
+    { label: d.statEff, value: <Num value={eff} format={(v) => `$${v.toFixed(2)}`} /> },
+    { label: d.statTokens, value: <Num value={tokens / 1e6} format={(v) => `${v.toFixed(2)}M`} /> },
+    { label: d.statCost, value: <Num value={cost} format={(v) => `$${v.toFixed(2)}`} /> },
+    { label: d.statMult, value: <Num value={mult} format={(v) => d.multUnit(v.toFixed(1))} />, color: mult > 1.01 ? 'var(--terracotta)' : 'var(--sage)' },
   ]
   const Tg = ({ onLabel, offLabel, set, val }) => (
     <div className="chips">
@@ -355,7 +358,7 @@ function KvCacheDemo({ c }) {
   )
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={sweep.ref}>
       <div className="demo-head">
         <span className="demo-title">{d.title}</span>
         <span className="demo-hint">{d.hint}</span>
@@ -376,13 +379,14 @@ function KvCacheDemo({ c }) {
             <input type="range" min={1} max={50} step={1} value={rounds} onChange={(e) => setRounds(parseInt(e.target.value, 10))} />
             <span className="val">{rounds}</span>
           </div>
+          <div className="chips"><PlayChip player={sweep} /></div>
         </div>
 
         {/* 命中率条 */}
         <div>
-          <div className="footnote" style={{ marginBottom: 8 }}>{d.statHit}：<b style={{ color: 'var(--fg-0)' }}>{Math.round(hit * 100)}%</b></div>
+          <div className="footnote" style={{ marginBottom: 8 }}>{d.statHit}：<b style={{ color: 'var(--fg-0)' }}><Num value={hit * 100} />%</b></div>
           <div style={{ height: 14, borderRadius: 8, background: 'var(--bg-inset)', overflow: 'hidden', border: '1px solid var(--hairline)' }}>
-            <div style={{ width: `${hit * 100}%`, height: '100%', background: hit >= 0.9 ? 'var(--sage)' : hit > 0 ? 'var(--amber)' : 'var(--terracotta)', transition: 'width .35s ease' }} />
+            <div style={{ width: `${hit * 100}%`, height: '100%', background: hit >= 0.9 ? 'var(--sage)' : hit > 0 ? 'var(--amber)' : 'var(--terracotta)', transition: 'width .5s var(--ease-out), background .3s ease' }} />
           </div>
         </div>
 
@@ -397,7 +401,7 @@ function KvCacheDemo({ c }) {
         </div>
 
         {/* 结论 */}
-        <p style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: verdictClass === 'good' ? 'var(--sage)' : 'var(--terracotta)' }}>{verdict}</p>
+        <Swap id={verdict} as="p" style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: verdictClass === 'good' ? 'var(--sage)' : 'var(--terracotta)' }}>{verdict}</Swap>
         {d.note && <p className="footnote" style={{ margin: 0 }}>{d.note}</p>}
       </div>
     </div>
@@ -407,7 +411,10 @@ function KvCacheDemo({ c }) {
 // ---- lost-in-the-middle / todo.md 复述演示 ----
 function LostInMiddleDemo({ c }) {
   const d = c.lost
-  const [rounds, setRounds] = useState(6)
+  // 一键让 agent “干下去”：轮数越多，最初的目标离末尾越远
+  const sweep = useSweep({ min: 1, max: 40, tick: 160, initial: 6 })
+  const rounds = sweep.value
+  const setRounds = sweep.set
   const [recite, setRecite] = useState(false)
 
   // 上下文「磁带」各段的相对宽度
@@ -429,7 +436,7 @@ function LostInMiddleDemo({ c }) {
   })
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={sweep.ref}>
       <div className="demo-head">
         <span className="demo-title">{d.title}</span>
         <span className="demo-hint">{d.hint}</span>
@@ -449,6 +456,7 @@ function LostInMiddleDemo({ c }) {
             <input type="range" min={1} max={40} step={1} value={rounds} onChange={(e) => setRounds(parseInt(e.target.value, 10))} />
             <span className="val">{rounds}</span>
           </div>
+          <div className="chips"><PlayChip player={sweep} /></div>
         </div>
 
         {/* 上下文磁带 */}
@@ -456,17 +464,17 @@ function LostInMiddleDemo({ c }) {
           <div className="footnote" style={{ textAlign: 'right', marginBottom: 6 }}>{d.recentZone}</div>
           <div style={{ position: 'relative' }}>
             <div style={{ display: 'flex', gap: 2, height: 34 }}>
-              <div style={{ flex: W_SYS, ...seg('var(--bg-inset)', 'var(--hairline)') }}>⚙️</div>
-              <div style={{ flex: W_GOAL, ...seg('var(--sky-bg)', 'var(--sky)'), opacity: recite ? 1 : Math.max(0.3, attn / 95), transition: 'opacity .3s ease' }}>🎯</div>
+              <div style={{ flex: W_SYS, ...seg('var(--bg-inset)', 'var(--hairline)') }}>sys</div>
+              <div style={{ flex: W_GOAL, ...seg('var(--sky-bg)', 'var(--sky)'), opacity: recite ? 1 : Math.max(0.3, attn / 95), transition: 'opacity .3s ease' }}>◎</div>
               {Array.from({ length: rounds }, (_, i) => (
-                <div key={i} style={{ flex: 1, background: 'var(--bg-inset)', borderRadius: 4, opacity: 0.55 }} />
+                <div key={i} className="tape-seg" style={{ flex: 1, background: 'var(--bg-inset)', borderRadius: 4, opacity: 0.55 }} />
               ))}
-              {recite && <div style={{ flex: W_TODO, ...seg('var(--sage-bg)', 'var(--sage)') }}>📝</div>}
+              {recite && <div className="tape-seg pop" style={{ flex: W_TODO, ...seg('var(--sage-bg)', 'var(--sage)') }}>≡</div>}
             </div>
             <div style={{ position: 'absolute', top: -5, bottom: -5, right: -3, width: '23%', border: '2px dashed var(--sage)', borderRadius: 8, pointerEvents: 'none' }} />
           </div>
           <div style={{ position: 'relative', height: 20, marginTop: 6 }}>
-            <span className="footnote" style={{ position: 'absolute', left: `${goalCenter}%`, transform: 'translateX(-50%)', whiteSpace: 'nowrap' }}>▲ {d.goalBlock}</span>
+            <span className="footnote" style={{ position: 'absolute', left: `${goalCenter}%`, transform: 'translateX(-50%)', whiteSpace: 'nowrap', transition: 'left .3s var(--ease-out)' }}>▲ {d.goalBlock}</span>
             {recite && <span className="footnote" style={{ position: 'absolute', right: 0, whiteSpace: 'nowrap' }}>▲ {d.todoBlock}</span>}
           </div>
         </div>
@@ -475,8 +483,8 @@ function LostInMiddleDemo({ c }) {
         <div className="use-grid">
           {[
             { label: d.statDepth, value: d.depthUnit(rounds) },
-            { label: d.statAttn, value: `${attn}%`, color: attnColor },
-            { label: d.statRisk, value: `${risk}%`, color: risk > 50 ? 'var(--terracotta)' : 'var(--sage)' },
+            { label: d.statAttn, value: <><Num value={attn} />%</>, color: attnColor },
+            { label: d.statRisk, value: <><Num value={risk} />%</>, color: risk > 50 ? 'var(--terracotta)' : 'var(--sage)' },
           ].map((s, i) => (
             <div key={i} style={{ border: '1px solid var(--hairline)', borderRadius: 12, background: 'var(--bg-inset)', padding: '16px 18px', minHeight: 88, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
               <div style={{ fontSize: 12.5, color: 'var(--fg-2)', fontWeight: 600 }}>{s.label}</div>
@@ -485,7 +493,7 @@ function LostInMiddleDemo({ c }) {
           ))}
         </div>
 
-        <p style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: verdictColor }}>{verdict}</p>
+        <Swap id={verdict} as="p" style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: verdictColor }}>{verdict}</Swap>
         {d.note && <p className="footnote" style={{ margin: 0 }}>{d.note}</p>}
       </div>
     </div>

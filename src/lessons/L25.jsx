@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, Pill, FlipCard, QuizItem } from '../components/ui.jsx'
+import { Swap } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // 双语内容层：结构 / class / SVG 几何 / 交互逻辑均不变，仅文本按语言取用。
@@ -19,7 +20,7 @@ const C = {
         desc: '权重、训练代码、训练数据全公开，理论上可以从零复现整个模型 —— 这才是软件意义上的“开源”。图的是可研究、可审计，目前以科研驱动为主。', tags: ['OLMo（Allen AI）'],
         states: [['yes', '提供'], ['yes', '公开'], ['yes', '全流程公开'], ['yes', '语料公开可查']] },
     },
-    ladderDemoTitle: '🎛️ 交互演示 · 一个模型能“开放”到什么程度',
+    ladderDemoTitle: '交互演示 · 一个模型能“开放”到什么程度',
     ladderDemoHint: '点击胶囊切换，看四层组件谁公开、谁上锁',
     ladderSvgAria: '模型开放程度的四层阶梯',
     ladderChips: [['closed', '闭源 API'], ['open', '开放权重'], ['full', '全开源']],
@@ -31,7 +32,7 @@ const C = {
       { name: '③ 定制', label: '③ 需要深度定制吗？', opts: [{ t: '提示词就够', side: 'closed' }, { t: '要微调魔改', side: 'open' }] },
       { name: '④ 运维', label: '④ 团队有运维能力吗？', opts: [{ t: '没人管 GPU', side: 'closed' }, { t: '有 GPU 团队', side: 'open' }] },
     ],
-    gaugeDemoTitle: '🎛️ 交互演示 · 开放权重还是闭源 API？',
+    gaugeDemoTitle: '交互演示 · 开放权重还是闭源 API？',
     gaugeDemoHint: '点右侧选项，方向仪实时摆动',
     gaugeSvgAria: '选型方向仪：四个问题的答案共同决定指针偏向闭源 API 还是开放权重',
     gaugeLeftLabel: '闭源 API',
@@ -56,7 +57,7 @@ const C = {
       { q: '电商公司想微调一个“懂自家话术”的客服模型', pill: { type: 'sage', text: '开放权重' }, why: '要把自家话术“焊进”模型，需要深度微调甚至改结构 —— 闭源只开放有限微调接口，自由度不够。' },
     ],
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>识破名字陷阱：业内说的“开源模型”九成其实是“开放权重”—— 给你做好的菜（模型文件），不给菜谱（数据与配方）；真·全开源如 OLMo 是少数派</>,
       <>用五个维度对照两条路线：获取方式、数据隐私、能力上限、成本结构、可定制</>,
@@ -64,7 +65,7 @@ const C = {
       <>背下选型四问：数据出不出网？预算 OPEX 还是 CAPEX？要不要微调？有没有运维？—— 把问题从“哪个最强”换成“哪个最合适”</>,
     ],
 
-    conceptTitle: '💡 核心概念：你听到的“开源模型”，多数是“开放权重”',
+    conceptTitle: '核心概念：你听到的“开源模型”，多数是“开放权重”',
     conceptLead: '先正名。开源软件（Linux、Python）的“开源”指源代码全公开：拿到的是菜谱，每一行都能检查，理论上能从头复现。而新闻里的“开源大模型”，九成给你的只是权重文件 —— 那几十亿个“旋钮”（第 3 课的权重）训练完成后的最终读数。你能下载、能部署、能微调，但它是一盘做好的菜：训练数据（食材）、训练代码与配方（火候），统统不公开。准确的叫法是开放权重（open weights）。点下面的胶囊，看三档“开放程度”到底差在哪一层。',
     conceptExEn: <>开放权重 = 给你<span className="hl">做好的菜</span>，不给菜谱</>,
     conceptExZh: <>能加热（部署）、能改刀（微调），但厨房不让进。为什么大家都藏菜谱？训练数据既是商业公司最贵的底牌，又埋着版权地雷 —— “开放权重”正是商业利益与开放精神之间的折中。本课从此统一用语：<b>开放权重 vs 闭源 API</b>。</>,
@@ -78,7 +79,7 @@ const C = {
         。
       </>
     ),
-    tableTitle: '📖 两条路线，五个维度',
+    tableTitle: '两条路线，五个维度',
     tableLead: '闭源 API 像点外卖：随点随吃、按量付费，但厨房在别人家；开放权重像自己开伙：菜（模型）免费拿，但锅碗瓢盆（GPU）、水电（运维）全得自己置办。五个维度一张表：',
     tableHead: ['维度', '闭源 API', '开放权重'],
     tableRows: [
@@ -89,7 +90,7 @@ const C = {
       { be: '可定制', closed: '受限：提示词 + 厂商开放的有限微调接口', open: '自由：可微调、可裁剪、可“魔改”到任何形状' },
     ],
 
-    mapTitle: '🗺️ 版图速览：谁在哪条线上（截至 2025）',
+    mapTitle: '版图速览：谁在哪条线上（截至 2025）',
     mapLead: '下面是截至 2025 年的格局快照 —— 这个领域更新极快，名单与排位请以各家最新发布为准。一句话记定位，不背跑分。先看闭源三巨头：模型不出门，能力当服务卖。',
     mapCards1: [
       { label: '闭源 API · 美国', en: <>OpenAI <b>GPT</b></>, zh: 'ChatGPT 的缔造者，把大模型带进大众视野；对话、多模态、推理产品线最全，至今是行业风向标。' },
@@ -108,7 +109,7 @@ const C = {
     mapExEn: <>阵营的边界正在<span className="hl">变模糊</span></>,
     mapExZh: <>闭源三家也各有开放权重支线：Google 有 Gemma，OpenAI 也在 2025 年放出了 gpt-oss。两条路线是一道光谱而非两座阵地 —— 同一家公司常常两头下注。</>,
 
-    r1Title: '⚡ DeepSeek-R1 时刻：差距可以被急剧压缩',
+    r1Title: 'DeepSeek-R1 时刻：差距可以被急剧压缩',
     r1Lead: '第 23 课讲过推理模型：让模型先“打草稿”再回答，用测试时算力换智力。2025 年 1 月，这条故事线在开放权重阵营炸响 —— DeepSeek-R1 以开放权重 + 宽松许可发布，推理能力直逼当时最强的闭源推理模型，而训练投入远低于外界对“前沿模型”的想象（具体数字有争议，“便宜得多”是共识）。一周之内它冲上多国应用商店榜首，甚至引发美股科技股震荡。震动的原因不是它“最强”，而是它证明了：闭源领先的护城河，可能比所有人以为的浅得多。',
     r1Before: { tag: 'R1 之前的默认假设', big: <>开放权重永远落后闭源<span className="gap">一到两年</span></>, note: '前沿能力先出现在闭源旗舰，开放阵营追着复刻。于是选型逻辑很粗暴：要最强，就得交钱、交数据。' },
     r1After: { tag: 'R1 之后的新共识', big: <>差距可以被<span className="hl">急剧压缩</span></>, note: '两条路线的距离不再是“代差”，而是会被随时拉近的“身位”。选型问题从“哪个最强”，变成“哪个最合适”—— 下一节给你四问。' },
@@ -122,16 +123,16 @@ const C = {
         ；训练成本的具体数字至今有争议，正文只取“便宜得多”这一共识。
       </>
     ),
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '前 25 课，你已经把 AI 从直觉、原理、大模型、应用一路看到前沿，也学会了在“开放权重 vs 闭源 API”之间按需选型。从下一阶段“实战篇”起，身份再变一次——从读者变成构建者。第一课就最朴素也最关键：申请一个 key、发出你的第一个 API 请求、读懂流式输出。你和“AI 应用开发者”之间，只隔着 30 行代码。',
     bridgeSteps: ['前沿篇收官', '学会按需选型', '从读者变构建者', '下一课：第一次调用 API'],
-    gaugeTitle: '🎛️ 选型四问：拨一拨方向仪',
+    gaugeTitle: '选型四问：拨一拨方向仪',
     gaugeLead: '真实项目里不需要背榜单，只需要回答四个问题。点右侧选项，看方向仪往哪边摆 —— 注意第一问是一票否决项：数据不能出网时，其余三问只决定“怎么落地”，不再决定“选哪边”。',
 
-    flipsTitle: '🎛️ 场景练手：六个项目分一分',
+    flipsTitle: '场景练手：六个项目分一分',
     flipsLead: '用刚才的四问给下面 6 个真实场景做判断：更适合开放权重还是闭源 API？先自己过一遍四问，再点卡片对答案。',
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       { bad: '开源（开放权重）= 免费', good: '权重不要钱，但跑模型的 GPU、电费、运维人力都是钱 —— 用量大才划算',
         why: <><b>病因：</b>把“下载免费”当成“使用免费”，这是手机 App 时代的思维惯性。大模型是吞电的重资产：小用量时，按 token 付费的闭源 API 往往反而更便宜；开放权重省下的是按量付费，换来的是固定投入 —— 翻盘点在“量”。</> },
@@ -139,7 +140,7 @@ const C = {
         why: <><b>病因：</b>只盯着排行榜头部。翻译、摘要、客服、内部问答这类任务根本用不到“最强”，够用、合规、便宜才是赢家 —— R1 时刻更证明头部差距随时可能被压缩。选型看的是“任务够不够用 + 约束满不满足”，不是榜单第一名。</> },
     ],
 
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       { q: '1. 同事说：“DeepSeek 权重能免费下载，所以换成它就一分钱不用花了。”这句话哪里对、哪里错？',
         a: <><b>“免费下载”对，“一分钱不花”错。</b>自己跑模型要 GPU（买或租）、电费、运维人力；用量小的时候，按 token 付费的 API 往往更省。另一条路是用第三方平台托管的 DeepSeek API —— 那又回到了按量付费，只是单价可能更低。</> },
@@ -164,7 +165,7 @@ const C = {
         desc: 'Weights, training code, and training data are all public; in theory you can reproduce the whole model from zero — this is “open source” in the software sense. The goal is to be researchable and auditable, and for now it is mostly research-driven.', tags: ['OLMo (Allen AI)'],
         states: [['yes', 'Provided'], ['yes', 'Public'], ['yes', 'Whole pipeline public'], ['yes', 'Corpus public and inspectable']] },
     },
-    ladderDemoTitle: '🎛️ Interactive · How “open” can a model actually be',
+    ladderDemoTitle: 'Interactive · How “open” can a model actually be',
     ladderDemoHint: 'Click a pill to switch and see which of the four layers are public and which are locked',
     ladderSvgAria: 'A four-layer ladder of model openness',
     ladderChips: [['closed', 'Closed API'], ['open', 'Open weights'], ['full', 'Fully open source']],
@@ -176,7 +177,7 @@ const C = {
       { name: '③ Customize', label: '③ Do you need deep customization?', opts: [{ t: 'Prompts are enough', side: 'closed' }, { t: 'Need fine-tuning & hacking', side: 'open' }] },
       { name: '④ Ops', label: '④ Does the team have ops capability?', opts: [{ t: 'No one to manage GPUs', side: 'closed' }, { t: 'Have a GPU team', side: 'open' }] },
     ],
-    gaugeDemoTitle: '🎛️ Interactive · Open weights or closed API?',
+    gaugeDemoTitle: 'Interactive · Open weights or closed API?',
     gaugeDemoHint: 'Click the options on the right and watch the compass swing in real time',
     gaugeSvgAria: 'Selection compass: the answers to four questions together decide whether the needle leans toward closed API or open weights',
     gaugeLeftLabel: 'Closed API',
@@ -201,7 +202,7 @@ const C = {
       { q: 'An e-commerce company fine-tuning a support model that “speaks its own playbook”', pill: { type: 'sage', text: 'Open weights' }, why: 'Welding your own playbook into the model needs deep fine-tuning or even architecture changes — closed models only expose limited fine-tuning interfaces, not enough freedom.' },
     ],
 
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       <>See through the naming trap: nine in ten of the so-called “open-source models” are really “open weights” — you get the finished dish (the model files), not the recipe (the data and process); truly fully open source like OLMo is the minority</>,
       <>Compare the two routes across five dimensions: how you get it, data privacy, capability ceiling, cost structure, and customizability</>,
@@ -209,7 +210,7 @@ const C = {
       <>Memorize the four selection questions: can the data go off-network? OPEX or CAPEX budget? fine-tuning needed? ops in place? — turning the question from “which is strongest” into “which fits best”</>,
     ],
 
-    conceptTitle: '💡 Core Idea: the “open-source models” you hear about are mostly “open weights”',
+    conceptTitle: 'Core Idea: the “open-source models” you hear about are mostly “open weights”',
     conceptLead: 'First, let’s get the names right. The “open” in open-source software (Linux, Python) means the source code is fully public: you get the recipe, can inspect every line, and could in theory reproduce it from scratch. But the “open-source LLMs” in the news mostly give you only the weight files — the final readings of those billions of “knobs” (the weights from Lesson 3) after training is done. You can download, deploy, and fine-tune them, but it’s a finished dish: the training data (the ingredients) and the training code & recipe (the heat and timing) are all kept private. The accurate term is open weights. Click the pills below to see exactly which layer the three tiers of “openness” differ at.',
     conceptExEn: <>Open weights = giving you the <span className="hl">finished dish</span>, not the recipe</>,
     conceptExZh: <>You can reheat it (deploy) and recut it (fine-tune), but the kitchen is off-limits. Why does everyone hide the recipe? Training data is both a commercial company’s most expensive trump card and a copyright minefield — “open weights” is exactly the compromise between commercial interest and the open spirit. From here on this lesson uses one consistent vocabulary: <b>open weights vs closed API</b>.</>,
@@ -223,7 +224,7 @@ const C = {
         .
       </>
     ),
-    tableTitle: '📖 Two Routes, Five Dimensions',
+    tableTitle: 'Two Routes, Five Dimensions',
     tableLead: 'A closed API is like ordering takeout: order and eat anytime, pay as you go, but the kitchen is in someone else’s house; open weights is like cooking your own: the dish (the model) is free to take, but the pots and pans (GPUs) and the water and electricity (ops) are all yours to provide. Five dimensions in one table:',
     tableHead: ['Dimension', 'Closed API', 'Open weights'],
     tableRows: [
@@ -234,7 +235,7 @@ const C = {
       { be: 'Customizability', closed: 'Limited: prompts + the limited fine-tuning interfaces the vendor opens up', open: 'Free: you can fine-tune, prune, and “hack” it into any shape' },
     ],
 
-    mapTitle: '🗺️ Map at a Glance: who’s on which line (as of 2025)',
+    mapTitle: 'Map at a Glance: who’s on which line (as of 2025)',
     mapLead: 'Below is a snapshot of the landscape as of 2025 — this field moves extremely fast, so check each player’s latest release for names and rankings. Remember the one-line positioning, don’t memorize benchmark scores. First, the three closed giants: the model stays in-house, the capability is sold as a service.',
     mapCards1: [
       { label: 'Closed API · USA', en: <>OpenAI <b>GPT</b></>, zh: 'The creator of ChatGPT, which brought large models into the public eye; the most complete lineup across chat, multimodal, and reasoning products, and still the industry bellwether.' },
@@ -253,7 +254,7 @@ const C = {
     mapExEn: <>The boundaries between camps are <span className="hl">blurring</span></>,
     mapExZh: <>The three closed players each have open-weights branches too: Google has Gemma, and OpenAI also released gpt-oss in 2025. The two routes are a spectrum, not two fortresses — the same company often bets on both sides.</>,
 
-    r1Title: '⚡ The DeepSeek-R1 Moment: the gap can be sharply compressed',
+    r1Title: 'The DeepSeek-R1 Moment: the gap can be sharply compressed',
     r1Lead: 'Lesson 23 covered reasoning models: let the model “draft” first and then answer, trading test-time compute for intelligence. In January 2025, this storyline detonated in the open-weights camp — DeepSeek-R1 was released with open weights and a permissive license, its reasoning ability rivaling the strongest closed reasoning models at the time, while its training investment was far below what outsiders imagined a “frontier model” required (the exact numbers are disputed, but “much cheaper” is the consensus). Within a week it topped app-store charts in multiple countries and even shook US tech stocks. The shock wasn’t that it was “the strongest,” but that it proved: the moat of the closed lead may be far shallower than everyone assumed.',
     r1Before: { tag: 'The default assumption before R1', big: <>Open weights always trail closed by <span className="gap">one to two years</span></>, note: 'Frontier capabilities appear first in the closed flagships, and the open camp chases to replicate them. So the selection logic was crude: to get the strongest, you had to pay up and hand over data.' },
     r1After: { tag: 'The new consensus after R1', big: <>The gap can be <span className="hl">sharply compressed</span></>, note: 'The distance between the two routes is no longer a “generation gap” but a “lead” that can be closed at any time. The selection question shifts from “which is strongest” to “which fits best” — the next section gives you four questions.' },
@@ -267,16 +268,16 @@ const C = {
         ; the exact training cost remains disputed — the text only takes the consensus "much cheaper."
       </>
     ),
-    bridgeTitle: '➡️ How This Leads to Lesson 26',
+    bridgeTitle: 'How This Leads to Lesson 26',
     bridgeLead: 'Over 25 lessons you\'ve followed AI from intuition to principles to large models to applications to the frontier, and learned to choose between "open weights vs. closed API" as needed. From the next stage, "Hands-On," your role shifts once more — from reader to builder. The first lesson is the plainest and most pivotal: get a key, send your first API request, and read streaming output. Only 30 lines of code stand between you and "AI app developer."',
     bridgeSteps: ['Frontier stage wraps up', 'Learned to choose as needed', 'From reader to builder', 'Next: Your first API call'],
-    gaugeTitle: '🎛️ The Four Selection Questions: nudge the compass',
+    gaugeTitle: 'The Four Selection Questions: nudge the compass',
     gaugeLead: 'Real projects don’t require memorizing leaderboards, only answering four questions. Click the options on the right and watch which way the compass swings — note that the first question is a veto: when data can’t go off-network, the other three only decide “how to implement,” no longer “which side to choose.”',
 
-    flipsTitle: '🎛️ Practice Scenarios: sort six projects',
+    flipsTitle: 'Practice Scenarios: sort six projects',
     flipsLead: 'Use the four questions you just learned to judge the 6 real scenarios below: better suited to open weights or a closed API? Run through the four questions yourself first, then tap a card to check your answer.',
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       { bad: 'Open source (open weights) = free', good: 'The weights cost nothing, but the GPUs, electricity, and ops staff to run the model all cost money — it only pays off at high volume',
         why: <><b>Cause:</b> mistaking “free to download” for “free to use,” a thinking habit from the mobile-app era. Large models are power-hungry heavy assets: at low volume, a pay-per-token closed API is often cheaper instead; what open weights save is the pay-as-you-go fee, in exchange for a fixed investment — the tipping point is “volume.”</> },
@@ -284,7 +285,7 @@ const C = {
         why: <><b>Cause:</b> staring only at the top of the leaderboard. Tasks like translation, summarization, customer support, and internal Q&A don’t need “the strongest” at all; good-enough, compliant, and cheap is the winner — and the R1 moment further proves the gap at the top can be compressed at any time. Selection is about “is the task good enough + are the constraints met,” not the No. 1 on the leaderboard.</> },
     ],
 
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       { q: '1. A colleague says: “DeepSeek’s weights are free to download, so switching to it costs nothing at all.” What’s right and what’s wrong here?',
         a: <><b>“Free to download” is right, “costs nothing at all” is wrong.</b> Running the model yourself needs GPUs (bought or rented), electricity, and ops staff; at low volume, a pay-per-token API is often cheaper. The other path is using a DeepSeek API hosted on a third-party platform — but that returns to pay-as-you-go, just possibly at a lower unit price.</> },
@@ -318,12 +319,12 @@ function LadderDemo({ c }) {
               const y = 8 + i * 76, cy = y + 32
               const fgMain = st === 'no' ? 'var(--fg-2)' : 'var(--fg-0)'
               return (
-                <g key={i} className="lrow">
+                <g key={i} className="lrow" style={{ '--i': i }}>
                   <rect x="14" y={y} width="412" height="64" rx="10" fill={FILL[st]} stroke={EDGE[st]} strokeWidth="1.2" />
                   <circle cx="44" cy={cy} r="13" fill="none" stroke={ICON[st]} strokeWidth="1.6" />
-                  <text x="44" y={cy + 4.5} textAnchor="middle" fontSize="13" fontWeight="700" fill={ICON[st]}>{GLYPH[st]}</text>
+                  <text key={key + st} className="lglyph" x="44" y={cy + 4.5} textAnchor="middle" fontSize="13" fontWeight="700" fill={ICON[st]}>{GLYPH[st]}</text>
                   <text x="70" y={cy - 5} fontSize="13.5" fontWeight="700" fill={fgMain}>{row}</text>
-                  <text x="70" y={cy + 15} fontSize="11.5" fill="var(--fg-1)">{note}</text>
+                  <text key={key} className="lnote" x="70" y={cy + 15} fontSize="11.5" fill="var(--fg-1)">{note}</text>
                 </g>
               )
             })}
@@ -335,10 +336,12 @@ function LadderDemo({ c }) {
               <button key={k} className={`chip${k === key ? ' active' : ''}`} onClick={() => setKey(k)}>{label}</button>
             ))}
           </div>
-          <h4>{m.name}</h4>
-          <div className="period">{m.period}</div>
-          <p>{m.desc}</p>
-          <div className="tags">{m.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          <Swap id={key}>
+            <h4>{m.name}</h4>
+            <div className="period">{m.period}</div>
+            <p>{m.desc}</p>
+            <div className="tags">{m.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          </Swap>
         </div>
       </div>
     </div>
@@ -388,7 +391,7 @@ function GaugeDemo({ c }) {
                 <g key={i}>
                   <rect x="20" y={y} width="400" height="40" rx="8" fill="var(--bg-inset)" stroke="var(--hairline)" />
                   <text x="36" y={y + 25} fontSize="12.5" fontWeight="600" fill="var(--fg-0)">{q.name}{c.qSep}{o.t}</text>
-                  <text x="404" y={y + 25} textAnchor="end" fontSize="12.5" fontWeight="700" fill={color}>{pull}</text>
+                  <text key={pull} className="lnote" x="404" y={y + 25} textAnchor="end" fontSize="12.5" fontWeight="700" fill={color}>{pull}</text>
                 </g>
               )
             })}
@@ -405,10 +408,10 @@ function GaugeDemo({ c }) {
               </div>
             </div>
           ))}
-          <div className="verdict">
+          <Swap id={title} className="verdict">
             <h4>{title}</h4>
             <p>{desc}</p>
-          </div>
+          </Swap>
         </div>
       </div>
     </div>

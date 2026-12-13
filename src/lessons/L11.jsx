@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, FlipCard, QuizItem } from '../components/ui.jsx'
+import { Swap, usePlayer, Stepper } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -70,14 +71,15 @@ function tokensAt(n) {
 }
 
 function BpeDemo({ c }) {
-  const [step, setStep] = useState(() => (reduceMotion() ? MERGES.length : 0))
+  const player = usePlayer({ count: MERGES.length, interval: 1900 })
+  const { step } = player
   const state = tokensAt(step)
   const count = state.arr.length
   const mg = step > 0 ? MERGES[step - 1] : null
   const note = step > 0 ? c.mergeNotes[step - 1] : null
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -87,7 +89,7 @@ function BpeDemo({ c }) {
           <div className="bpe-stage-inner">
             <div className="bpe-blocks" aria-label={c.blocksAria}>
               {state.arr.map((t, i) => (
-                <span key={i} className={`mini-tok tkc${i % 4}${state.fresh.includes(i) ? ' bpe-new' : ''}`}>{t}</span>
+                <span key={`${step}-${i}`} className={`mini-tok tkc${i % 4}${state.fresh.includes(i) ? ' bpe-new' : ''}`}>{t}</span>
               ))}
             </div>
             <div className="bpe-meter">
@@ -97,29 +99,26 @@ function BpeDemo({ c }) {
           </div>
         </div>
         <div className="demo-side">
-          {step === 0 ? (
-            <>
-              <h4>{c.round0Title}</h4>
-              <div className="period">{c.round0Period}</div>
-              <div className="bpe-formula"><span className="footnote">{c.round0Formula}</span></div>
-              <p aria-live="polite">{c.startNote}</p>
-            </>
-          ) : (
-            <>
-              <h4>{c.roundTitle(step, MERGES.length)}</h4>
-              <div className="period">{c.roundPeriod}</div>
-              <div className="bpe-formula">
-                <span className="mini-tok tkc0">{mg.a}</span> + <span className="mini-tok tkc1">{mg.b}</span> → <span className="mini-tok tkc3">{mg.a + mg.b}</span>
-              </div>
-              <p aria-live="polite">{note}</p>
-            </>
-          )}
-          <div className="bpe-ctrl">
-            <button className="chip" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>{c.btnPrev}</button>
-            <button className="chip" disabled={step === MERGES.length} onClick={() => setStep((s) => Math.min(MERGES.length, s + 1))}>{c.btnNext}</button>
-            <button className="chip" disabled={step === MERGES.length} onClick={() => setStep(MERGES.length)}>{c.btnFinish}</button>
-            <button className="chip" disabled={step === 0} onClick={() => setStep(0)}>{c.btnReset}</button>
-          </div>
+          <Stepper player={player} />
+          <Swap id={step} style={{ marginTop: 14 }}>
+            {step === 0 ? (
+              <>
+                <h4>{c.round0Title}</h4>
+                <div className="period">{c.round0Period}</div>
+                <div className="bpe-formula"><span className="footnote">{c.round0Formula}</span></div>
+                <p aria-live="polite">{c.startNote}</p>
+              </>
+            ) : (
+              <>
+                <h4>{c.roundTitle(step, MERGES.length)}</h4>
+                <div className="period">{c.roundPeriod}</div>
+                <div className="bpe-formula">
+                  <span className="mini-tok tkc0">{mg.a}</span> + <span className="mini-tok tkc1">{mg.b}</span> → <span className="mini-tok tkc3">{mg.a + mg.b}</span>
+                </div>
+                <p aria-live="polite">{note}</p>
+              </>
+            )}
+          </Swap>
         </div>
       </div>
     </div>
@@ -221,7 +220,7 @@ function TokenizerDemo({ c }) {
             <span className="tok-empty">{c.empty}</span>
           ) : (
             toks.map((tk, i) => (
-              <span key={i} className={`tok tkc${i % 4}`}>
+              <span key={`${active}-${i}`} className={`tok tkc${i % 4}`} style={active != null ? { animationDelay: `${Math.min(i, 40) * 18}ms` } : undefined}>
                 <span className="tt">{tk.t}</span>
                 <span className="tid">{tk.byte ? c.byteLabel(tk.n) : `#${fakeId(tk.t)}`}</span>
               </span>
@@ -240,7 +239,7 @@ const Mini = ({ c, children }) => <span className={`mini-tok tkc${c}`}>{children
 const C = {
   zh: {
     bpe: {
-      demoTitle: '🎛️ 交互演示 · BPE 焊接步进器',
+      demoTitle: '交互演示 · BPE 焊接步进器',
       demoHint: '点「下一步」逐轮焊接，红圈是本轮新块',
       blocksAria: '当前句子的 token 切分状态',
       meterLabel: '这句话的 token 数',
@@ -254,11 +253,11 @@ const C = {
       mergeNotes: MERGES_NOTES.zh,
       btnPrev: '◀ 上一步',
       btnNext: '下一步 ▶',
-      btnFinish: '⏭ 一键焊完',
+      btnFinish: '一键焊完',
       btnReset: '↺ 重置',
     },
     tok: {
-      demoTitle: '🎛️ 交互演示 · 示意版分词器',
+      demoTitle: '交互演示 · 示意版分词器',
       demoHint: '输入或点击例句，实时查看切分结果',
       presetLabels: PRESET_LABELS.zh,
       inputAria: '输入要切分的文字',
@@ -277,7 +276,7 @@ const C = {
       { q: '「🍲」会切成几块？', pill: { type: 'terracotta', text: '2 到 3 块 · 字节碎块' }, why: '这个 emoji 本身占 4 个字节，词表多半没收录整块，只能按字节拼凑。' },
       { q: '「9.11」会切成几块？', pill: { type: 'sky', text: '3 块 · 数字分家' }, why: '数字和小数点各自成块 —— 这正是“9.11 比 9.9 大”翻车事故的第一现场。' },
     ],
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>一句话说清 token 是什么：文本的“乐高积木块”，每块对应一个编号</>,
       <>明白为什么必须切块：逐字看太碎、整词看会爆炸 —— token 是被两头逼出来的折中</>,
@@ -285,7 +284,7 @@ const C = {
       <>用 token 视角解释一串怪现象：数不清字母、9.11 比 9.9 “大”、半个词往外蹦、按 token 计费</>,
       <>亲手玩一个示意版分词器，再猜猜各种词会被切成几块</>,
     ],
-    conceptTitle: '💡 核心概念：先切块，再编号',
+    conceptTitle: '核心概念：先切块，再编号',
     conceptLead: '大模型从不“看字”。你打的每句话，在进入模型前都会被切成一块块文本积木 —— token，每块对应词表里的一个编号。模型吃进去的是编号序列，吐出来的也是编号序列，最后一步才被还原成文字。',
     youThinkTag: '你以为',
     youThinkBig: <>模型在逐字阅读<span className="gap">「今天天气真好」</span></>,
@@ -293,7 +292,7 @@ const C = {
     actualTag: '实际上',
     actualBig: <>它收到的是 <span className="hl">[3742, 1102, 88, 451]</span></>,
     actualNote: '一串编号。哪个编号常和哪个编号搭配，它在训练中见得太多了；可“字长什么样”，它从未见过。',
-    journeyTitle: '📖 一句话的旅程',
+    journeyTitle: '一句话的旅程',
     journeyLead: '从你按下回车，到屏幕上出现回答，文字其实经历了一趟“编号往返”。',
     pipe: [
       { label: '① 你打的字', val: '今天天气真好' },
@@ -303,7 +302,7 @@ const C = {
     ],
     pipeNote: <>负责“文字 ↔ 编号”来回翻译的程序叫<b>分词器（tokenizer）</b>。它不是模型的一部分，而是站在模型门口的翻译官 —— 编号是示意值，每家模型的词表和编号都不同。第 8 课讲过的 Embedding，正是把这些编号变成向量的下一步。</>,
     journeyOutro: <>这趟旅程在“出口”那头同样成立：模型每算完<b>一个</b>新编号，系统就立刻把它翻译成文字发到你屏幕上 —— 这就是 ChatGPT、Claude 回答时字一小段一小段往外“蹦”的原因。蹦出来的最小单位是 token 块，不是字，所以偶尔会先蹦出半个词，下一拍才补全。</>,
-    whyTitle: '📖 深入展开 · 为什么非“切块”不可',
+    whyTitle: '深入展开 · 为什么非“切块”不可',
     whyLead: '看上去“切块”像是多此一举 —— 直接逐字读、或者按词读，不行吗？还真不行。token 是被两条死路逼出来的活路。',
     whyCards: [
       { label: '死路 ① · 逐字看（字符级）', en: <>句子变成<b>超长队列</b></>, zh: <>每个字一块，一篇千字文就是上千步。而模型内部“每块都要和每块打招呼”（第 10 课的注意力），队列一长，算力开销和工作记忆都被迅速撑爆 —— 像用米粒砌墙：什么都能砌，就是太慢太贵。</> },
@@ -311,7 +310,7 @@ const C = {
       { label: '活路 · 高频整块、低频拆碎', en: <><b>BPE</b>：两头的好处都要</>, zh: <>常见词焊成整块（省步数），生僻词拆到字节（任何输入都拼得出来，永远不会“不认识”），词表大小还能精确控制。这正是下一节的主角。</> },
     ],
     whyOutro: <>所以“切块”不是设计者的洁癖，而是工程上的最优折中。理解了这一点，BPE 的每一步都顺理成章 —— 它要做的，无非是<b>自动找出“哪些组合值得焊成整块”</b>。</>,
-    bpeTitle: '🧱 BPE：把高频组合“焊”成积木',
+    bpeTitle: 'BPE：把高频组合“焊”成积木',
     bpeLead: '切块的方案不是人拍脑袋定的，而是从海量语料里统计出来的。主流做法叫 BPE（字节对编码），思想简单到一句话：谁总挨在一起，就把谁焊成一块。',
     bpeSteps: [
       { en: '第 0 步 · 全部拆碎', zh: <>词表里只有几百个最小单元（字符或字节）：<Mini c={0}>今</Mini><Mini c={1}>天</Mini><Mini c={2}>天</Mini><Mini c={3}>气</Mini><Mini c={0}>真</Mini><Mini c={1}>好</Mini> —— 任何文字都能拼出来，只是切得很碎。</> },
@@ -332,16 +331,16 @@ const C = {
       { label: '块太大的代价', en: <>每块的“经验”变<b>薄</b></>, zh: <>块越长越专用，在语料里出现的次数就越少，模型攒不下足够的“语感”；而且几十万个块各自都要占一份参数，词表本身就会变得臃肿。</> },
       { label: '块太小的代价', en: <>每句话的队列变<b>长</b></>, zh: <>块太碎就退回死路①：序列变长、每一步都更贵、工作记忆吃紧。主流词表停在几万到二十几万块 —— 不是理论推出来的真理，而是工程上反复权衡的结果。</> },
     ],
-    tryTitle: '🎛️ 亲手切一句试试',
+    tryTitle: '亲手切一句试试',
     tryLead: '下面是一个示意版分词器：中文优先匹配约 40 个硬编码的常见双字词、否则逐字；英文按一张小小的子词表贪心切分；数字两位一切。这是教学简化版 —— 真实 BPE 的词表有几万到几十万块，切法也更细腻，但“切块 + 编号”的感觉是一样的。',
-    weirdTitle: '🔍 三个怪现象，一个解释',
+    weirdTitle: '三个怪现象，一个解释',
     weirdLead: '很多“大模型怎么连这都不会”的新闻，换上 token 眼镜一看，立刻不奇怪了。',
     weirdCards: [
       { label: '怪现象 ①', en: <>数不清 strawberry 里有几个 <b>r</b></>, zh: <>它看到的不是 10 个字母，而是 <Mini c={0}>str</Mini><Mini c={1}>aw</Mini><Mini c={2}>berry</Mini> 三个编号块。问它字母数，就像隔着电话问你“我刚才那句话一共多少笔画”。</> },
       { label: '怪现象 ②', en: <>认为 9.11 比 9.9 <b>大</b></>, zh: <>切块后是 <Mini c={0}>9</Mini><Mini c={1}>.</Mini><Mini c={2}>11</Mini> 对 <Mini c={0}>9</Mini><Mini c={1}>.</Mini><Mini c={3}>9</Mini>。逐块对照时「11」压过「9」—— 像版本号、像日期，就是不像小数。数字被切块后，比较并不天然按数值进行。</> },
       { label: '怪现象 ③', en: <>为什么按 <b>token</b> 计费</>, zh: <>token 是模型每一步计算的基本单位：吃进多少块、吐出多少块，算力就花多少。所以 API 按 token 收费，模型的“工作记忆”上限（上下文窗口，context window）也按 token 数 —— 第 17 课细讲。</> },
     ],
-    forensicTitle: '📖 深入展开 · 现象反查：你在 ChatGPT / Claude 里见过的这些事',
+    forensicTitle: '深入展开 · 现象反查：你在 ChatGPT / Claude 里见过的这些事',
     forensicLead: '学会了机制，就能反过来“破案”。下面每一条你大概率亲眼见过 —— 左边是现象，右边是 token 层面的真相。',
     forensicHead: ['你看到的现象', '背后的 token 机制'],
     forensicRows: [
@@ -370,18 +369,18 @@ const C = {
         。
       </>
     ),
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '这一课把你打的字拆成了一串 token 编号，模型门口的“翻译官”就位了。但模型本身现在还是一张白纸——它怎么从这些编号里学到知识？下一课进入预训练：把整个互联网切成 token，让模型反复玩“预测下一个 token”的文字接龙，玩上万亿次，九成的能力就是这么长出来的。',
     bridgeSteps: ['文字已切成 token', '把整个互联网都切成 token', '反复预测下一个 token', '下一课：预训练'],
-    guessTitle: '🧩 猜猜切几块',
+    guessTitle: '猜猜切几块',
     guessLead: '检验一下手感：下面这些词在典型分词器里会被切成几块？先在心里报个数，再点卡片揭晓。块数因分词器而异，对上数量级就算赢。',
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       { bad: '一个 token 就是一个单词 / 一个汉字', good: 'token 可能是半个词、一个词组、一个标点，甚至只是一个字节 —— 完全由语料里的出现频率决定', why: <><b>病因：</b>“词元”这个译名太像“词”了。其实 BPE 只认频率不认语法：“今天”够高频就是一整块，“饕餮”太冷门就被拆成字节碎渣 —— 块的边界和人类的“词”边界经常对不上。</> },
       { bad: '模型认识每一个汉字，理解它的字形和笔画', good: '模型只认识 token 编号 —— “字”这个概念对它根本不存在', why: <><b>病因：</b>拟人化想象。模型收到的永远是 [3742, 1102, …] 这样的编号序列，字长什么样、由几笔写成，它无从得知。它对“字”的一切感觉，都是从编号的搭配规律里间接学来的 —— 所以拆字、数笔画、玩字形谜语，恰恰是它的天然盲区。</> },
       { bad: '分词器是模型的一部分，会在使用中跟着变聪明', good: '分词器在模型训练开始前就定稿冻结了 —— 它只是一张查频率定下来的“切块对照表”', why: <><b>病因：</b>把“翻译官”当成了“大脑”。流程上是先用语料统计出词表、冻结分词器，然后整个训练和之后的所有对话都用这同一张表。所以一个新梗火起来之后，老模型依然按旧表把它切成碎块 —— 这也是模型带“年代感”的原因之一。</> },
     ],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       { q: '1. 朋友吐槽：“连 strawberry 里有几个 r 都数不对，还叫人工智能？”请你用本课的知识替模型“喊冤”。', a: <>模型看到的不是字母，而是 <b>[str][aw][berry] 三个 token 编号</b>。字母层面的信息在切块时就被“封装”了，它只能靠训练中的统计印象猜 —— 这是分词机制的盲区，不是智力问题。（新一代模型常靠调用代码工具来绕过这个盲区。）</> },
       { q: '2. 同样意思的一段话，用中文写和用英文写，哪个通常消耗更多 token？这对 API 账单意味着什么？', a: <>通常<b>中文更多</b>：英文一个 token 平均装下大半个词，而中文一个字常要花 1 到 2 个 token，同义内容的中文 token 数往往更高。按 token 计费时，同样的话中文版常常更贵 —— 不过不同分词器对中文的优化差异很大，以实际切分为准。</> },
@@ -392,7 +391,7 @@ const C = {
 
   en: {
     bpe: {
-      demoTitle: '🎛️ Interactive · BPE Welding Stepper',
+      demoTitle: 'Interactive · BPE Welding Stepper',
       demoHint: 'Click "Next" to weld round by round; the red ring is this round\'s new block',
       blocksAria: 'Current token segmentation of the sentence',
       meterLabel: 'Tokens in this sentence',
@@ -406,11 +405,11 @@ const C = {
       mergeNotes: MERGES_NOTES.en,
       btnPrev: '◀ Previous',
       btnNext: 'Next ▶',
-      btnFinish: '⏭ Weld all',
+      btnFinish: 'Weld all',
       btnReset: '↺ Reset',
     },
     tok: {
-      demoTitle: '🎛️ Interactive · A Toy Tokenizer',
+      demoTitle: 'Interactive · A Toy Tokenizer',
       demoHint: 'Type or click an example sentence to see the split in real time',
       presetLabels: PRESET_LABELS.en,
       inputAria: 'Enter the text to tokenize',
@@ -429,7 +428,7 @@ const C = {
       { q: 'How many blocks does "🍲" split into?', pill: { type: 'terracotta', text: '2 to 3 blocks · byte fragments' }, why: 'This emoji itself takes 4 bytes; the vocabulary most likely has no whole block for it, so it can only be pieced together byte by byte.' },
       { q: 'How many blocks does "9.11" split into?', pill: { type: 'sky', text: '3 blocks · digits split apart' }, why: 'The digits and the decimal point each become their own block — exactly the scene of the "9.11 is bigger than 9.9" crash.' },
     ],
-    goalsTitle: '🎯 What You\'ll Learn',
+    goalsTitle: 'What You\'ll Learn',
     goals: [
       <>Say in one sentence what a token is: text\'s "Lego brick", with each block mapped to an ID</>,
       <>Understand why splitting is a must: character by character is too fragmented, whole words explode — a token is a compromise forced from both ends</>,
@@ -437,7 +436,7 @@ const C = {
       <>Use the token lens to explain a string of oddities: can\'t count letters, 9.11 "bigger than" 9.9, half a word popping out, billing by token</>,
       <>Play with a toy tokenizer yourself, then guess how many blocks various words split into</>,
     ],
-    conceptTitle: '💡 Core Idea: Split First, Then Number',
+    conceptTitle: 'Core Idea: Split First, Then Number',
     conceptLead: 'A large model never "reads characters". Every sentence you type is, before entering the model, split into text bricks — tokens, each mapped to an ID in the vocabulary. What the model takes in is a sequence of IDs, what it spits out is also a sequence of IDs, and only the very last step turns them back into text.',
     youThinkTag: 'You think',
     youThinkBig: <>The model reads <span className="gap">"今天天气真好"</span> character by character</>,
@@ -445,7 +444,7 @@ const C = {
     actualTag: 'In reality',
     actualBig: <>What it receives is <span className="hl">[3742, 1102, 88, 451]</span></>,
     actualNote: 'A string of IDs. Which ID often goes with which, it has seen far too much of in training; but "what a character looks like", it has never seen.',
-    journeyTitle: '📖 The Journey of a Sentence',
+    journeyTitle: 'The Journey of a Sentence',
     journeyLead: 'From the moment you press Enter to the answer appearing on screen, the text actually makes an "ID round trip".',
     pipe: [
       { label: '① What you type', val: '今天天气真好' },
@@ -455,7 +454,7 @@ const C = {
     ],
     pipeNote: <>The program that handles the back-and-forth "text ↔ ID" translation is called the <b>tokenizer</b>. It is not part of the model but an interpreter standing at the model\'s door — the IDs are illustrative, and every model has a different vocabulary and IDs. The Embedding from Lesson 8 is exactly the next step that turns these IDs into vectors.</>,
     journeyOutro: <>This journey holds at the "exit" end too: every time the model finishes computing <b>one</b> new ID, the system immediately translates it into text and sends it to your screen — this is why ChatGPT and Claude "pop" their answers out a little chunk at a time. The smallest unit popping out is a token block, not a character, so occasionally half a word appears first and is completed on the next beat.</>,
-    whyTitle: '📖 Going Deeper · Why "Splitting" Is Unavoidable',
+    whyTitle: 'Going Deeper · Why "Splitting" Is Unavoidable',
     whyLead: 'Splitting looks like overkill — can\'t we just read character by character, or word by word? Actually, no. The token is the way out forced by two dead ends.',
     whyCards: [
       { label: 'Dead end ① · char by char (character level)', en: <>The sentence becomes a <b>very long queue</b></>, zh: <>One block per character means a thousand-character essay is thousands of steps. And inside the model "every block must greet every other block" (the attention from Lesson 10); once the queue gets long, both compute cost and working memory blow up fast — like building a wall out of rice grains: you can build anything, it\'s just too slow and too expensive.</> },
@@ -463,7 +462,7 @@ const C = {
       { label: 'The way out · whole blocks for frequent, fragments for rare', en: <><b>BPE</b>: get the best of both ends</>, zh: <>Common words are welded into whole blocks (saving steps), rare ones split down to bytes (any input can be assembled, never "unknown"), and the vocabulary size can be controlled precisely. This is exactly the star of the next section.</> },
     ],
     whyOutro: <>So "splitting" is not the designers\' fussiness but the engineering optimum. Once you grasp this, every step of BPE follows naturally — all it has to do is <b>automatically find out "which combinations are worth welding into whole blocks"</b>.</>,
-    bpeTitle: '🧱 BPE: "Welding" High-Frequency Combinations into Bricks',
+    bpeTitle: 'BPE: "Welding" High-Frequency Combinations into Bricks',
     bpeLead: 'The splitting scheme is not decided off the top of someone\'s head, but computed statistically from massive corpora. The mainstream method is BPE (byte pair encoding), and the idea is as simple as one sentence: whoever always sticks together, weld them into one block.',
     bpeSteps: [
       { en: 'Step 0 · split everything apart', zh: <>The vocabulary holds only a few hundred smallest units (characters or bytes): <Mini c={0}>今</Mini><Mini c={1}>天</Mini><Mini c={2}>天</Mini><Mini c={3}>气</Mini><Mini c={0}>真</Mini><Mini c={1}>好</Mini> — any text can be assembled, just split very finely.</> },
@@ -484,16 +483,16 @@ const C = {
       { label: 'The cost of blocks too big', en: <>Each block\'s "experience" gets <b>thin</b></>, zh: <>The longer a block, the more specialized it is, the fewer times it appears in the corpus, so the model can\'t accumulate enough "language sense"; and hundreds of thousands of blocks each take up a share of parameters, so the vocabulary itself becomes bloated.</> },
       { label: 'The cost of blocks too small', en: <>Each sentence\'s queue gets <b>long</b></>, zh: <>Blocks too fragmented fall back to dead end ①: longer sequences, every step more expensive, working memory strained. Mainstream vocabularies stop at tens of thousands to a couple hundred thousand blocks — not a truth derived from theory, but the result of repeated engineering trade-offs.</> },
     ],
-    tryTitle: '🎛️ Try Splitting a Sentence Yourself',
+    tryTitle: 'Try Splitting a Sentence Yourself',
     tryLead: 'Below is a toy tokenizer: for Chinese it first matches about 40 hard-coded common two-character words, otherwise character by character; for English it greedily splits using a tiny subword table; for numbers it cuts every two digits. This is a simplified teaching version — a real BPE vocabulary has tens to hundreds of thousands of blocks and splits more subtly, but the feel of "split + number" is the same.',
-    weirdTitle: '🔍 Three Oddities, One Explanation',
+    weirdTitle: 'Three Oddities, One Explanation',
     weirdLead: 'Many "how can a large model not even do this" headlines stop being strange the moment you put on token glasses.',
     weirdCards: [
       { label: 'Oddity ①', en: <>Can\'t count how many <b>r</b>\'s are in strawberry</>, zh: <>What it sees is not 10 letters but three ID blocks: <Mini c={0}>str</Mini><Mini c={1}>aw</Mini><Mini c={2}>berry</Mini>. Asking it for the letter count is like asking you over the phone "how many strokes were in the sentence I just said".</> },
       { label: 'Oddity ②', en: <>Thinks 9.11 is <b>bigger than</b> 9.9</>, zh: <>After splitting it\'s <Mini c={0}>9</Mini><Mini c={1}>.</Mini><Mini c={2}>11</Mini> versus <Mini c={0}>9</Mini><Mini c={1}>.</Mini><Mini c={3}>9</Mini>. Comparing block by block, "11" beats "9" — like a version number, like a date, just not like a decimal. Once numbers are split into blocks, comparison doesn\'t naturally go by numeric value.</> },
       { label: 'Oddity ③', en: <>Why billing is by <b>token</b></>, zh: <>The token is the basic unit of every computation step the model takes: how many blocks go in, how many come out, that\'s how much compute is spent. So APIs charge by token, and the model\'s "working memory" cap (the context window) is also measured in tokens — detailed in Lesson 17.</> },
     ],
-    forensicTitle: '📖 Going Deeper · Reverse-Lookup: Things You\'ve Seen in ChatGPT / Claude',
+    forensicTitle: 'Going Deeper · Reverse-Lookup: Things You\'ve Seen in ChatGPT / Claude',
     forensicLead: 'Once you understand the mechanism, you can "crack the case" in reverse. You\'ve very likely witnessed each line below — the phenomenon on the left, the token-level truth on the right.',
     forensicHead: ['What you see', 'The token mechanism behind it'],
     forensicRows: [
@@ -522,18 +521,18 @@ const C = {
         .
       </>
     ),
-    bridgeTitle: '➡️ How This Leads to Lesson 12',
+    bridgeTitle: 'How This Leads to Lesson 12',
     bridgeLead: 'This lesson split your text into a string of token IDs — the "interpreter" at the model\'s door is now in place. But the model itself is still a blank slate: how does it learn knowledge from these IDs? The next lesson enters pretraining: slice the entire internet into tokens and have the model play "predict the next token" over and over, trillions of times — and that is where ninety percent of its ability grows from.',
     bridgeSteps: ['Text split into tokens', 'Slice the whole internet into tokens', 'Predict the next token, repeatedly', 'Next: Pretraining'],
-    guessTitle: '🧩 Guess the Block Count',
+    guessTitle: 'Guess the Block Count',
     guessLead: 'Test your instinct: how many blocks do the words below split into in a typical tokenizer? Call out a number in your head first, then tap the card to reveal. The count varies by tokenizer; getting the order of magnitude right counts as a win.',
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       { bad: 'One token is one word / one Chinese character', good: 'A token might be half a word, a phrase, a punctuation mark, or even just one byte — entirely decided by how often it appears in the corpus', why: <><b>Cause:</b> the term "token" (词元 in Chinese) sounds too much like "word". In fact BPE only cares about frequency, not grammar: "今天" is frequent enough to be one whole block, "饕餮" is too obscure and gets split into byte fragments — block boundaries often don\'t line up with humans\' "word" boundaries.</> },
       { bad: 'The model recognizes every Chinese character and understands its shape and strokes', good: 'The model only recognizes token IDs — the concept of a "character" simply doesn\'t exist for it', why: <><b>Cause:</b> anthropomorphic imagination. What the model receives is always an ID sequence like [3742, 1102, …]; what a character looks like, how many strokes it takes, it has no way to know. Everything it senses about a "character" is learned indirectly from the co-occurrence patterns of IDs — which is exactly why splitting characters, counting strokes, and shape-based riddles are its natural blind spots.</> },
       { bad: 'The tokenizer is part of the model and gets smarter as it\'s used', good: 'The tokenizer is finalized and frozen before the model\'s training even begins — it\'s just a "split lookup table" set by counting frequencies', why: <><b>Cause:</b> mistaking the "interpreter" for the "brain". The procedure is: first compute the vocabulary from a corpus and freeze the tokenizer, then all of training and every later conversation use this same table. So after a new meme catches on, the old model still splits it into fragments by the old table — one of the reasons models carry a "sense of their era".</> },
     ],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       { q: '1. A friend complains: "It can\'t even count how many r\'s are in strawberry, and it calls itself AI?" Use what you learned in this lesson to "defend" the model.', a: <>The model doesn\'t see letters but <b>three token IDs: [str][aw][berry]</b>. Letter-level information is "encapsulated" at split time, so it can only guess from statistical impressions in training — this is a blind spot of the tokenization mechanism, not an intelligence problem. (Newer models often get around this blind spot by calling code tools.)</> },
       { q: '2. For a passage of the same meaning, written in Chinese versus in English, which usually consumes more tokens? What does this mean for the API bill?', a: <>Usually <b>Chinese costs more</b>: an English token holds most of a word on average, while a Chinese character often costs 1 to 2 tokens, so the token count for the same content is usually higher in Chinese. When billing by token, the Chinese version of the same text is often more expensive — though tokenizers differ a lot in how well they optimize for Chinese, so go by the actual split.</> },

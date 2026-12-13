@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Lsec, QuizItem, DeepDive } from '../components/ui.jsx'
+import { Swap, Num, usePlayer, useSweep, PlayChip } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // ============================================================
@@ -18,7 +19,7 @@ const OPTS_FACTOR = { mqa: 6, window: 2, cross: 2, int8: 2 }
 const C = {
   zh: {
     // ---- 核心概念 ----
-    conceptTitle: '💡 核心概念:它把"贵在哪"重新算了一遍',
+    conceptTitle: '核心概念:它把"贵在哪"重新算了一遍',
     conceptLead: 'Character.AI 是全球最大的"和 AI 角色陪聊"平台之一,海量用户挂在上面没日没夜地聊。直觉会说:这么大流量,要么是砸钱堆 GPU,要么是偷偷用了个更小更差的模型。但真实答案是第三种,也正是这一课最有价值的地方 —— 它先把"AI 推理到底贵在哪"重新算了一遍 ——',
     contrastTag1: '直觉印象',
     contrastBig1: <>能扛这么多人陪聊,一定是<span className="gap">砸钱堆 GPU 或用小模型</span></>,
@@ -29,7 +30,7 @@ const C = {
     exampleEn: <>有个漂亮的闭环:联合创始人 <span className="hl">Noam Shazeer 正是 2019 年 MQA 的发明人、也是 Transformer 论文作者之一</span> —— 如今他在自己的公司,把当年发明的省显存技术大规模落了地。官方称:服务约每秒 2 万次查询,成本不到 1 美分 / 小时对话。</>,
     exampleZh: <>这一课直接接上 L31 讲的 <b>KV cache</b>:Manus 关心"前缀稳定好命中缓存",Character.AI 关心"把缓存本身压到最小、还跨轮复用"。同一个零件,两种极致玩法。</>,
     // ---- 事实卡 ----
-    factsTitle: '🧩 先认清 Character.AI:四张事实卡',
+    factsTitle: '先认清 Character.AI:四张事实卡',
     factsLead: '动手拆原理前,先用四张经核实的卡片摆清底细:',
     facts: [
       { label: '出身 · 2021', term: <>两位<b>前 Google</b>大牛</>, body: <>由 <b>Noam Shazeer</b>(Transformer 作者、MQA 发明人)与 <b>Daniel De Freitas</b> 创立 —— 一个做角色扮演 / 陪伴聊天的平台,让你和自定义 AI 角色对话。</> },
@@ -44,7 +45,7 @@ const C = {
       </>
     ),
     // ---- 拆解正文 ----
-    sysTitle: '📖 一切围着 KV cache:四招把成本榨干',
+    sysTitle: '一切围着 KV cache:四招把成本榨干',
     sysLead: '先记住第一句也是最关键的一句:对"多轮长对话"的陪聊,显卡的瓶颈不是"算下一个字"的计算,而是要把之前每一句话的 KV(L31 讲过的"工作记忆")都缓存住、反复搬运 —— 越聊越长,显存与带宽越吃紧。所以 Character.AI 的四招,全冲着 KV cache 去。每条配一个生活类比。',
     sys: [
       { n: '01', term: 'MQA:多个"读头"共用一份 KV', tag: '压缓存',
@@ -69,10 +70,10 @@ const C = {
       </>
     ),
     // ---- 交互演示 ----
-    demoSecTitle: '🎛️ 交互演示:把 KV cache 一层层压小,能多服务多少人',
+    demoSecTitle: '交互演示:把 KV cache 一层层压小,能多服务多少人',
     demoSecLead: '这就是这一课的手感。下面从一个没优化的基准(KV cache = 100%)开始,逐个打开 Character.AI 的四招,看缓存体积怎么一路缩小 —— 而同样一张显卡,缓存压得越小,就能同时塞下越多人的对话。低成本陪聊,根就在这里。',
     demo: {
-      title: '🎛️ KV cache 压缩 · 叠加演示',
+      title: 'KV cache 压缩 · 叠加演示',
       hint: '逐个打开优化,看缓存缩小、可服务人数上升',
       opts: {
         mqa: 'MQA(多头共用 KV)',
@@ -89,10 +90,10 @@ const C = {
       note: '(倍数为教学示意:各招的真实倍率取决于模型结构,官方只给出「三招合计 20 倍以上」与「MQA 比 GQA 小 8 倍」两个口径,这里按 6×2×2(×int8 再 ×2)取整演示。)',
     },
     // ---- 交互演示 2:注意力账单 ----
-    attnSecTitle: '🎛️ 交互演示 2:注意力的账单,为什么随长度「平方级」爆炸',
+    attnSecTitle: '交互演示 2:注意力的账单,为什么随长度「平方级」爆炸',
     attnSecLead: '再把第二招玩成手感。注意力的本性是「每个字都回看全部历史」,所以计算量随对话长度平方级上涨。拖动对话长度,对比三种方案 —— 全局注意力、纯滑动窗口、Character.AI 的混合(每 6 层留 1 层全局),看混合怎么既砍掉大头、又保住长程理解。',
     attn: {
-      title: '🎛️ 注意力计算量 · 三方案对比',
+      title: '注意力计算量 · 三方案对比',
       hint: '拖动对话长度,看账单怎么分化',
       lenLabel: (n) => `对话长度:${n.toLocaleString()} token`,
       rows: {
@@ -106,7 +107,7 @@ const C = {
       note: '(示意:按窗口宽 512、每 6 层 1 层全局估算;真实系统还叠加 MQA、跨层共享等,这里只看「注意力该看多远」这一个维度。)',
     },
     // ---- 误区 ----
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: 'AI 推理的成本大头,就是"生成下一个字"的那点计算',
@@ -125,7 +126,7 @@ const C = {
       },
     ],
     // ---- 小测 ----
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 为什么对"多轮陪聊"这种场景,优化的靶心是 KV cache,而不是"让模型算得更快"?',
@@ -145,7 +146,7 @@ const C = {
       },
     ],
     // ---- 对比总览 ----
-    recapTitle: '🧭 一张表带走番外第一辑',
+    recapTitle: '一张表带走番外第一辑',
     recapLead: '四个产品、同一个母题,把各自的答案摆在一起看:',
     recap: {
       head: ['产品', '重新定义的瓶颈', '核心手段', '带走的尺子'],
@@ -157,14 +158,14 @@ const C = {
       ],
     },
     // ---- 收尾 ----
-    finalTitle: '🔭 番外·第四篇:四个产品,同一个母题',
+    finalTitle: '番外·第四篇:四个产品,同一个母题',
     finalP1: <>到这里,番外篇第一辑四篇凑齐了,它们拼出同一句话:<b>当顶尖大模型变成大家都能调的公共电力,真正拉开差距的,是模型之外的工程。</b> Manus 拼上下文工程,Cursor 拼"把任务拆成可优化的子系统",DeepSeek 把"省"做成全栈系统工程,Character.AI 则把"陪聊的成本"重新定义到 KV cache 上、再一层层榨干。</>,
     finalP2: <>而 Character.AI 这一篇,刚好和 L31 的 KV cache 首尾呼应:同一个不起眼的"工作记忆",有人靠它省钱(稳前缀、提命中),有人靠它扩容(压体积、跨轮复用)。这就是看懂原理的好处 —— 一个概念,能照亮一整排真实产品。番外篇会继续更新,带你拆解更多"它到底凭什么这么强"。下次见。</>,
   },
 
   en: {
     // ---- Core Idea ----
-    conceptTitle: '💡 Core Idea: it recomputed "where the cost is"',
+    conceptTitle: 'Core Idea: it recomputed "where the cost is"',
     conceptLead: 'Character.AI is one of the world\'s largest "chat with an AI character" platforms, with huge numbers of users chatting around the clock. Intuition says: at that traffic, either you throw money at GPUs or you secretly use a smaller, worse model. But the real answer is a third option — and that\'s where this lesson earns its keep — it first recomputed "where AI inference actually costs money" —',
     contrastTag1: 'Gut impression',
     contrastBig1: <>Serving this many chatters must mean<span className="gap">piling on GPUs or using a small model</span></>,
@@ -175,7 +176,7 @@ const C = {
     exampleEn: <>A neat loop: co-founder <span className="hl">Noam Shazeer is the very inventor of MQA (2019) and a Transformer paper author</span> — now at his own company, he deployed the memory-saving trick he once invented at massive scale. Officially: ~20,000 queries per second, at under 1 cent per hour of conversation.</>,
     exampleZh: <>This connects right to the <b>KV cache</b> from L31: Manus cares about "a stable prefix for cache hits"; Character.AI cares about "shrinking the cache itself and reusing it across turns." Same part, two extreme plays.</>,
     // ---- Facts ----
-    factsTitle: '🧩 Know Character.AI First: four fact cards',
+    factsTitle: 'Know Character.AI First: four fact cards',
     factsLead: 'Before taking the principles apart, four verified cards to lay out the basics:',
     facts: [
       { label: 'Origin · 2021', term: <>Two <b>ex-Google</b> stars</>, body: <>Founded by <b>Noam Shazeer</b> (Transformer author, MQA inventor) and <b>Daniel De Freitas</b> — a role-play / companion-chat platform where you talk with custom AI characters.</> },
@@ -190,7 +191,7 @@ const C = {
       </>
     ),
     // ---- Body ----
-    sysTitle: '📖 Everything Orbits the KV Cache: four moves to wring out cost',
+    sysTitle: 'Everything Orbits the KV Cache: four moves to wring out cost',
     sysLead: 'Remember the first and most important line: for "multi-turn long-conversation" chat, the GPU bottleneck isn\'t "computing the next character," it\'s caching and repeatedly shuttling the KV (the "working memory" from L31) of every prior line — the longer the chat, the tighter memory and bandwidth get. So Character.AI\'s four moves all aim at the KV cache. Each with an everyday analogy.',
     sys: [
       { n: '01', term: 'MQA: many "read heads" share one KV', tag: 'shrink cache',
@@ -215,10 +216,10 @@ const C = {
       </>
     ),
     // ---- Interactive demo ----
-    demoSecTitle: '🎛️ Interactive Demo: shrink the KV cache layer by layer, serve more people',
+    demoSecTitle: 'Interactive Demo: shrink the KV cache layer by layer, serve more people',
     demoSecLead: 'Here\'s the feel of this lesson. Starting from an unoptimized baseline (KV cache = 100%), turn on Character.AI\'s four moves one by one and watch the cache shrink — and on the same GPU, the smaller the cache, the more conversations fit at once. Low-cost companion chat starts right here.',
     demo: {
-      title: '🎛️ KV Cache Shrink · Stacking Demo',
+      title: 'KV Cache Shrink · Stacking Demo',
       hint: 'turn on optimizations one by one; cache shrinks, capacity rises',
       opts: {
         mqa: 'MQA (heads share KV)',
@@ -235,10 +236,10 @@ const C = {
       note: '(Multipliers are illustrative: true ratios depend on model structure; officially only "three moves, >20x combined" and "MQA is 8x smaller than GQA" are given. Here we demo with rounded 6×2×2, ×2 again for int8.)',
     },
     // ---- Interactive demo 2: attention bill ----
-    attnSecTitle: '🎛️ Interactive Demo 2: why the attention bill explodes "quadratically" with length',
+    attnSecTitle: 'Interactive Demo 2: why the attention bill explodes "quadratically" with length',
     attnSecLead: 'Now feel the second move. Attention\'s nature is "every character looks back at all history," so compute grows quadratically with conversation length. Drag the length and compare three schemes — full attention, pure sliding window, and Character.AI\'s hybrid (1 global layer in every 6) — and watch the hybrid cut the bulk while keeping long-range understanding.',
     attn: {
-      title: '🎛️ Attention Compute · Three Schemes',
+      title: 'Attention Compute · Three Schemes',
       hint: 'drag the conversation length, watch the bills diverge',
       lenLabel: (n) => `Conversation length: ${n.toLocaleString()} tokens`,
       rows: {
@@ -252,7 +253,7 @@ const C = {
       note: '(Illustrative: assumes window 512, 1 global layer per 6; real systems stack MQA, cross-layer sharing, etc. — this looks at just one dimension: "how far should attention look.")',
     },
     // ---- Misconceptions ----
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'The bulk of inference cost is just the bit of compute to "generate the next character"',
@@ -271,7 +272,7 @@ const C = {
       },
     ],
     // ---- Quiz ----
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. Why, for "multi-turn chat," is the optimization target the KV cache rather than "making the model compute faster"?',
@@ -291,7 +292,7 @@ const C = {
       },
     ],
     // ---- Recap table ----
-    recapTitle: '🧭 The First Set of Extras, in One Table',
+    recapTitle: 'The First Set of Extras, in One Table',
     recapLead: 'Four products, one theme — their answers side by side:',
     recap: {
       head: ['Product', 'Redefined bottleneck', 'Core moves', 'The ruler you take away'],
@@ -303,7 +304,7 @@ const C = {
       ],
     },
     // ---- Closing ----
-    finalTitle: '🔭 Extras · Part Four: four products, one theme',
+    finalTitle: 'Extras · Part Four: four products, one theme',
     finalP1: <>With this, the first set of four extras is complete, and they spell out one line: <b>once top models become electricity anyone can call, what truly opens a gap is the engineering outside the model.</b> Manus competes on context engineering, Cursor on "splitting the task into optimizable subsystems," DeepSeek made "saving" a full-stack discipline, and Character.AI redefined "the cost of chat" onto the KV cache and wrung it out layer by layer.</>,
     finalP2: <>And this Character.AI piece bookends L31's KV cache: the same humble "working memory" — some use it to save money (stable prefix, higher hit rate), others to scale up (shrink size, reuse across turns). That's the payoff of understanding the principle — one concept lights up a whole row of real products. The extras will keep growing, tearing apart more of "what exactly makes it so good." See you next time.</>,
   },
@@ -314,6 +315,13 @@ function KvShrinkDemo({ c }) {
   const d = c.demo
   const KEYS = ['mqa', 'window', 'cross', 'int8']
   const [on, setOn] = useState({})
+  // 自动演示：四招一招一招叠上去，看缓存被一层层榨干
+  const player = usePlayer({ count: KEYS.length, interval: 1300 })
+  useEffect(() => {
+    if (!player.playing && player.step === 0) return
+    setOn(Object.fromEntries(KEYS.slice(0, player.step).map((k) => [k, true])))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player.step])
 
   const enabled = KEYS.filter((k) => on[k])
   const product = enabled.reduce((p, k) => p * OPTS_FACTOR[k], 1)
@@ -325,7 +333,7 @@ function KvShrinkDemo({ c }) {
   const verdictColor = enabled.length === 0 ? 'var(--terracotta)' : enabled.length === KEYS.length ? 'var(--sage)' : 'var(--fg-1)'
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{d.title}</span>
         <span className="demo-hint">{d.hint}</span>
@@ -334,17 +342,18 @@ function KvShrinkDemo({ c }) {
         {/* 开关 */}
         <div className="chips">
           {KEYS.map((k) => (
-            <button key={k} className={`chip${on[k] ? ' active' : ''}`} onClick={() => setOn((s) => ({ ...s, [k]: !s[k] }))}>
+            <button key={k} className={`chip${on[k] ? ' active' : ''}`} onClick={() => { player.pause(); setOn((s) => ({ ...s, [k]: !s[k] })) }}>
               {on[k] ? '✓ ' : ''}{d.opts[k]}
             </button>
           ))}
+          <PlayChip player={player} />
         </div>
 
         {/* 缓存体积条 */}
         <div>
-          <div className="footnote" style={{ marginBottom: 8 }}>{d.barLabel}：<b style={{ color: 'var(--fg-0)' }}>{cachePct.toFixed(1)}%</b></div>
+          <div className="footnote" style={{ marginBottom: 8 }}>{d.barLabel}：<b style={{ color: 'var(--fg-0)' }}><Num value={cachePct} format={(v) => v.toFixed(1)} />%</b></div>
           <div style={{ height: 26, borderRadius: 8, background: 'var(--bg-inset)', overflow: 'hidden', border: '1px solid var(--hairline)' }}>
-            <div style={{ width: `${Math.max(cachePct, 1.5)}%`, height: '100%', background: cachePct > 50 ? 'var(--terracotta)' : cachePct > 12 ? 'var(--amber)' : 'var(--sage)', transition: 'width .4s ease', borderRadius: 6 }} />
+            <div style={{ width: `${Math.max(cachePct, 1.5)}%`, height: '100%', background: cachePct > 50 ? 'var(--terracotta)' : cachePct > 12 ? 'var(--amber)' : 'var(--sage)', transition: 'width .6s var(--ease-out), background .3s ease', borderRadius: 6 }} />
           </div>
         </div>
 
@@ -352,15 +361,15 @@ function KvShrinkDemo({ c }) {
         <div className="use-grid cols-2">
           <div style={{ border: '1px solid var(--hairline)', borderRadius: 12, background: 'var(--bg-inset)', padding: '16px 18px', minHeight: 88, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
             <div style={{ fontSize: 12.5, color: 'var(--fg-2)', fontWeight: 600 }}>{d.statCache}</div>
-            <div style={{ fontSize: 23, fontWeight: 800, color: cachePct > 50 ? 'var(--terracotta)' : 'var(--sage)', lineHeight: 1 }}>{cachePct.toFixed(1)}%</div>
+            <div style={{ fontSize: 23, fontWeight: 800, color: cachePct > 50 ? 'var(--terracotta)' : 'var(--sage)', lineHeight: 1 }}><Num value={cachePct} format={(v) => v.toFixed(1)} />%</div>
           </div>
           <div style={{ border: '1px solid var(--hairline)', borderRadius: 12, background: 'var(--bg-inset)', padding: '16px 18px', minHeight: 88, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
             <div style={{ fontSize: 12.5, color: 'var(--fg-2)', fontWeight: 600 }}>{d.statUsers}</div>
-            <div style={{ fontSize: 23, fontWeight: 800, color: 'var(--sage)', lineHeight: 1 }}>{product.toFixed(0)}×</div>
+            <div style={{ fontSize: 23, fontWeight: 800, color: 'var(--sage)', lineHeight: 1 }}><Num value={product} format={(v) => v.toFixed(0)} />×</div>
           </div>
         </div>
 
-        <p style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: verdictColor }}>{verdict}</p>
+        <Swap id={enabled.length} as="p" style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: verdictColor }}>{verdict}</Swap>
         {d.note && <p className="footnote" style={{ margin: 0 }}>{d.note}</p>}
       </div>
     </div>
@@ -373,7 +382,10 @@ const GLOBAL_EVERY = 6 // 每 6 层留 1 层全局
 
 function AttnCostDemo({ c }) {
   const d = c.attn
-  const [len, setLen] = useState(2048)
+  // 对话越聊越长：一键把上下文从 512 拉到 8192，看三种方案的账单怎么分叉
+  const sweep = useSweep({ min: 512, max: 8192, step: 512, tick: 380, initial: 2048 })
+  const len = sweep.value
+  const setLen = sweep.set
 
   // 相对全局注意力(=1)的计算量占比
   const winRel = Math.min(1, ATTN_WINDOW / len)
@@ -385,12 +397,13 @@ function AttnCostDemo({ c }) {
   ]
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={sweep.ref}>
       <div className="demo-head">
         <span className="demo-title">{d.title}</span>
         <span className="demo-hint">{d.hint}</span>
       </div>
       <div style={{ padding: '24px', display: 'grid', gap: 22 }}>
+        <div className="chips"><PlayChip player={sweep} /></div>
         <div className="slider-row">
           <label>{d.lenLabel(len)}</label>
           <input type="range" min={512} max={8192} step={512} value={len} onChange={(e) => setLen(parseInt(e.target.value, 10))} />
@@ -408,7 +421,7 @@ function AttnCostDemo({ c }) {
                   <span className="footnote">{d.rowNote[r.key]} · {d.relLabel(pct)}</span>
                 </div>
                 <div style={{ height: 16, borderRadius: 8, background: 'var(--bg-inset)', border: '1px solid var(--hairline)', overflow: 'hidden' }}>
-                  <div style={{ width: `${Math.max(pct, 1.5)}%`, height: '100%', background: r.color, borderRadius: 6, transition: 'width .35s ease' }} />
+                  <div style={{ width: `${Math.max(pct, 1.5)}%`, height: '100%', background: r.color, borderRadius: 6, transition: 'width .45s var(--ease-out)' }} />
                 </div>
               </div>
             )

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, Pill, QuizItem } from '../components/ui.jsx'
+import { Swap } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -19,7 +20,7 @@ const C = {
       aud: { title: '音频 → 音频 token', period: '波形切片 · 几十毫秒一段',
         desc: '声音是一条连续波形，按几十毫秒一段切片，每段编码成一个向量。音量、语速、语气、停顿都藏在这些向量里 —— 这是原生语音对话能“听出情绪”的物质基础。', tags: ['波形切片', '音频编码器', '语气随向量保留'] },
     },
-    mmDemoTitle: '🎛️ 交互演示 · 图、文、音变成同一串 token',
+    mmDemoTitle: '交互演示 · 图、文、音变成同一串 token',
     mmDemoHint: '点击三路输入或右侧按钮',
     mmAria: '三路汇流图：图像切 patch、文本切 token、音频切片，各自编码后排进同一条序列',
     colImg: '图像', colTxt: '文本', colAud: '音频',
@@ -39,7 +40,7 @@ const C = {
       b: { title: '原生语音（端到端）', period: '语音 token 直进直出',
         desc: '你的声音切成音频 token 直接进模型，回答也以语音 token 直接“说”出来 —— 中间没有文字稿这一站。一句话记住差别：三段式听到的是你说了什么字，原生听到的是你怎么说这些字。所以它能察觉你在笑、能压低声音回你，还能在你插话时立刻停下。', tags: ['延迟：大幅下降', '语气：进出都保留', 'GPT-4o / Gemini 路线'] },
     },
-    vpDemoTitle: '🎛️ 小实验 · 语音对话的两代链路',
+    vpDemoTitle: '小实验 · 语音对话的两代链路',
     vpDemoHint: '点右侧按钮切换新旧方案',
     vpAria: '语音对话两代架构对比',
     vpChips: [['a', '① 三段式（老）'], ['b', '② 原生语音（新）']],
@@ -55,7 +56,7 @@ const C = {
     vpbLatency: '延迟大幅下降：即时接话、可随时打断（GPT-4o / Gemini Live 这一路线）',
 
     // 课程正文
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       '一句话说出全课心法：Transformer 不在乎 token 原来是什么 —— 图像切成 patch、音频切成片，都能和文字排进同一条序列（第 9、10、11 课在这里全部打通）',
       '完整走一遍“看图说话”的链路：照片 → 视觉编码器 → 一串图像 token → 与问题拼接 → 注意力 → 文字回答，并理解“AI 看见的不是图，是几百个向量”',
@@ -63,7 +64,7 @@ const C = {
       '能预判多模态的翻车点：数不清图里的 17 只鸟、读错图里的小字 —— 并知道这和第 11 课“数不清 strawberry 里的 r”是同一个病根',
     ],
 
-    conceptTitle: '💡 核心概念：万物皆可 token 化',
+    conceptTitle: '核心概念：万物皆可 token 化',
     conceptLead: '前几课我们把 ChatGPT 的“读字”系统拆了个遍：第 11 课讲文字怎么切成 token，第 9、10 课讲注意力和 Transformer 怎么处理这串 token。现在问题来了：要让它看照片、听语音，是不是得另起炉灶，造一个全新的“视觉大脑”和“听觉大脑”？早年的研究者也这么以为。但答案出乎意料地省事。',
     contrast1Tag: '直觉印象',
     contrast1Big: <>看图、听音是全新的能力 <span className="gap">→</span> 得给 AI 装“眼睛”“耳朵”，再造一个新大脑</>,
@@ -82,7 +83,7 @@ const C = {
     exampleZh: <>外挂老方案大概率答不上：识图模型给的描述如果没提 logo，LLM 就永远不知道它存在。原生方案里，“键盘”“牌子”这些文字 token 的注意力直接扫过键盘区域的 patch —— <b>你的问题引导它的眼睛往哪看</b>。</>,
     conceptP3: <>这套机制的局限也埋在同一处：一张图要折成<b>几百个 token</b>，而 token 就是预算（第 17 课的“书桌”）—— 预算之外的细节会在压缩时被抹掉。这笔账先记下，误区一节算总账。下面先把“看图说话”的完整链路走一遍。</>,
 
-    flowTitle: '📖 看图说话的完整链路：一张照片的旅程',
+    flowTitle: '看图说话的完整链路：一张照片的旅程',
     flowLead: '场景：你在 ChatGPT / Claude 里上传一张猫的照片，问“这只猫是什么品种？”。从你按下发送到它开口，照片经历了五步：',
     flowSteps: [
       <><b>预处理切块。</b>照片先被缩放到模型规定的尺寸，再切成棋盘格 —— 几百个 patch。原图再高清，超出规定尺寸的像素这一步就没了。</>,
@@ -101,7 +102,7 @@ const C = {
     ],
     flowP2: <>链路通了，下一个问题自然浮现：这条“图直接变 token”的路线，是怎么取代老办法的？两代方案的差别，正是 GPT-4o、Gemini 这一代模型的分水岭。</>,
 
-    splitTitle: '📖 两代方案的分水岭：外挂翻译官，还是原生双语者',
+    splitTitle: '两代方案的分水岭：外挂翻译官，还是原生双语者',
     splitLead: '“把图变 token”听起来顺理成章，但业界绕了一段路才走到这里。早期的“能看图的 AI”，多数是拼接出来的：',
     splitC1Tag: '第一代 · 拼接式',
     splitC1Big: <>外挂识图模型，先把图 <span className="gap">→</span> 翻成一句文字描述，再喂给 LLM</>,
@@ -132,13 +133,13 @@ const C = {
         。
       </>
     ),
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '到这里，AI 已经能看、能听、能说。但无论文字还是图像，它给答案的方式始终是第 12 课那台“逐 token 接龙”的机器——张口就答，不打草稿。遇到多步数学、复杂推理，这种“想都不想就说”的习惯就会翻车（第 15 课的走钢丝效应）。下一课讲推理模型：让模型在回答前先“想一长串”，用回答时多花的算力换取更高的智力——从 o1 到 DeepSeek-R1 的新范式。',
     bridgeSteps: ['AI 已能看、听、说', '但仍是张口就答', '多步推理容易翻车', '下一课：推理模型'],
-    demoTitle: '🎛️ 交互演示：三路汇流，万物归 token',
+    demoTitle: '交互演示：三路汇流，万物归 token',
     demoLead: '把全课压成一张图。一次提问里同时有照片、打字的问题、一段语音留言 —— 看它们如何各自 token 化、汇成同一条序列、流过同一个 Transformer。点击图中任意一路（或右侧按钮），看该模态是怎么变成 token 的。',
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: 'AI 像人一样“看见”了我的照片',
@@ -152,7 +153,7 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 朋友说：“多模态模型能看图，原理是先把图片自动转成一段文字描述，再把描述交给语言模型。” 这句话哪里过时了？',
@@ -181,7 +182,7 @@ const C = {
       aud: { title: 'Audio → audio token', period: 'Waveform slices · tens of milliseconds each',
         desc: 'Sound is a continuous waveform, sliced into segments of a few tens of milliseconds, each encoded into one vector. Volume, pace, tone, and pauses are all hidden in these vectors — this is the physical basis for native voice chat being able to “hear emotion.”', tags: ['Waveform slices', 'Audio encoder', 'Tone preserved in the vectors'] },
     },
-    mmDemoTitle: '🎛️ Interactive · image, text, and audio become one string of tokens',
+    mmDemoTitle: 'Interactive · image, text, and audio become one string of tokens',
     mmDemoHint: 'Click an input stream or a button on the right',
     mmAria: 'Three-stream merge diagram: image sliced into patches, text into tokens, audio into slices — each encoded then lined up in one sequence',
     colImg: 'Image', colTxt: 'Text', colAud: 'Audio',
@@ -201,7 +202,7 @@ const C = {
       b: { title: 'Native voice (end-to-end)', period: 'Voice tokens straight in, straight out',
         desc: 'Your voice is sliced into audio tokens that go straight into the model, and the answer is “spoken” straight out as voice tokens too — with no transcript stop in between. Remember the difference in one line: the three-stage pipeline hears what words you said, while native voice hears how you said those words. So it can notice you laughing, can lower its voice to answer you, and can stop the instant you cut in.', tags: ['Latency: sharply lower', 'Tone: kept on the way in and out', 'The GPT-4o / Gemini route'] },
     },
-    vpDemoTitle: '🎛️ Mini-experiment · two generations of voice-chat pipelines',
+    vpDemoTitle: 'Mini-experiment · two generations of voice-chat pipelines',
     vpDemoHint: 'Click a button on the right to switch old vs. new',
     vpAria: 'Comparison of two generations of voice-chat architecture',
     vpChips: [['a', '① Three-stage (old)'], ['b', '② Native voice (new)']],
@@ -217,7 +218,7 @@ const C = {
     vpbLatency: 'Latency drops sharply: instant replies, interruptible anytime (the GPT-4o / Gemini Live route)',
 
     // Lesson body
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       'State the whole lesson’s core idea in one sentence: the Transformer doesn’t care what a token originally was — an image sliced into patches, audio sliced into segments, both can line up with text in one sequence (Lessons 9, 10, and 11 all connect here)',
       'Walk through the full “describe-a-picture” pipeline: photo → vision encoder → a string of image tokens → concatenated with the question → attention → a text answer, and understand that “what the AI sees is not a picture, but a few hundred vectors”',
@@ -225,7 +226,7 @@ const C = {
       'Anticipate where multimodal trips up: miscounting the 17 birds in an image, misreading fine print — and know it shares the same root cause as Lesson 11’s “can’t count the r’s in strawberry”',
     ],
 
-    conceptTitle: '💡 Core Idea: Anything Can Be Tokenized',
+    conceptTitle: 'Core Idea: Anything Can Be Tokenized',
     conceptLead: 'Over the past few lessons we took apart ChatGPT’s “word-reading” system piece by piece: Lesson 11 covered how text is sliced into tokens, and Lessons 9 and 10 covered how attention and the Transformer process that string of tokens. Now the question arises: to make it see photos and hear voices, do we have to start over and build a brand-new “vision brain” and “hearing brain”? Early researchers thought so too. But the answer turns out to be surprisingly economical.',
     contrast1Tag: 'Gut impression',
     contrast1Big: <>Seeing and hearing are brand-new abilities <span className="gap">→</span> we must give the AI “eyes” and “ears,” and build a new brain</>,
@@ -244,7 +245,7 @@ const C = {
     exampleZh: <>The old bolted-on approach most likely can’t answer: if the image model’s description didn’t mention the logo, the LLM never knows it exists. In the native approach, the attention of text tokens like “keyboard” and “brand” sweeps directly over the patches of the keyboard region — <b>your question guides where its eyes look</b>.</>,
     conceptP3: <>The limit of this mechanism is buried in the very same place: one image folds into <b>a few hundred tokens</b>, and tokens are the budget (the “desk” from Lesson 17) — details beyond the budget get wiped out during compression. Note this on the tab for now; the Misconceptions section settles the bill. First, let’s walk through the full “describe-a-picture” pipeline.</>,
 
-    flowTitle: '📖 The Full Describe-a-Picture Pipeline: a Photo’s Journey',
+    flowTitle: 'The Full Describe-a-Picture Pipeline: a Photo’s Journey',
     flowLead: 'Scenario: in ChatGPT / Claude you upload a photo of a cat and ask “what breed is this cat?” From the moment you hit send to when it speaks, the photo goes through five steps:',
     flowSteps: [
       <><b>Preprocess and slice.</b> The photo is first scaled to the size the model requires, then sliced into a grid — a few hundred patches. However high-res the original, pixels beyond the required size are gone at this step.</>,
@@ -263,7 +264,7 @@ const C = {
     ],
     flowP2: <>The pipeline is clear, and the next question naturally surfaces: how did this “image straight into tokens” route replace the old way? The difference between the two generations is exactly the watershed of the GPT-4o, Gemini generation of models.</>,
 
-    splitTitle: '📖 The Watershed Between Two Generations: Bolted-On Translator, or Native Bilingual',
+    splitTitle: 'The Watershed Between Two Generations: Bolted-On Translator, or Native Bilingual',
     splitLead: '“Turn images into tokens” sounds natural enough, but the industry took a detour to get here. Early “AI that could see images” was mostly bolted together:',
     splitC1Tag: 'Generation 1 · bolted-together',
     splitC1Big: <>Bolt on an image-recognition model that first turns the image <span className="gap">→</span> into a sentence of text description, then feeds it to the LLM</>,
@@ -294,13 +295,13 @@ const C = {
         .
       </>
     ),
-    bridgeTitle: '➡️ How This Leads to Lesson 23',
+    bridgeTitle: 'How This Leads to Lesson 23',
     bridgeLead: 'By now AI can see, hear, and speak. But whether the input is text or images, the way it produces an answer is still Lesson 12\'s "token-by-token autocompletion" machine — it answers on the spot, no draft. For multi-step math or complex reasoning, this "speak before thinking" habit goes off the rails (Lesson 15\'s tightrope effect). The next lesson covers reasoning models: letting the model "think at length" before answering, trading more compute at answer time for more intelligence — the new paradigm from o1 to DeepSeek-R1.',
     bridgeSteps: ['AI can see, hear, speak', 'But still answers on the spot', 'Multi-step reasoning breaks down', 'Next: Reasoning Models'],
-    demoTitle: '🎛️ Interactive: Three Streams Merge, Everything Becomes Tokens',
+    demoTitle: 'Interactive: Three Streams Merge, Everything Becomes Tokens',
     demoLead: 'Compress the whole lesson into one diagram. A single query holds a photo, a typed question, and a voice message all at once — watch how they each get tokenized, merge into one sequence, and flow through the same Transformer. Click any stream in the figure (or a button on the right) to see how that modality becomes tokens.',
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'The AI “saw” my photo the way a person does',
@@ -314,7 +315,7 @@ const C = {
       },
     ],
 
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. A friend says: “Multimodal models can see images by first automatically converting the picture into a text description, then handing the description to the language model.” What’s outdated about this?',
@@ -351,7 +352,8 @@ function MultimodalDemo({ c }) {
   const [key, setKey] = useState('all')
   const d = c.mmData[key]
   const dim = (k) => (key === 'all' || key === k ? '' : ' mm-dim')
-  const lineCls = (k) => `mm-line mm-group${dim(k)}${key === k && key !== 'all' && !reduceMotion() ? ' flowing' : ''}`
+  // 「全部」视角下三路同时汇流；单看某一路时只有它在流
+  const lineCls = (k) => `mm-line mm-group${dim(k)}${(key === k || key === 'all') && !reduceMotion() ? ' flowing' : ''}`
 
   return (
     <div className="card demo">
@@ -398,7 +400,7 @@ function MultimodalDemo({ c }) {
             <g className={`mm-col mm-group${dim('aud')}`} onClick={() => setKey('aud')}>
               <text x="375" y="14" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="var(--fg-0)">{c.colAud}</text>
               <rect x="347" y="28" width="56" height="56" rx="4" fill="var(--bg-inset)" stroke="var(--hairline-strong)" />
-              {AUD_BARS.map(([x, y, h], i) => <rect key={i} x={x} y={y} width="2.6" height={h} rx="1.3" fill="var(--sage)" fillOpacity="0.8" />)}
+              {AUD_BARS.map(([x, y, h], i) => <rect key={i} className="mm-wave" style={{ animationDelay: `${-i * 0.11}s` }} x={x} y={y} width="2.6" height={h} rx="1.3" fill="var(--sage)" fillOpacity="0.8" />)}
               {[361, 375, 389].map((x) => <line key={x} x1={x} y1="30" x2={x} y2="82" stroke="var(--fg-2)" strokeWidth="0.8" strokeDasharray="3 3" />)}
               <line x1="375" y1="90" x2="375" y2="100" stroke="var(--fg-2)" strokeWidth="1.2" markerEnd="url(#mm-arr)" />
               <rect x="320" y="102" width="110" height="28" rx="6" fill="var(--bg-inset)" stroke="var(--hairline-strong)" />
@@ -413,10 +415,10 @@ function MultimodalDemo({ c }) {
             <path className={lineCls('aud')} d="M375 164 C 375 182 294 176 294 192" stroke="var(--sage)" strokeWidth="1.6" />
             {/* 合并序列 */}
             {['img', 'txt', 'aud'].flatMap((k) => MERGED[k].map((x, i) => (
-              <rect key={k + i} className={`mm-mtok${dim(k)}`} x={x} y="198" width="14" height="14" rx="3" fill={COL_FILL[k]} fillOpacity="0.85" />
+              <rect key={k + i} className={`mm-mtok seq-in svg-origin${dim(k)}`} style={{ '--n': 2 + i * 0.25 }} x={x} y="198" width="14" height="14" rx="3" fill={COL_FILL[k]} fillOpacity="0.85" />
             )))}
-            <path className="mm-att" d="M158 216 Q 190 238 222 216" fill="none" stroke="var(--terracotta)" strokeWidth="1.2" strokeDasharray="4 3" style={{ opacity: key === 'all' ? 1 : 0.15 }} />
-            <path className="mm-att" d="M222 216 Q 254 238 286 216" fill="none" stroke="var(--terracotta)" strokeWidth="1.2" strokeDasharray="4 3" style={{ opacity: key === 'all' ? 1 : 0.15 }} />
+            <path className={`mm-att${key === 'all' ? ' flow-dash' : ''}`} d="M158 216 Q 190 238 222 216" fill="none" stroke="var(--terracotta)" strokeWidth="1.2" strokeDasharray="4 3" style={{ opacity: key === 'all' ? 1 : 0.15 }} />
+            <path className={`mm-att${key === 'all' ? ' flow-dash' : ''}`} d="M222 216 Q 254 238 286 216" fill="none" stroke="var(--terracotta)" strokeWidth="1.2" strokeDasharray="4 3" style={{ opacity: key === 'all' ? 1 : 0.15 }} />
             <text x="230" y="254" textAnchor="middle" fontSize="10.5" fill="var(--fg-2)">{c.mergeNote}</text>
             <line x1="230" y1="260" x2="230" y2="272" stroke="var(--fg-2)" strokeWidth="1.2" markerEnd="url(#mm-arr)" />
             <rect x="110" y="276" width="240" height="44" rx="10" fill="var(--glass)" stroke="var(--hairline-strong)" />
@@ -434,10 +436,12 @@ function MultimodalDemo({ c }) {
               <button key={k} className={`chip${k === key ? ' active' : ''}`} onClick={() => setKey(k)}>{label}</button>
             ))}
           </div>
-          <h4>{d.title}</h4>
-          <div className="period">{d.period}</div>
-          <p>{d.desc}</p>
-          <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          <Swap id={key}>
+            <h4>{d.title}</h4>
+            <div className="period">{d.period}</div>
+            <p>{d.desc}</p>
+            <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          </Swap>
         </div>
       </div>
     </div>
@@ -465,7 +469,7 @@ function VoiceDemo({ c }) {
               </marker>
             </defs>
             {key === 'a' ? (
-              <g>
+              <g key="a" className="swap-in">
                 <rect className="vp-box" x="4" y="22" width="70" height="30" rx="7" />
                 <text x="39" y="41" textAnchor="middle" fontSize="10" fill="var(--fg-0)">{c.vpaYou}</text>
                 <line x1="74" y1="37" x2="83" y2="37" stroke="var(--fg-2)" strokeWidth="1.2" markerEnd="url(#vp-arr)" />
@@ -484,7 +488,7 @@ function VoiceDemo({ c }) {
                 <text x="220" y="96" textAnchor="middle" fontSize="10" fill="var(--fg-2)">{c.vpaLatency}</text>
               </g>
             ) : (
-              <g>
+              <g key="b" className="swap-in">
                 <rect className="vp-box" x="4" y="20" width="84" height="36" rx="7" />
                 <text x="46" y="42" textAnchor="middle" fontSize="10" fill="var(--fg-0)">{c.vpbYou}</text>
                 <line x1="88" y1="38" x2="112" y2="38" stroke="var(--fg-2)" strokeWidth="1.2" markerEnd="url(#vp-arr)" />
@@ -498,6 +502,8 @@ function VoiceDemo({ c }) {
                 <text x="220" y="98" textAnchor="middle" fontSize="10" fill="var(--fg-2)">{c.vpbLatency}</text>
               </g>
             )}
+            {/* 一句话从“你”跑到“AI”：级联链路要倒三次手、慢；端到端一口气、快 */}
+            <circle key={`pkt-${key}`} className={`vp-packet ${key === 'a' ? 'slow' : 'fast'}`} cx="14" cy={key === 'a' ? 16 : 14} r="4" />
           </svg>
         </div>
         <div className="demo-side">
@@ -506,10 +512,12 @@ function VoiceDemo({ c }) {
               <button key={k} className={`chip${k === key ? ' active' : ''}`} onClick={() => setKey(k)}>{label}</button>
             ))}
           </div>
-          <h4>{d.title}</h4>
-          <div className="period">{d.period}</div>
-          <p>{d.desc}</p>
-          <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          <Swap id={key}>
+            <h4>{d.title}</h4>
+            <div className="period">{d.period}</div>
+            <p>{d.desc}</p>
+            <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          </Swap>
         </div>
       </div>
     </div>

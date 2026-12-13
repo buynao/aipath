@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Lsec, QuizItem } from '../components/ui.jsx'
+import { Swap, useSweep, PlayChip, useInView } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 const REDUCED =
@@ -86,7 +87,7 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
     stream: {
       full: '「token」是模型读写文字的最小单位。它不是想好整句话再说，而是一个 token 一个 token 地往外吐 —— 流式输出只是把这个过程原样直播给你。',
       waiting: '（等待发送…）',
-      waitResp: '⏳ 等待响应',
+      waitResp: '等待响应',
       sentReq: '请求已发出…',
       sStatFirstA: '首字出现：',
       sStatFirstB: '约 0.3 秒',
@@ -99,7 +100,7 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
       sStatLiveA: '首字出现：',
       sStatLiveB: '0.3 秒',
       sStatLiveC: ' ✓ 已经在读了',
-      demoTitle: '🎛️ 小演示 · 流式 vs 非流式',
+      demoTitle: '小演示 · 流式 vs 非流式',
       demoHint: '同一个回答，两种返回方式，同时发出',
       termLabelS: 'stream=True · 边生成边发',
       termLabelN: 'stream=False · 生成完再发',
@@ -109,7 +110,7 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
 
     cost: {
       wan: ' 万',
-      demoTitle: '🎛️ 算一算 · 聊到第几轮，一共花多少钱？',
+      demoTitle: '算一算 · 聊到第几轮，一共花多少钱？',
       demoHint: '费率与 token 数均为数量级示例，以官网为准',
       svgAria: '柱状图：每一轮要重发的输入 token 随轮数线性增长',
       titlePrefix: '第 ',
@@ -135,7 +136,7 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
         { u: '我叫小拓，刚开始学 AI。', a: '你好小拓！欢迎入坑，想先聊点什么？',
           desc: '你的话和它的回复都被 append 进了 list。注意：刚才发出去的是整个列表（system + 你这句），不止一句话。' },
         { u: '我叫什么名字？', a: '你叫小拓 —— 上一句你刚说过呀。',
-          desc: '它"记得"名字，不是因为记性好，而是带名字的那条消息刚刚又被你的代码原封不动重发了一遍。剪刀已解锁 ✂️' },
+          desc: '它"记得"名字，不是因为记性好，而是带名字的那条消息刚刚又被你的代码原封不动重发了一遍。「砍掉历史」按钮已解锁。' },
         { u: '再问一遍：我叫什么？', a: null, desc: null },
       ],
       initTitle: '初始状态',
@@ -148,7 +149,7 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
       lastCut: '抱歉，这段对话里没出现过你的名字……',
       lastNoCut: '还是小拓呀，这是你第三次问了。',
       lastCutDesc: '失忆实锤：带名字的消息被你删了，而模型那头从来就没存过任何东西。所谓"记忆"，就是你代码里那个 list —— 第 17 课验证完毕。',
-      lastNoCutDesc: '历史还在 list 里，它就永远"记得"。点「重置」，这次在第 3 轮之前先点 ✂️ 砍掉历史，再看看它的反应。',
+      lastNoCutDesc: '历史还在 list 里，它就永远"记得"。点「重置」，这次在第 3 轮之前先点「砍掉历史」，再看看它的反应。',
       titleSentA: '第 ',
       titleSentB: ' 轮已发送',
       aiPrefix: 'AI：「',
@@ -156,23 +157,23 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
       titleDoneA: '演示结束 · 第 ',
       titleDoneB: ' 轮',
       cutTitle: '历史已删除',
-      cutDesc: '✂️ 第 1、2 轮被你从 list 里删掉了（只留 system）。注意模型那边毫无反应 —— 它本来就什么都没存。现在发送第 3 轮试试。',
+      cutDesc: '第 1、2 轮被你从 list 里删掉了（只留 system）。注意模型那边毫无反应 —— 它本来就什么都没存。现在发送第 3 轮试试。',
       cutStats: '已删除 4 条历史',
-      demoTitle: '🎛️ 交互演示 · messages 列表与"失忆"实验',
+      demoTitle: '交互演示 · messages 列表与"失忆"实验',
       demoHint: '点「发送下一轮」推进剧情；第 3 轮前可以动剪刀',
       svgAria: '左侧为代码中的 messages 列表，右侧为无状态的云端模型，每轮请求全量重发列表',
       codeHeader: '你的代码里：messages = [ … ]',
       arrowResend: '全量重发',
       arrowReply: '新回复',
-      cloud: '☁️ 云端模型',
+      cloud: '云端模型',
       cloudSub1: '无状态 · 处理完即忘',
       cloudSub2: '什么都不存',
       btnSend: '▸ 发送下一轮',
-      btnCut: '✂️ 砍掉历史',
+      btnCut: '砍掉历史',
       btnReset: '↺ 重置',
     },
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       '跑通人生第一次大模型 API 调用：装 SDK、配 key、发请求、收回复',
       '读懂 model / messages / role 三个核心参数，看穿"多轮记忆"其实是你代码里的一个 list',
@@ -180,7 +181,7 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
       '记牢 API key 的三条安全底线，避开新手最贵的翻车现场',
     ],
 
-    conceptTitle: '💡 核心概念：所谓"做 AI 应用"，本质是发一个 HTTP 请求',
+    conceptTitle: '核心概念：所谓"做 AI 应用"，本质是发一个 HTTP 请求',
     conceptLead: <>前 25 课你看着别人造模型：万亿 token 预训练（第 12 课）、RLHF 对齐（第 13 课）、烧掉的电够一座城用。好消息是：那都是<b>造模型的人</b>的事。<b>用模型的人</b>只需要会一件事 —— 把一段文字发给云端，把生成的文字收回来。整件事，30 行 Python 写完。</>,
     contrastTag1: '想象中',
     contrastBig1: <>做 AI 应用 <span className="gap">=</span> 读论文、买显卡、训练模型</>,
@@ -189,7 +190,7 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
     contrastBig2: <>做 AI 应用 <span className="gap">=</span> <span className="hl">发一个 HTTP 请求，拿回一段文字</span></>,
     contrastNote2: '模型早已训练好、部署好，按 token 出租。你要做的只是"点菜"。',
     fullLead: '先把完整代码端上来 —— 一个能在终端里持续对话的聊天机器人。看不懂没关系，下一节逐段拆：',
-    fullDemoTitle: '📄 chat.py · 完整可运行（约 30 行）',
+    fullDemoTitle: 'chat.py · 完整可运行（约 30 行）',
     fullDemoHint: '注释里的 ①–⑤ 对应下一节的五个段落',
     footnote: '本课用 Python + OpenAI 兼容风格的 SDK 演示。Anthropic 等各家官方 SDK 形态大同小异（都是"建客户端 → 传 model 和 messages → 收回复"）；DeepSeek、Qwen、Kimi 等很多国产模型直接兼容这套接口 —— 改 base_url 和 key 就能连。',
 
@@ -206,7 +207,7 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
         ；具体参数与价格以官方文档为准。
       </>
     ),
-    breakdownTitle: '🔍 逐段拆解：30 行代码，5 个段落',
+    breakdownTitle: '逐段拆解：30 行代码，5 个段落',
     breakdownLead: '每一段先上代码，再说人话。读完这节，上面那 30 行对你就没有秘密了。',
     seg1Title: '装 SDK，把 key 藏进环境变量',
     seg1P: <>先去模型厂商的开发者控制台注册、生成一个 <b>API key</b> —— 一串通常以 sk- 开头的长字符串。它同时是你的<b>身份证</b>和<b>银行卡</b>：服务器靠它认出你是谁，也靠它从你账户里扣费。所以第一条纪律现在就立下：<b>key 只放环境变量（或密钥管理服务），永远不写进代码</b>。代码里那句 <code>os.environ["API_KEY"]</code> 就是"运行时再去环境里取"的意思 —— 代码可以发给任何人看，key 不行。</>,
@@ -225,7 +226,7 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
     seg5Title: '流式输出：体感快的秘密',
     seg5P: <>第 10 课讲过：模型本来就是<b>一个 token 一个 token</b> 往外吐的。非流式 = 等它全部吐完，打包发给你；流式输出（streaming）= 吐一点立刻推一点。<b>总耗时几乎一样，但"第一个字出现的时间"天差地别</b> —— ChatGPT 的打字机效果不是装酷，是体验刚需。眼见为实：</>,
 
-    priceTitle: '💸 价格直觉，外加三条保命规则',
+    priceTitle: '价格直觉，外加三条保命规则',
     priceLead: <>第一次绑卡充值前，先建立数量级直觉。账单只看两个数：<b>你发进去多少 token，它新生成多少 token</b>（第 11 课说过，token 是大模型世界的计量单位）。本课唯一的式子：</>,
     formula: '费用 ＝ 输入 token 数 × 输入单价 ＋ 输出 token 数 × 输出单价',
     priceP1: <><b>输入</b>指你发出的整个 messages —— 含 system 和全部历史，这就是"越聊越贵"的根源；<b>输出</b>指模型新生成的内容，单价通常比输入贵几倍。单价按"每百万 token"标价，<b>随时在变，以官网为准</b>。拿一组数量级示例算一笔：设输入 ¥2 / 百万 token、输出 ¥8 / 百万 token，一次普通问答（输入 500 + 输出 300 token）≈ 500×¥0.000002 ＋ 300×¥0.000008 ≈ <b>¥0.003，三厘钱</b>。结论：单次对话通常不到几分钱 —— 但别急着放心，拖拖下面的滑块：</>,
@@ -237,10 +238,10 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
       { label: '规则三', en: <>泄露<b>立刻吊销重发</b></>, zh: '别抱侥幸。控制台里一键吊销旧 key、生成新 key，再检查账单 —— 处理流程对标"银行卡密码泄露"。' },
     ],
 
-    memSecTitle: '🎛️ 交互演示：亲手戳破"记忆"的幻觉',
+    memSecTitle: '交互演示：亲手戳破"记忆"的幻觉',
     memSecLead: <>第 ④ 段说"记忆只是你代码里的 list"，现在亲手验证。左边是你代码里的 messages 列表，右边是云端模型。<b>推进三轮对话，在第 3 轮之前试试那把剪刀</b> —— 看看删掉 list 里的历史后，模型还"记得"你吗。</>,
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: '调 API 就等于把我的数据送去训练模型了',
@@ -254,10 +255,10 @@ for chunk in stream:                     <span class="cm"># 每个 chunk 带着�
       },
     ],
 
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '这一课的模型住在云端：断网就用不了，每次调用都按 token 计费，数据还得发出门。如果想让模型真正跑在自己电脑上——离线、免费、数据不出门——该怎么办？下一课就动手：用 Ollama 在本地跑开源大模型，顺便搞懂 7B、Q4 这些“黑话”到底是什么意思。',
     bridgeSteps: ['第一个 API 请求跑通', '但模型在云端、要联网花钱', '想让它跑在本地', '下一课：本地跑大模型'],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quizLead: '三个改造方向，每个都只动一两行代码 —— 但各自回收一节前面的课。',
     quiz: [
       {
@@ -343,7 +344,7 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
     stream: {
       full: 'A "token" is the smallest unit a model reads and writes text in. It doesn\'t think out a whole sentence first; it spits out one token at a time — streaming simply broadcasts that process to you as it happens.',
       waiting: '(waiting to send…)',
-      waitResp: '⏳ waiting for response',
+      waitResp: 'waiting for response',
       sentReq: 'request sent…',
       sStatFirstA: 'First char appears: ',
       sStatFirstB: 'about 0.3s',
@@ -356,7 +357,7 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
       sStatLiveA: 'First char appears: ',
       sStatLiveB: '0.3s',
       sStatLiveC: ' ✓ already reading',
-      demoTitle: '🎛️ Mini Demo · streaming vs non-streaming',
+      demoTitle: 'Mini Demo · streaming vs non-streaming',
       demoHint: 'Same answer, two return modes, sent at the same time',
       termLabelS: 'stream=True · send as it generates',
       termLabelN: 'stream=False · send after generating',
@@ -366,7 +367,7 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
 
     cost: {
       wan: 'k',
-      demoTitle: '🎛️ Do the Math · how much does it cost by turn N?',
+      demoTitle: 'Do the Math · how much does it cost by turn N?',
       demoHint: 'Rates and token counts are order-of-magnitude examples; check the official site',
       svgAria: 'Bar chart: the input tokens resent each turn grow linearly with the number of turns',
       titlePrefix: 'Turn ',
@@ -392,7 +393,7 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
         { u: 'I\'m Tuo, just starting to learn AI.', a: 'Hi Tuo! Welcome aboard — what would you like to talk about first?',
           desc: 'Both your message and its reply were appended into the list. Note: what just got sent was the entire list (system + your line), not a single message.' },
         { u: 'What\'s my name?', a: 'You\'re Tuo — you just said so in the previous line.',
-          desc: 'It "remembers" the name not because of a good memory, but because the message containing the name was just resent verbatim by your code. The scissors are unlocked ✂️' },
+          desc: 'It "remembers" the name not because of a good memory, but because the message containing the name was just resent verbatim by your code. The cut-history button is now unlocked.' },
         { u: 'Asking again: what\'s my name?', a: null, desc: null },
       ],
       initTitle: 'Initial state',
@@ -405,7 +406,7 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
       lastCut: 'Sorry, your name never appeared in this conversation…',
       lastNoCut: 'Still Tuo — that\'s the third time you\'ve asked.',
       lastCutDesc: 'Amnesia confirmed: you deleted the message with the name, and the model side never stored anything in the first place. So-called "memory" is just that list in your code — Lesson 17 verified.',
-      lastNoCutDesc: 'As long as the history stays in the list, it "remembers" forever. Click "Reset," and this time hit ✂️ to cut the history before turn 3, then watch its reaction.',
+      lastNoCutDesc: 'As long as the history stays in the list, it "remembers" forever. Click "Reset," and this time cut the history before turn 3, then watch its reaction.',
       titleSentA: 'Turn ',
       titleSentB: ' sent',
       aiPrefix: 'AI: "',
@@ -413,23 +414,23 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
       titleDoneA: 'Demo over · turn ',
       titleDoneB: '',
       cutTitle: 'History deleted',
-      cutDesc: '✂️ You deleted turns 1 and 2 from the list (only system left). Notice the model side doesn\'t react at all — it never stored anything anyway. Now try sending turn 3.',
+      cutDesc: 'You deleted turns 1 and 2 from the list (only system left). Notice the model side doesn\'t react at all — it never stored anything anyway. Now try sending turn 3.',
       cutStats: 'Deleted 4 history entries',
-      demoTitle: '🎛️ Interactive · the messages list & the "amnesia" experiment',
+      demoTitle: 'Interactive · the messages list & the "amnesia" experiment',
       demoHint: 'Click "Send next turn" to advance; you can use the scissors before turn 3',
       svgAria: 'On the left is the messages list in code; on the right is the stateless cloud model, with each request resending the full list',
       codeHeader: 'In your code: messages = [ … ]',
       arrowResend: 'resend in full',
       arrowReply: 'new reply',
-      cloud: '☁️ Cloud model',
+      cloud: 'Cloud model',
       cloudSub1: 'Stateless · forgets once done',
       cloudSub2: 'Stores nothing',
       btnSend: '▸ Send next turn',
-      btnCut: '✂️ Cut the history',
+      btnCut: 'Cut the history',
       btnReset: '↺ Reset',
     },
 
-    goalsTitle: '🎯 What You\'ll Learn',
+    goalsTitle: 'What You\'ll Learn',
     goals: [
       'Make your first-ever LLM API call work end to end: install the SDK, set the key, send the request, get the reply',
       'Understand the three core parameters model / messages / role, and see that "multi-turn memory" is really just a list in your code',
@@ -437,7 +438,7 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
       'Lock in the three security bottom lines for an API key, and dodge the most expensive beginner blowup',
     ],
 
-    conceptTitle: '💡 Core Idea: "building an AI app" is essentially sending one HTTP request',
+    conceptTitle: 'Core Idea: "building an AI app" is essentially sending one HTTP request',
     conceptLead: <>For the past 25 lessons you watched others build models: trillion-token pretraining (Lesson 12), RLHF alignment (Lesson 13), enough electricity burned to power a city. Good news: that's all the job of <b>the people who build models</b>. <b>People who use models</b> only need to know one thing — send some text to the cloud, get the generated text back. The whole thing fits in 30 lines of Python.</>,
     contrastTag1: 'Imagined',
     contrastBig1: <>Building an AI app <span className="gap">=</span> reading papers, buying GPUs, training models</>,
@@ -446,7 +447,7 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
     contrastBig2: <>Building an AI app <span className="gap">=</span> <span className="hl">sending one HTTP request, getting back some text</span></>,
     contrastNote2: 'The model is long trained and deployed, rented out by the token. All you do is "order off the menu."',
     fullLead: 'Let\'s put the complete code on the table first — a chatbot that holds a continuous conversation in your terminal. It\'s fine if it doesn\'t make sense yet; the next section breaks it down piece by piece:',
-    fullDemoTitle: '📄 chat.py · complete and runnable (~30 lines)',
+    fullDemoTitle: 'chat.py · complete and runnable (~30 lines)',
     fullDemoHint: 'The ①–⑤ in the comments map to the five paragraphs in the next section',
     footnote: 'This lesson demonstrates with Python + an OpenAI-compatible-style SDK. Official SDKs from Anthropic and others are largely similar (all "create a client → pass model and messages → get the reply"); many domestic models like DeepSeek, Qwen, and Kimi are directly compatible with this interface — change base_url and key to connect.',
 
@@ -463,7 +464,7 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
         ; exact parameters and pricing follow the official docs.
       </>
     ),
-    breakdownTitle: '🔍 Line-by-Line: 30 lines of code, 5 paragraphs',
+    breakdownTitle: 'Line-by-Line: 30 lines of code, 5 paragraphs',
     breakdownLead: 'Each part shows the code first, then plain talk. After this section, those 30 lines hold no secrets for you.',
     seg1Title: 'Install the SDK, hide the key in an env var',
     seg1P: <>First go to the model vendor's developer console to register and generate an <b>API key</b> — a long string usually starting with sk-. It's both your <b>ID card</b> and your <b>bank card</b>: the server uses it to recognize who you are, and to bill your account. So the first discipline is set right now: <b>keep the key only in env vars (or a secrets manager), never in code</b>. That line <code>os.environ["API_KEY"]</code> means "fetch it from the environment at runtime" — you can show your code to anyone, but not the key.</>,
@@ -482,7 +483,7 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
     seg5Title: 'Streaming output: the secret to feeling fast',
     seg5P: <>Lesson 10 covered it: the model spits out text <b>one token at a time</b> by nature. Non-streaming = wait until it's all out, then package and send to you; streaming = push a bit the moment it's out. <b>Total time is nearly the same, but "the time the first character appears" is worlds apart</b> — ChatGPT's typewriter effect isn't for show, it's an experience essential. Seeing is believing:</>,
 
-    priceTitle: '💸 Price Intuition, plus three life-saving rules',
+    priceTitle: 'Price Intuition, plus three life-saving rules',
     priceLead: <>Before topping up with a card for the first time, build order-of-magnitude intuition. The bill looks at only two numbers: <b>how many tokens you send in, how many it newly generates</b> (as Lesson 11 said, the token is the unit of measure in the LLM world). The lesson's one and only formula:</>,
     formula: 'Cost ＝ input token count × input unit price ＋ output token count × output unit price',
     priceP1: <><b>Input</b> means the entire messages you send — including system and the full history; this is the root of "the longer you chat the more it costs." <b>Output</b> means what the model newly generates, with a unit price usually several times higher than input. Unit prices are quoted "per million tokens" and <b>change anytime — check the official site</b>. With one set of order-of-magnitude examples: say input ¥2 / million tokens, output ¥8 / million tokens, one ordinary Q&A (input 500 + output 300 tokens) ≈ 500×¥0.000002 ＋ 300×¥0.000008 ≈ <b>¥0.003, three-tenths of a cent</b>. Conclusion: a single conversation usually costs less than a few cents — but don't relax just yet, drag the slider below:</>,
@@ -494,10 +495,10 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
       { label: 'Rule 3', en: <>if leaked, <b>revoke and reissue at once</b></>, zh: 'Don\'t take chances. In the console, revoke the old key and generate a new one with one click, then check the bill — handle it the way you would a "leaked bank card PIN."' },
     ],
 
-    memSecTitle: '🎛️ Interactive: pop the illusion of "memory" with your own hands',
+    memSecTitle: 'Interactive: pop the illusion of "memory" with your own hands',
     memSecLead: <>Paragraph ④ said "memory is just a list in your code" — now verify it yourself. On the left is the messages list in your code; on the right is the cloud model. <b>Advance three turns of conversation, and try those scissors before turn 3</b> — see whether, after deleting the history from the list, the model still "remembers" you.</>,
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'Calling the API means my data is sent off to train the model',
@@ -511,10 +512,10 @@ for chunk in stream:                     <span class="cm"># each chunk carries t
       },
     ],
 
-    bridgeTitle: '➡️ How This Leads to Lesson 27',
+    bridgeTitle: 'How This Leads to Lesson 27',
     bridgeLead: 'This lesson\'s model lives in the cloud: no internet, no use; every call is billed by token; and your data has to leave home. What if you want the model to actually run on your own computer — offline, free, data never leaving? The next lesson gets hands-on: run an open-weight model locally with Ollama, and finally decode jargon like "7B" and "Q4."',
     bridgeSteps: ['First API request works', 'But the model is cloud-bound', 'Want it running locally', 'Next: Running models locally'],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quizLead: 'Three directions to modify it, each touching only one or two lines — but each cashes in an earlier lesson.',
     quiz: [
       {
@@ -592,8 +593,16 @@ function StreamDemo({ c }) {
     }, TOTAL + 60))
   }
 
+  // 第一次滚进视口自动跑一遍对比（两边同时发请求，看谁先出字）
+  const rootRef = useRef(null)
+  const seen = useInView(rootRef, { once: true, threshold: 0.5 })
+  useEffect(() => {
+    if (seen && !REDUCED) play()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seen])
+
   return (
-    <div className="card demo" style={{ marginTop: 14 }}>
+    <div className="card demo" style={{ marginTop: 14 }} ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -602,7 +611,7 @@ function StreamDemo({ c }) {
         <div className="term-grid">
           <div>
             <div className="term-label">{c.termLabelS}</div>
-            <div className="term">{sText}</div>
+            <div className="term">{sText}{playing && <span className="bp-caret" aria-hidden="true" />}</div>
             <div className="term-stat">{sStat}</div>
           </div>
           <div>
@@ -631,7 +640,9 @@ const MAX_TOK = inTok(MAX_N)
 
 function CostDemo({ c }) {
   const fmtTok = (t) => (t >= 10000 ? (t / 10000).toFixed(1) + c.wan : String(t))
-  const [n, setN] = useState(8)
+  const sweep = useSweep({ min: 1, max: MAX_N, tick: 170, initial: 8 })
+  const n = sweep.value
+  const setN = sweep.set
   let cumIn = 0
   for (let k = 1; k <= n; k++) cumIn += inTok(k)
   const cumOut = A * n
@@ -643,7 +654,7 @@ function CostDemo({ c }) {
     : c.noteBig
 
   return (
-    <div className="card demo" style={{ marginTop: 16 }}>
+    <div className="card demo" style={{ marginTop: 16 }} ref={sweep.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -673,6 +684,7 @@ function CostDemo({ c }) {
             <input type="range" id="cost-rounds" min="1" max="30" value={n} onChange={(e) => setN(+e.target.value)} />
             <span className="val">{n}</span>
           </div>
+          <div className="chips" style={{ marginBottom: 8 }}><PlayChip player={sweep} /></div>
           <p style={{ fontSize: 13 }}>{c.assume}</p>
           <div className="cost-stats">
             <div><span>{c.statThisRound}</span><b>{c.tokApproxA}{fmtTok(inTok(n))}{c.tokUnit}</b></div>
@@ -785,10 +797,10 @@ function MemDemo({ c }) {
                 const y = 30 + i * 32
                 const s = ROLE_STYLE[m.role]
                 return (
-                  <g key={i} opacity={m.cut ? 0.35 : 1}>
+                  <g key={i} className="mem-row" opacity={m.cut ? 0.35 : 1}>
                     <rect x="12" y={y} width="188" height="26" rx="7" fill={s.fill} stroke={s.stroke} strokeWidth="1" />
                     <text x="22" y={y + 17} fontSize="10" fill="var(--fg-0)">{m.role + ' · ' + trunc(m.text, s.limit)}</text>
-                    {m.cut && <line x1="12" y1={y + 13} x2="200" y2={y + 13} stroke="var(--terracotta)" strokeWidth="1.5" />}
+                    {m.cut && <line className="mem-strike" pathLength="1" style={{ animationDelay: `${i * 50}ms` }} x1="12" y1={y + 13} x2="200" y2={y + 13} stroke="var(--terracotta)" strokeWidth="1.5" />}
                   </g>
                 )
               })}
@@ -813,8 +825,10 @@ function MemDemo({ c }) {
             <button className="chip" onClick={doCut} disabled={cutDisabled}>{c.btnCut}</button>
             <button className="chip" onClick={reset}>{c.btnReset}</button>
           </div>
-          <h4 style={{ marginTop: 14 }}>{title}</h4>
-          <p>{desc}</p>
+          <Swap id={title + desc}>
+            <h4 style={{ marginTop: 14 }}>{title}</h4>
+            <p>{desc}</p>
+          </Swap>
           <div className="stat-pills">{stats}</div>
         </div>
       </div>

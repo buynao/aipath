@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lsec, QuizItem } from '../components/ui.jsx'
 import { createConvScan, KERNELS } from './viz/convScan.js'
+import { Swap, useInView } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // 双语内容层：结构 / class / 交互均不变，仅文本按语言取用。
@@ -10,21 +11,21 @@ const C = {
     pixelAria: '一张 8×8 灰度图：每个格子同时显示其像素亮度值',
     keyList: [['h', '水平边缘'], ['v', '垂直边缘'], ['sharp', '锐化'], ['blur', '模糊']],
     demoStatusReady: '就绪 —— 点「播放」让探测器出发',
-    demoTitle: '🎛️ 交互演示 · 卷积核扫描一张图',
+    demoTitle: '交互演示 · 卷积核扫描一张图',
     demoHint: '选一个核 → 播放，或「单步」逐格观察',
     demoCanvasAria: '卷积演示：3×3 卷积核在 12×12 灰度图上逐格滑动，右侧 10×10 特征图按响应强度逐格点亮',
     btnPlay: '▶ 播放',
-    btnPause: '⏸ 暂停',
-    btnStep: '⏭ 单步',
+    btnPause: '‖ 暂停',
+    btnStep: '单步',
     btnReset: '↺ 重置',
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>说出图像在计算机里到底是什么：一张 0~255 的数字网格，“看懂图像” = 在网格里找模式</>,
       <>看懂卷积核的工作方式：一枚 3×3 的小探测器逐格滑动，遇到匹配的局部就强烈响应</>,
       <>理解 CNN 的层叠之力：边缘 → 纹理 → 部件 —— 正是第 6 课“逐层抽象”的视觉实例</>,
       <>识破两个流行误解：AI 并没有“看见”整体；识别得准也不等于真的理解</>,
     ],
-    conceptTitle: '💡 核心概念：在计算机眼里，图像是一张数字表',
+    conceptTitle: '核心概念：在计算机眼里，图像是一张数字表',
     conceptLead: '先纠正一个根深蒂固的想象：计算机里并不存在“画面”。打开任何一张图片，存储的只是一张表格 —— 每个格子（像素）记一个亮度数字。所谓“看”，是对这张表格做数学。',
     contrastTag1: '直觉印象',
     contrastBig1: <>计算机存下了一幅<span className="gap">“画面”</span></>,
@@ -34,7 +35,7 @@ const C = {
     contrastNote2: '每格是一个 0~255 的亮度值：0 纯黑，255 纯白。彩色图也只是红、绿、蓝三张这样的表叠在一起。',
     pixFootnote: <>↑ 同一份数据的两种读法：站远看是个“7”，凑近看是 64 个数字。<br />计算机只有“凑近看”这一种视角 —— 它从未见过左边那个“7”。</>,
     conceptOutro: <>于是“看懂图像”被翻译成一道数学题：<b>在数字网格里找模式</b> —— 哪里数字突然跳变（那是边缘），哪里有规律地重复（那是纹理），哪些模式总是结伴出现（那是眼睛、车轮这样的部件）。卷积神经网络 CNN，就是为这道题而生的机器。</>,
-    kernelTitle: '🔍 卷积核：一枚扛着模板巡逻的 3×3 小探测器',
+    kernelTitle: '卷积核：一枚扛着模板巡逻的 3×3 小探测器',
     kernelLead: 'CNN 的最小零件叫卷积核（kernel）：一张 3×3 的小表格，里面装着它要找的“模式模板”。它从图像左上角出发，逐格滑动，每停一步就问一句：「我脚下这 9 个像素，长得像我的模板吗？」像，就输出一个大数（强烈响应）；不像，就输出接近 0。',
     formula1En: '响应 = 窗口里 9 个像素 × 核里 9 个权重，再加总',
     formula1Zh: '这是全课唯一的式子，它本质上是“相似度打分”：脚下图案和模板越匹配，得分越高；图案平平无奇，得分接近 0。把所有位置的得分按原位置拼起来，就得到一张“特征图”（feature map）—— 标记着“哪里有我要找的东西”。',
@@ -46,7 +47,7 @@ const C = {
     ],
     learnedEn: <>关键转折：CNN 的核<span className="hl">不是人设计的，是学出来的</span></>,
     learnedZh: '上面这些是人类手工设计的经典滤波器，图像处理用了几十年。CNN 的突破在于：核里的 9 个数字本身就是权重，靠第 4 课讲的梯度下降从数据里自动调出来 —— 任务需要什么探测器，网络就自己“长出”什么探测器。一层里几十上百个核并行巡逻，各找各的模式。',
-    layerTitle: '🏗️ 层叠之力：从边缘到人脸的三级跳',
+    layerTitle: '层叠之力：从边缘到人脸的三级跳',
     layerLead: '一个核只能找一种局部小模式，真正的魔法在“叠层”。第 6 课说过，深度网络靠逐层抽象把简单特征拼成复杂概念 —— CNN 就是它在视觉上的完美实例：下一层的核，扫描的是上一层的特征图，于是探测目标逐层升级。',
     tableHead: ['层级', '它在找什么', '好比汉字里的'],
     tableRows: [
@@ -64,7 +65,7 @@ const C = {
       { label: '马路上', en: <>自动驾驶感知 <b>Perception</b></>, zh: '从摄像头画面里框出车辆、行人、车道线。感知系统的视觉部分大量依赖 CNN（近年也与 Transformer 混合使用）。' },
       { label: '工厂里', en: <>工业质检 <b>Inspection</b></>, zh: '流水线上逐件拍照，找划痕、裂缝、缺件。比人眼快、不知疲倦，也不会下午三点开始走神。' },
     ],
-    demoSecTitle: '🎛️ 交互演示：亲眼看一次卷积（convolution）',
+    demoSecTitle: '交互演示：亲眼看一次卷积（convolution）',
     demoSecLead: '左边是一张 12×12 的灰度小图（一个“7”），中间的 3×3 卷积核扛着模板从左上角扫到右下角，右边 10×10 的特征图逐格点亮 —— 越亮代表响应越强。切换不同的核，看看它们各自“在乎”什么。',
     demoSecFootnote: '为什么输出是 10×10？—— 12 格宽的图里，3 格宽的窗口只有 12 − 3 + 1 = 10 个落脚位置，纵向同理。',
     medSourceNote: (
@@ -85,7 +86,7 @@ const C = {
         。
       </>
     ),
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: <>CNN 像人一样“看见”了一只完整的猫</>,
@@ -98,7 +99,7 @@ const C = {
         why: <><b>病因：</b>把“统计拟合得好”当成“语义理解”。对人眼几乎无影响的微小扰动，能让 CNN 满盘皆错 —— 因为它依赖的是像素层面的数字模式，而不是“停车标志意味着必须停车”的含义。对抗样本是计算机视觉安全研究的核心课题，也时刻提醒我们：识别 ≠ 理解。</>,
       },
     ],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 一张 100×100 的灰度照片，在计算机里到底是什么？一共多少个数字？',
@@ -113,7 +114,7 @@ const C = {
         a: <><b>因为 3 格宽的窗口在 12 格宽的图上只有 12 − 3 + 1 = 10 个落脚位置</b>，纵向同理，所以输出 10×10。真实 CNN 常在图像四周补一圈 0（叫 padding），让输出保持原尺寸。</>,
       },
     ],
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '这一课你看清了：图像本质是数字网格，CNN 用层层卷积把像素拼成边缘、部件、整张脸。但计算机要处理的不只有图像 —— 文字呢？「猫」这个字在网络眼里又该是什么数字？下一课给出答案：把每个词变成一串坐标，扔进一个“语义空间”，让意思相近的词彼此靠近。',
     bridgeSteps: ['图像 = 数字网格（已懂）', '文字也得变数字', '每个词配一串坐标', '下一课：Embedding'],
   },
@@ -122,21 +123,21 @@ const C = {
     pixelAria: 'An 8×8 grayscale image: each cell also shows its pixel brightness value',
     keyList: [['h', 'Horizontal edge'], ['v', 'Vertical edge'], ['sharp', 'Sharpen'], ['blur', 'Blur']],
     demoStatusReady: 'Ready — click "Play" to send the detector off',
-    demoTitle: '🎛️ Interactive · Scan an Image With a Kernel',
+    demoTitle: 'Interactive · Scan an Image With a Kernel',
     demoHint: 'Pick a kernel → Play, or "Step" to watch cell by cell',
     demoCanvasAria: 'Convolution demo: a 3×3 kernel slides cell by cell over a 12×12 grayscale image, and the 10×10 feature map on the right lights up cell by cell according to response strength',
     btnPlay: '▶ Play',
-    btnPause: '⏸ Pause',
-    btnStep: '⏭ Step',
+    btnPause: '‖ Pause',
+    btnStep: 'Step',
     btnReset: '↺ Reset',
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       <>Say what an image actually is inside a computer: a grid of numbers from 0–255, where "understanding an image" = finding patterns in the grid</>,
       <>Grasp how a kernel works: a little 3×3 detector slides cell by cell, responding strongly wherever it meets a matching local patch</>,
       <>Understand the power of stacking in a CNN: edges → textures → parts — exactly the visual instance of Lesson 6’s "layer-by-layer abstraction"</>,
       <>See through two popular misconceptions: AI does not "see" the whole; and recognizing accurately does not mean it truly understands</>,
     ],
-    conceptTitle: '💡 Core Idea: To a Computer, an Image Is a Table of Numbers',
+    conceptTitle: 'Core Idea: To a Computer, an Image Is a Table of Numbers',
     conceptLead: 'First, correct a deep-rooted mental image: there is no "picture" inside a computer. Open any image, and all that’s stored is a table — each cell (a pixel) records one brightness number. So-called "seeing" is doing math on this table.',
     contrastTag1: 'Intuitive impression',
     contrastBig1: <>The computer stored a <span className="gap">"picture"</span></>,
@@ -146,7 +147,7 @@ const C = {
     contrastNote2: 'Each cell is a brightness value from 0–255: 0 is pure black, 255 is pure white. A color image is just three such tables — red, green, and blue — stacked together.',
     pixFootnote: <>↑ Two ways to read the same data: stand back and it’s a "7"; lean in and it’s 64 numbers.<br />The computer has only the "lean-in" view — it has never seen the "7" on the left.</>,
     conceptOutro: <>So "understanding an image" gets translated into a math problem: <b>find patterns in the grid of numbers</b> — where the numbers jump suddenly (that’s an edge), where there’s regular repetition (that’s a texture), which patterns always appear together (those are parts like eyes and wheels). The convolutional neural network (CNN) is the machine built for this problem.</>,
-    kernelTitle: '🔍 The Kernel: a 3×3 Detector Patrolling With a Template',
+    kernelTitle: 'The Kernel: a 3×3 Detector Patrolling With a Template',
     kernelLead: 'The smallest part of a CNN is the kernel: a little 3×3 table holding the "pattern template" it’s looking for. Starting from the top-left of the image, it slides cell by cell, and at every stop it asks: "Do the 9 pixels under me look like my template?" If yes, it outputs a big number (a strong response); if not, it outputs something close to 0.',
     formula1En: 'response = the 9 pixels in the window × the 9 weights in the kernel, then summed',
     formula1Zh: 'This is the only formula in the whole lesson, and it’s essentially "similarity scoring": the better the patch underfoot matches the template, the higher the score; a bland patch scores close to 0. Stitch the scores from every position back into their original positions and you get a "feature map" — marking "where the thing I’m looking for is."',
@@ -158,7 +159,7 @@ const C = {
     ],
     learnedEn: <>The key turning point: a CNN’s kernels <span className="hl">aren’t designed by humans, they’re learned</span></>,
     learnedZh: 'The ones above are classic filters hand-designed by humans, used in image processing for decades. The CNN breakthrough is this: the 9 numbers in a kernel are themselves weights, tuned automatically from data via the gradient descent from Lesson 4 — whatever detector the task needs, the network "grows" that detector on its own. Within one layer, dozens or hundreds of kernels patrol in parallel, each hunting its own pattern.',
-    layerTitle: '🏗️ The Power of Stacking: a Triple Jump From Edges to Faces',
+    layerTitle: 'The Power of Stacking: a Triple Jump From Edges to Faces',
     layerLead: 'A single kernel can only find one kind of small local pattern; the real magic is in "stacking layers." As Lesson 6 said, deep networks assemble simple features into complex concepts through layer-by-layer abstraction — and the CNN is its perfect visual instance: the next layer’s kernels scan the previous layer’s feature maps, so the detection targets level up layer by layer.',
     tableHead: ['Layer', 'What it’s looking for', 'Its counterpart in Chinese characters'],
     tableRows: [
@@ -176,7 +177,7 @@ const C = {
       { label: 'On the road', en: <>Autonomous-driving perception <b>Perception</b></>, zh: 'It boxes out vehicles, pedestrians, and lane lines from camera footage. The vision part of a perception system relies heavily on CNNs (in recent years also mixed with Transformers).' },
       { label: 'In the factory', en: <>Industrial inspection <b>Inspection</b></>, zh: 'It photographs each item on the line, looking for scratches, cracks, and missing parts. Faster than the human eye, tireless, and it won’t start zoning out at three in the afternoon.' },
     ],
-    demoSecTitle: '🎛️ Interactive Demo: See a Convolution With Your Own Eyes',
+    demoSecTitle: 'Interactive Demo: See a Convolution With Your Own Eyes',
     demoSecLead: 'On the left is a small 12×12 grayscale image (a "7"), in the middle a 3×3 kernel carries its template and scans from top-left to bottom-right, and on the right a 10×10 feature map lights up cell by cell — brighter means a stronger response. Switch between kernels to see what each one "cares about."',
     demoSecFootnote: 'Why is the output 10×10? — In an image 12 cells wide, a window 3 cells wide has only 12 − 3 + 1 = 10 landing positions, and the same holds vertically.',
     medSourceNote: (
@@ -197,7 +198,7 @@ const C = {
         .
       </>
     ),
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: <>A CNN, like a human, "sees" a complete cat</>,
@@ -210,7 +211,7 @@ const C = {
         why: <><b>Cause:</b> mistaking "fits the statistics well" for "semantic understanding." Tiny perturbations that barely affect the human eye can make a CNN go completely wrong — because it relies on numerical patterns at the pixel level, not the meaning that "a stop sign means you must stop." Adversarial examples are a core topic in computer-vision security research, and a constant reminder: recognition ≠ understanding.</>,
       },
     ],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. A 100×100 grayscale photo — what is it really, inside a computer? How many numbers in total?',
@@ -225,7 +226,7 @@ const C = {
         a: <><b>Because a window 3 cells wide has only 12 − 3 + 1 = 10 landing positions on an image 12 cells wide</b>, and the same holds vertically, so the output is 10×10. Real CNNs often pad a ring of 0s around the image (called padding) to keep the output at the original size.</>,
       },
     ],
-    bridgeTitle: '➡️ How This Leads to Lesson 8',
+    bridgeTitle: 'How This Leads to Lesson 8',
     bridgeLead: 'This lesson made it clear: an image is fundamentally a grid of numbers, and a CNN uses layers of convolution to assemble pixels into edges, parts, and a whole face. But images aren’t the only thing computers must handle — what about text? What number should the word "cat" be in the network’s eyes? The next lesson answers: turn every word into a string of coordinates and drop it into a "semantic space," so words close in meaning sit close together.',
     bridgeSteps: ['Image = number grid (done)', 'Text must become numbers too', 'Each word gets coordinates', 'Next: Embedding'],
   },
@@ -265,10 +266,23 @@ function ConvDemo({ c }) {
   useEffect(() => {
     const ctrl = createConvScan(canvasRef.current, { onStatus: setStatus, onPlaying: setPlaying, lang })
     ctrlRef.current = ctrl
-    ctrl.selectKernel('h')
+    ctrl.prime('h')
     return () => ctrl.dispose()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // 第一次滚进视口才开始扫描（否则读者滚到这里时早就扫完了）；滚出视口自动暂停
+  const rootRef = useRef(null)
+  const visible = useInView(rootRef, { threshold: 0.35 })
+  const startedRef = useRef(false)
+  useEffect(() => {
+    if (visible && !startedRef.current) {
+      startedRef.current = true
+      ctrlRef.current?.selectKernel('h')
+    } else if (!visible) {
+      ctrlRef.current?.pause()
+    }
+  }, [visible])
 
   // 语言切换：只刷新画布文案与状态行，不重置扫描动画。
   useEffect(() => {
@@ -280,7 +294,7 @@ function ConvDemo({ c }) {
   const pick = (f) => (f && typeof f === 'object' ? (f[lang] || f.zh) : f)
 
   return (
-    <div className="card demo conv-demo">
+    <div className="card demo conv-demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -299,9 +313,11 @@ function ConvDemo({ c }) {
           <button className="chip" onClick={() => ctrlRef.current?.step()}>{c.btnStep}</button>
           <button className="chip" onClick={() => ctrlRef.current?.reset()}>{c.btnReset}</button>
         </div>
-        <h4>{pick(kd.name)}</h4>
-        <div className="period">{pick(kd.sub)}</div>
-        <p>{pick(kd.desc)}</p>
+        <Swap id={key}>
+          <h4>{pick(kd.name)}</h4>
+          <div className="period">{pick(kd.sub)}</div>
+          <p>{pick(kd.desc)}</p>
+        </Swap>
         <div className="period" id="ck-status">{status}</div>
       </div>
     </div>

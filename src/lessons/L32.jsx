@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Lsec, QuizItem, DeepDive } from '../components/ui.jsx'
+import { Swap, Num, useInView } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // ============================================================
@@ -16,7 +17,7 @@ const RETRIEVED_TOKENS = 1200 // 检索后注入的示意 token 量
 const C = {
   zh: {
     // ---- 核心概念 ----
-    conceptTitle: '💡 核心概念:它强在「模型之外」',
+    conceptTitle: '核心概念:它强在「模型之外」',
     conceptLead: 'Cursor 是这两年最火的 AI 代码编辑器 —— 一个 VS Code 的分叉版,却让无数程序员用上就回不去。最常见的吐槽是:"不就是把 ChatGPT 塞进编辑器、套了层壳吗?" 这句话错得很典型,也正是这一课要拆穿的地方 ——',
     contrastTag1: '直觉印象',
     contrastBig1: <>Cursor 就是<span className="gap">套了壳的 ChatGPT</span></>,
@@ -27,7 +28,7 @@ const C = {
     exampleEn: <>联合创始人 Aman Sanger 的原话:<span className="hl">“Cursor 真正的运转,靠的是我们训练的一组自研模型,与前沿模型协同工作。”</span> 它把"写代码"这件事拆成一串延迟敏感的子任务,每一环都单独优化。</>,
     exampleZh: <>这正接上 L18「RAG:给 AI 外挂知识库」和 L20「Agent」—— Cursor 把这些课堂概念,落到了一个你每天都在用的真实产品里。</>,
     // ---- 事实卡 ----
-    factsTitle: '🧩 先认清 Cursor:四张事实卡',
+    factsTitle: '先认清 Cursor:四张事实卡',
     factsLead: '动手拆原理前,先用四张经核实的卡片摆清底细:',
     facts: [
       { label: '出身 · Anysphere', term: <>VS Code <b>分叉版</b></>, body: <>由 Anysphere 开发,基于开源的 VS Code 二次开发,可一键导入你原来的配置与插件。底层<b>同时用第三方前沿模型</b>(Claude / GPT / Gemini)<b>和自研模型</b>。</> },
@@ -46,7 +47,7 @@ const C = {
       </>
     ),
     // ---- 三大子系统 ----
-    sysTitle: '📖 三大子系统:把"写代码"拆成可优化的零件',
+    sysTitle: '三大子系统:把"写代码"拆成可优化的零件',
     sysLead: 'Cursor 的聪明,在于它没把"写代码"当成一个笼统的大任务丢给大模型,而是拆成三个延迟与体验各异的子任务,每一个都单独做了工程优化。下面每条配一个生活类比。',
     sys: [
       { n: '01', term: '读懂你的库:代码版 RAG', tag: '懂你',
@@ -72,10 +73,10 @@ const C = {
       </>
     ),
     // ---- 交互演示 ----
-    demoSecTitle: '🎛️ 交互演示:AI 不是"读完整个库",而是"检索几块"',
+    demoSecTitle: '交互演示:AI 不是"读完整个库",而是"检索几块"',
     demoSecLead: '这就是第一条子系统的手感。下面是一个玩具代码库的 8 个文件,选一个真实问题,看 Cursor 会从整库里"检索"出哪几块喂给大模型 —— 注意右边的账单:整库塞进上下文又贵又装不下,检索后只喂相关几块,又准又便宜。这正是 L18 的 RAG。',
     demo: {
-      title: '🎛️ 代码版 RAG · 检索演示',
+      title: '代码版 RAG · 检索演示',
       hint: '选一个问题,看检索出哪几块',
       queryLabel: '你的问题:',
       retrievedTag: '✓ 检索进上下文',
@@ -93,10 +94,10 @@ const C = {
       ],
     },
     // ---- 交互演示 2:Apply 速度赛跑 ----
-    raceSecTitle: '🎛️ 交互演示 2:同一份改动,Apply 凭什么快十几倍',
+    raceSecTitle: '交互演示 2:同一份改动,Apply 凭什么快十几倍',
     raceSecLead: '再把第三个子系统玩成手感。把改好的代码「套」回原文件:常规做法是逐字重新生成整个文件(约 50 token/秒),Apply 模型用推测式解码跳读校验、只在改动处真正动笔(约 1000 token/秒)。拖动文件大小,点「开始套改」,看两条进度条赛跑 —— 动画已按 20 倍加速,真实耗时看右侧数字。',
     race: {
-      title: '🎛️ Apply 套改速度 · 赛跑演示',
+      title: 'Apply 套改速度 · 赛跑演示',
       hint: '动画压缩了 20 倍,真实耗时看数字',
       linesLabel: (n, t) => `文件大小:${n} 行(≈ ${t.toLocaleString()} token)`,
       start: '▶ 开始套改',
@@ -121,7 +122,7 @@ const C = {
       { file: 'styles.css', desc: '页面样式表', keys: ['样式', '颜色'] },
     ],
     // ---- 误区 ----
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: 'Cursor 就是把 ChatGPT 套进 VS Code,没什么技术含量',
@@ -140,7 +141,7 @@ const C = {
       },
     ],
     // ---- 小测 ----
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 朋友说:"Cursor 不就是 VS Code 里塞了个 ChatGPT 吗?" 用本课"子任务拆分"的视角,指出他漏看了什么。',
@@ -160,14 +161,14 @@ const C = {
       },
     ],
     // ---- 收尾 ----
-    finalTitle: '🔭 番外·第二篇:看懂了 Cursor,你就看懂了"模型之外的护城河"',
+    finalTitle: '番外·第二篇:看懂了 Cursor,你就看懂了"模型之外的护城河"',
     finalP1: <>把 Manus 和 Cursor 放一起看,会发现同一个母题:<b>当前沿大模型变成大家都能调的公共电力,产品的高下,落在模型之外的工程</b> —— Manus 拼的是上下文工程,Cursor 拼的是"把任务拆成可优化的子系统 + 代码版 RAG + 推理加速"。</>,
     finalP2: <>这也让你手里多了一把尺子:下次看任何一个惊艳的 AI 产品,别只问"它用了哪个模型",更要问 —— 它为哪些子任务训了专用模型?它怎么把海量信息检索进上下文?它的延迟是怎么压下去的?番外篇会继续用这把尺子,拆解更多真实系统。下一站,我们聊聊"为什么有人能用几分之一的钱训出顶尖大模型"。</>,
   },
 
   en: {
     // ---- Core Idea ----
-    conceptTitle: '💡 Core Idea: its strength lies "outside the model"',
+    conceptTitle: 'Core Idea: its strength lies "outside the model"',
     conceptLead: 'Cursor is the hottest AI code editor of the past two years — a fork of VS Code, yet once programmers try it they can\'t go back. The most common jab is: "Isn\'t it just ChatGPT stuffed into an editor, a thin wrapper?" That line is wrong in a very instructive way — and taking it apart is exactly what this lesson does —',
     contrastTag1: 'Gut impression',
     contrastBig1: <>Cursor is just<span className="gap">a wrapper around ChatGPT</span></>,
@@ -178,7 +179,7 @@ const C = {
     exampleEn: <>Co-founder Aman Sanger\'s own words: <span className="hl">"Cursor really works via this ensemble of custom models that we\'ve trained alongside the frontier models."</span> It splits "writing code" into a chain of latency-sensitive subtasks, each optimized on its own.</>,
     exampleZh: <>This connects right to L18 "RAG" and L20 "Agents" — Cursor grounds those classroom concepts in a real product you use every day.</>,
     // ---- Facts ----
-    factsTitle: '🧩 Know Cursor First: four fact cards',
+    factsTitle: 'Know Cursor First: four fact cards',
     factsLead: 'Before taking the principles apart, four verified cards to lay out the basics:',
     facts: [
       { label: 'Origin · Anysphere', term: <>A VS Code <b>fork</b></>, body: <>Built by Anysphere on the open-source VS Code, with one-click import of your old settings and extensions. Underneath it uses <b>both third-party frontier models</b> (Claude / GPT / Gemini) <b>and in-house models</b>.</> },
@@ -197,7 +198,7 @@ const C = {
       </>
     ),
     // ---- Subsystems ----
-    sysTitle: '📖 Three Subsystems: splitting "writing code" into optimizable parts',
+    sysTitle: 'Three Subsystems: splitting "writing code" into optimizable parts',
     sysLead: 'Cursor\'s cleverness is that it didn\'t hand "writing code" to the model as one vague big task, but split it into three subtasks with different latency and feel, each engineered separately. Each comes with an everyday analogy.',
     sys: [
       { n: '01', term: 'Read your codebase: RAG for code', tag: 'knows you',
@@ -223,10 +224,10 @@ const C = {
       </>
     ),
     // ---- Interactive demo ----
-    demoSecTitle: '🎛️ Interactive Demo: AI doesn\'t "read the whole repo," it "retrieves a few chunks"',
+    demoSecTitle: 'Interactive Demo: AI doesn\'t "read the whole repo," it "retrieves a few chunks"',
     demoSecLead: 'Here\'s the feel of the first subsystem. Below is a toy codebase of 8 files; pick a real question and watch which chunks Cursor "retrieves" from the whole repo to feed the model — note the bill on the right: cramming the whole repo is expensive and won\'t fit, while retrieving only the relevant chunks is accurate and cheap. This is L18\'s RAG.',
     demo: {
-      title: '🎛️ RAG for Code · Retrieval Demo',
+      title: 'RAG for Code · Retrieval Demo',
       hint: 'pick a question, see which chunks get retrieved',
       queryLabel: 'Your question:',
       retrievedTag: '✓ retrieved into context',
@@ -244,10 +245,10 @@ const C = {
       ],
     },
     // ---- Interactive demo 2: Apply race ----
-    raceSecTitle: '🎛️ Interactive Demo 2: same edit — how is Apply 10x-plus faster?',
+    raceSecTitle: 'Interactive Demo 2: same edit — how is Apply 10x-plus faster?',
     raceSecLead: 'Now feel the third subsystem. "Applying" edited code back into the original file: the vanilla way regenerates the whole file token by token (~50 tokens/s); the Apply model uses speculative decoding to skim-verify and only truly writes at the changed spots (~1000 tokens/s). Drag the file size, hit "Start applying," and watch the two bars race — the animation is sped up 20x; real times are in the numbers.',
     race: {
-      title: '🎛️ Apply Speed · Race Demo',
+      title: 'Apply Speed · Race Demo',
       hint: 'animation compressed 20x; real times in the numbers',
       linesLabel: (n, t) => `File size: ${n} lines (≈ ${t.toLocaleString()} tokens)`,
       start: '▶ Start applying',
@@ -272,7 +273,7 @@ const C = {
       { file: 'styles.css', desc: 'Page stylesheet', keys: ['样式', '颜色'] },
     ],
     // ---- Misconceptions ----
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'Cursor is just ChatGPT wrapped in VS Code, no real tech to it',
@@ -291,7 +292,7 @@ const C = {
       },
     ],
     // ---- Quiz ----
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. A friend says: "Isn\'t Cursor just ChatGPT stuffed into VS Code?" Using this lesson\'s "subtask splitting" lens, point out what he\'s missing.',
@@ -311,7 +312,7 @@ const C = {
       },
     ],
     // ---- Closing ----
-    finalTitle: '🔭 Extras · Part Two: understand Cursor and you understand "the moat outside the model"',
+    finalTitle: 'Extras · Part Two: understand Cursor and you understand "the moat outside the model"',
     finalP1: <>Put Manus and Cursor side by side and the same theme emerges: <b>once frontier models become electricity anyone can call, a product's edge lies in the engineering outside the model</b> — Manus competes on context engineering, Cursor on "splitting the task into optimizable subsystems + RAG for code + inference acceleration."</>,
     finalP2: <>This hands you a ruler too: next time you see a stunning AI product, don't just ask "which model does it use," ask — which subtasks did it train dedicated models for? how does it retrieve massive information into context? how did it drive latency down? The extras will keep using this ruler to tear apart more real systems. Next stop: "why can some teams train a top model for a fraction of the cost?"</>,
   },
@@ -355,6 +356,7 @@ function CodebaseRetrievalDemo({ c }) {
         <div className="use-grid cols-4">
           {scored.map((ch) => {
             const hit = retrievedFiles.has(ch.file)
+            const rank = ranked.findIndex((x) => x.file === ch.file)
             return (
               <div key={ch.file} style={{
                 border: `1px solid ${hit ? 'var(--sage)' : 'var(--hairline)'}`,
@@ -362,12 +364,14 @@ function CodebaseRetrievalDemo({ c }) {
                 background: hit ? 'var(--sage-bg)' : 'var(--bg-inset)',
                 padding: '14px 16px',
                 opacity: hit ? 1 : 0.5,
-                transition: 'all .25s ease',
+                // 命中的块按相关度先后依次亮起
+                transition: 'all .35s var(--ease-out)',
+                transitionDelay: hit ? `${rank * 120}ms` : '0ms',
                 display: 'flex', flexDirection: 'column', gap: 6, minHeight: 92,
               }}>
                 <code style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--fg-0)' }}>{ch.file}</code>
                 <div style={{ fontSize: 12.5, color: 'var(--fg-1)', lineHeight: 1.35 }}>{ch.desc}</div>
-                {hit && <div style={{ fontSize: 11.5, color: 'var(--sage)', fontWeight: 700, marginTop: 'auto' }}>{d.retrievedTag} · {d.scoreLabel} {ch.score}/{maxScore}</div>}
+                {hit && <div key={qi} className="rise-in" style={{ fontSize: 11.5, color: 'var(--sage)', fontWeight: 700, marginTop: 'auto', animationDelay: `${rank * 120 + 150}ms` }}>{d.retrievedTag} · {d.scoreLabel} {ch.score}/{maxScore}</div>}
               </div>
             )
           })}
@@ -386,7 +390,7 @@ function CodebaseRetrievalDemo({ c }) {
             <div style={{ fontSize: 12, color: 'var(--sage)', fontWeight: 700 }}>{d.justRight}</div>
           </div>
         </div>
-        <p style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: 'var(--fg-1)' }}>{d.note(retrievedFiles.size)}</p>
+        <Swap id={qi} as="p" style={{ margin: 0, fontWeight: 600, lineHeight: 1.7, color: 'var(--fg-1)' }}>{d.note(retrievedFiles.size)}</Swap>
         {d.simNote && <p className="footnote" style={{ margin: 0 }}>{d.simNote}</p>}
       </div>
     </div>
@@ -402,6 +406,10 @@ function ApplyRaceDemo({ c }) {
   const d = c.race
   const [lines, setLines] = useState(300)
   const [run, setRun] = useState(0) // 每次递增触发重新赛跑
+  // 第一次滚进视口自动开跑一次
+  const rootRef = useRef(null)
+  const seen = useInView(rootRef, { once: true, threshold: 0.5 })
+  useEffect(() => { if (seen) setRun((r) => r || 1) }, [seen])
 
   const tokens = lines * 10
   const tSlow = tokens / SPEED_SLOW
@@ -422,7 +430,7 @@ function ApplyRaceDemo({ c }) {
   )
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{d.title}</span>
         <span className="demo-hint">{d.hint}</span>
@@ -442,16 +450,16 @@ function ApplyRaceDemo({ c }) {
 
         {/* 赛道 */}
         <div style={{ display: 'grid', gap: 16 }}>
-          <Bar label={d.slowLabel} seconds={tSlow} color="var(--terracotta)" />
-          <Bar label={d.fastLabel} seconds={tFast} color="var(--sage)" />
+          {Bar({ label: d.slowLabel, seconds: tSlow, color: 'var(--terracotta)' })}
+          {Bar({ label: d.fastLabel, seconds: tFast, color: 'var(--sage)' })}
         </div>
 
         {/* 数字面板 */}
         <div className="use-grid">
           {[
-            { label: d.statTokens, value: tokens.toLocaleString() },
-            { label: d.statSlow, value: `${Math.round(tSlow)}s`, color: 'var(--terracotta)' },
-            { label: d.statFast, value: `${tFast < 10 ? tFast.toFixed(1) : Math.round(tFast)}s`, color: 'var(--sage)' },
+            { label: d.statTokens, value: <Num value={tokens} format={(v) => Math.round(v).toLocaleString()} /> },
+            { label: d.statSlow, value: <Num value={tSlow} format={(v) => `${Math.round(v)}s`} />, color: 'var(--terracotta)' },
+            { label: d.statFast, value: <Num value={tFast} format={(v) => `${v < 10 ? v.toFixed(1) : Math.round(v)}s`} />, color: 'var(--sage)' },
           ].map((s, i) => (
             <div key={i} style={{ border: '1px solid var(--hairline)', borderRadius: 12, background: 'var(--bg-inset)', padding: '16px 18px', minHeight: 88, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
               <div style={{ fontSize: 12.5, color: 'var(--fg-2)', fontWeight: 600 }}>{s.label}</div>

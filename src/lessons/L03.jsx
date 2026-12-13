@@ -18,19 +18,19 @@ const PRESETS = {
 const C = {
   zh: {
     demo: {
-      title: '🎛️ 交互演示 · 今天要不要去跑步',
+      title: '交互演示 · 今天要不要去跑步',
       hint: <>输出 &gt; 0.5 灯泡就亮</>,
       svgAria: '一个人工神经元：两个输入经权重连线汇入求和节点，加上偏置，经过激活函数，点亮输出灯泡',
-      x1Label: '☀️ 天气 x₁',
-      x2Label: '😪 疲劳 x₂',
+      x1Label: '天气 x₁',
+      x2Label: '疲劳 x₂',
       biasLabel: (v) => <>偏置 b = {v}</>,
       sumCap: '加权求和',
       actCap: '激活 σ',
       go: '去跑步！',
       stay: '在家休息',
       inputCap: '输入 · 今天的客观情况',
-      x1Slider: '☀️ 天气好坏',
-      x2Slider: '😪 疲劳程度',
+      x1Slider: '天气好坏',
+      x2Slider: '疲劳程度',
       paramCap: '参数 · 神经元的“性格”（训练学的就是这三个数）',
       w1Slider: '权重 w₁',
       w2Slider: '权重 w₂',
@@ -41,17 +41,17 @@ const C = {
         { key: 'diehard', label: '风雨无阻' },
         { key: 'picky', label: '晴天限定' },
       ],
-      verdictGo: (y) => <><Pill type="sage">🏃 灯亮 · 去跑步！</Pill><span>输出 {y} &gt; 0.5</span></>,
-      verdictStay: (y) => <><Pill type="ink">🛋️ 灯灭 · 在家休息</Pill><span>输出 {y} ≤ 0.5</span></>,
+      verdictGo: (y) => <><Pill type="sage">灯亮 · 去跑步！</Pill><span>输出 {y} &gt; 0.5</span></>,
+      verdictStay: (y) => <><Pill type="ink">灯灭 · 在家休息</Pill><span>输出 {y} ≤ 0.5</span></>,
     },
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       '把任何神经元（neuron）看成一道“加权打分题”：每个因素乘上权重，加总过线就触发',
       '分清三件套的分工：权重（weight）管“在乎什么”、偏置（bias）管“门槛多高”、激活函数（activation function）管“转成输出”',
       '看穿“神经网络模拟大脑”的说法 —— 那只是一次松散的命名致敬',
       '亲手调过权重和偏置，提前领悟下一课的主题：训练 = 让机器自动调这些数字',
     ],
-    conceptTitle: '💡 核心概念：神经元就是一道加权打分题',
+    conceptTitle: '核心概念：神经元就是一道加权打分题',
     conceptLead:
       '你每天都在运行“神经元”。比如纠结要不要去跑步：天气好，加分；身体累，减分；而你对跑步这件事本来就有几分热情或抗拒，那是底分。心里把账一算，总分过了某条线，你就换鞋出门。人工神经元（artificial neuron）做的事很像 —— 接收几个数字，各乘一个权重加起来，再加一个偏置，最后问一句：过线了吗？',
     ex1: {
@@ -79,7 +79,7 @@ const C = {
         body: <>把分数 z <b>转成最终输出</b>的最后一道工序。sigmoid（常见 S 型激活函数）把任何分数压进 0~1，像一个“可能性”；ReLU（rectified linear unit）更干脆：负分一律归零，正分原样放行。没有它会怎样？往下看。</>,
       },
     ],
-    brainTitle: '📖 名字借自大脑，本事全靠数学',
+    brainTitle: '名字借自大脑，本事全靠数学',
     brainLead: '上世纪 40 年代，研究者观察到生物神经元“信号汇总、过阈值（threshold）就放电”的行为，从中抽出了这道打分题。对照关系如下 —— 但请记住，这只是一次松散的启发，不是模拟。',
     tableHead: ['生物神经元', '人工神经元', '它干的事'],
     tableRows: [
@@ -88,9 +88,9 @@ const C = {
       { be: '胞体', ae: '加权求和 + 激活', ex: '把信号汇总，过了阈值才“放电”' },
       { be: '轴突', ae: '输出 y', ex: '把结果传给下一个神经元' },
     ],
-    brainFootnote: '⚠️ 真实神经元有化学递质、脉冲时序、上百种细胞类型，复杂程度完全不在一个量级。人工神经元只是借用了这个名字的简单函数。把它当成真正的“人造脑细胞”，会误导你理解后面的内容。',
+    brainFootnote: '真实神经元有化学递质、脉冲时序、上百种细胞类型，复杂程度完全不在一个量级。人工神经元只是借用了这个名字的简单函数。把它当成真正的“人造脑细胞”，会误导你理解后面的内容。',
     brainSourceNote: <>依据：人工神经元的早期数学模型，可追溯到 McCulloch 与 Pitts 1943 年论文 <a href="https://doi.org/10.1007/BF02478259" target="_blank" rel="noreferrer">A Logical Calculus of the Ideas Immanent in Nervous Activity</a>。</>,
-    actTitle: '🚦 为什么必须有激活函数',
+    actTitle: '为什么必须有激活函数',
     actLead: '三件套里最不起眼的激活函数，恰恰是整座大厦的承重墙。一组对照看明白：',
     contrastNoTag: '去掉激活函数',
     contrastNoBig: <>叠一万层，<span className="gap">还是一条直线</span></>,
@@ -111,9 +111,9 @@ const C = {
       yes: '去跑步',
       no: '不去',
     },
-    demoTitle: '🎛️ 交互演示：亲手调一个会做决定的神经元',
+    demoTitle: '交互演示：亲手调一个会做决定的神经元',
     demoLead: '这个神经元只关心两件事：天气和疲劳。左图的连线就是权重 —— 绿色加分、红色减分、越粗越在乎。拖动右侧滑块，试试两个实验：把“疲劳”的权重 w₂ 调到 0 会怎样？把偏置 b 拉到 +2 又会怎样？',
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: '神经网络在模拟人类大脑',
@@ -126,11 +126,11 @@ const C = {
         why: <><b>病因：</b>把“能做决定”误当成“聪明”。你刚才在演示里看到的，只是一次简单的加权计算。智能不在零件里，而在亿万个零件的组织方式里 —— 一粒沙不是城堡，但亿万粒沙可以是。</>,
       },
     ],
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead:
       '你已经亲手调出了一个会做决定的神经元 —— 但那三个数是你手动拖出来的。真实模型有亿万个这样的参数，没人调得过来。下一课就来看机器自己怎么调：把“猜错的程度”变成一座山，闭着眼一步步下山。',
     bridgeSteps: ['手动调 3 个数', '真实模型亿万个参数', '没人手调得过来', '下一课：机器自己下山'],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 用“加权打分题”拆解一个新场景：深夜纠结要不要点外卖。说出至少两个输入、各自权重的正负，以及“偏置很高”对应什么样的人。',
@@ -149,19 +149,19 @@ const C = {
 
   en: {
     demo: {
-      title: '🎛️ Interactive · Go for a Run Today or Not',
+      title: 'Interactive · Go for a Run Today or Not',
       hint: <>The bulb lights up when the output &gt; 0.5</>,
       svgAria: 'An artificial neuron: two inputs flow through weighted edges into a summation node, add a bias, pass through an activation function, and light up the output bulb',
-      x1Label: '☀️ Weather x₁',
-      x2Label: '😪 Fatigue x₂',
+      x1Label: 'Weather x₁',
+      x2Label: 'Fatigue x₂',
       biasLabel: (v) => <>Bias b = {v}</>,
       sumCap: 'Weighted sum',
       actCap: 'Activation σ',
       go: 'Go run!',
       stay: 'Stay home',
       inputCap: 'Inputs · today’s objective situation',
-      x1Slider: '☀️ How good the weather is',
-      x2Slider: '😪 How tired you are',
+      x1Slider: 'How good the weather is',
+      x2Slider: 'How tired you are',
       paramCap: 'Parameters · the neuron’s “personality” (these three numbers are what training learns)',
       w1Slider: 'Weight w₁',
       w2Slider: 'Weight w₂',
@@ -172,17 +172,17 @@ const C = {
         { key: 'diehard', label: 'Come rain or shine' },
         { key: 'picky', label: 'Sunny days only' },
       ],
-      verdictGo: (y) => <><Pill type="sage">🏃 Bulb on · Go run!</Pill><span>output {y} &gt; 0.5</span></>,
-      verdictStay: (y) => <><Pill type="ink">🛋️ Bulb off · Stay home</Pill><span>output {y} ≤ 0.5</span></>,
+      verdictGo: (y) => <><Pill type="sage">Bulb on · Go run!</Pill><span>output {y} &gt; 0.5</span></>,
+      verdictStay: (y) => <><Pill type="ink">Bulb off · Stay home</Pill><span>output {y} ≤ 0.5</span></>,
     },
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       'See any neuron as a “weighted scoring problem”: each factor times its weight, summed, fires once it crosses the line',
       'Tell apart the trio’s roles: weights decide “what to care about,” bias decides “how high the threshold,” the activation function decides “how to squeeze it into a decision”',
       'See through the claim that “neural networks simulate the brain” — it’s just a loose naming tribute',
       'Tune weights and biases yourself, and get a head start on the next lesson’s theme: training = letting the machine adjust these numbers automatically',
     ],
-    conceptTitle: '💡 Core Idea: A Neuron Is Just a Weighted Scoring Problem',
+    conceptTitle: 'Core Idea: A Neuron Is Just a Weighted Scoring Problem',
     conceptLead:
       'You run “neurons” every day. Take deciding whether to go for a run: good weather adds points; being tired subtracts points; and you already have some baseline enthusiasm or reluctance toward running — that’s the base score. You tally it up in your head, the total crosses some line, and you lace up and head out. An artificial neuron does exactly the same — it takes a few numbers, multiplies each by a weight and adds them up, adds a bias, then asks one question: did it cross the line?',
     ex1: {
@@ -210,7 +210,7 @@ const C = {
         body: <>The final step that <b>squeezes the score z into a decision</b>. Sigmoid squeezes any score into 0~1, like a “probability”; ReLU is blunter: any negative score becomes zero, positive scores pass through unchanged. What happens without it? Read on.</>,
       },
     ],
-    brainTitle: '📖 The Name Is Borrowed from the Brain, the Power Is All Math',
+    brainTitle: 'The Name Is Borrowed from the Brain, the Power Is All Math',
     brainLead: 'Back in the 1940s, researchers observed biological neurons “summing signals and firing once a threshold is crossed,” and abstracted this scoring problem from it. The correspondence is below — but remember, this is only a loose inspiration, not a simulation.',
     tableHead: ['Biological neuron', 'Artificial neuron', 'What it does'],
     tableRows: [
@@ -219,9 +219,9 @@ const C = {
       { be: 'Cell body', ae: 'Weighted sum + activation', ex: 'Sum the signals and only “fire” past the threshold' },
       { be: 'Axon', ae: 'Output y', ex: 'Pass the result to the next neuron' },
     ],
-    brainFootnote: '⚠️ Real neurons have chemical neurotransmitters, spike timing, and hundreds of cell types — the complexity is in a completely different league. An artificial neuron is just a simple function that borrowed a nice name — picturing it as a “silicon brain cell” is the first filter this course will help you take off.',
+    brainFootnote: 'Real neurons have chemical neurotransmitters, spike timing, and hundreds of cell types — the complexity is in a completely different league. An artificial neuron is just a simple function that borrowed a nice name — picturing it as a “silicon brain cell” is the first filter this course will help you take off.',
     brainSourceNote: <>Source: the early mathematical model of artificial neurons traces back to McCulloch and Pitts’ 1943 paper <a href="https://doi.org/10.1007/BF02478259" target="_blank" rel="noreferrer">A Logical Calculus of the Ideas Immanent in Nervous Activity</a>.</>,
-    actTitle: '🚦 Why an Activation Function Is a Must',
+    actTitle: 'Why an Activation Function Is a Must',
     actLead: 'The most unassuming member of the trio, the activation function, is precisely the load-bearing wall of the whole edifice. One side-by-side makes it clear:',
     contrastNoTag: 'Remove the activation function',
     contrastNoBig: <>Stack ten thousand layers, <span className="gap">still a single straight line</span></>,
@@ -242,9 +242,9 @@ const C = {
       yes: 'Go run',
       no: 'Skip',
     },
-    demoTitle: '🎛️ Interactive: Sculpt a Decision-Making Neuron by Hand',
+    demoTitle: 'Interactive: Sculpt a Decision-Making Neuron by Hand',
     demoLead: 'This neuron cares about only two things: weather and fatigue. The edges in the left diagram are the weights — green adds points, red subtracts, and thicker means it cares more. Drag the sliders on the right and try two experiments: what happens if you set “fatigue’s” weight w₂ to 0? And if you pull the bias b up to +2?',
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'Neural networks simulate the human brain',
@@ -257,11 +257,11 @@ const C = {
         why: <><b>Cause:</b> mistaking “being able to make a decision” for “being smart.” What you just saw in the demo is only a grade-school arithmetic problem. Intelligence isn’t in the parts but in how billions of parts are organized — one grain of sand isn’t a castle, but billions of grains can be.</>,
       },
     ],
-    bridgeTitle: '➡️ How This Leads to Lesson 4',
+    bridgeTitle: 'How This Leads to Lesson 4',
     bridgeLead:
       'You’ve sculpted a decision-making neuron by hand — but those three numbers were ones you dragged into place yourself. A real model has billions of such parameters; no one could tune them by hand. The next lesson shows how the machine tunes them itself: turn “how wrong the guess is” into a mountain, and feel your way downhill with eyes closed.',
     bridgeSteps: ['Tune 3 numbers by hand', 'Real models: billions of parameters', 'No one can hand-tune that', 'Next: the machine goes downhill itself'],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. Use the “weighted scoring problem” to break down a new scenario: late at night, debating whether to order takeout. Name at least two inputs, the sign of each weight, and what kind of person a “very high bias” corresponds to.',
@@ -318,6 +318,8 @@ function NeuronDemo({ c }) {
           <svg id="neuron-svg" viewBox="0 0 440 280" width="420" role="img" aria-label={c.svgAria}>
             <line className="w-edge" x1="86" y1="92" x2="188" y2="138" stroke={edgeColor(w1)} strokeWidth={edgeWidth(w1)} strokeOpacity={edgeOpacity(w1)} strokeLinecap="round" />
             <line className="w-edge" x1="86" y1="208" x2="188" y2="162" stroke={edgeColor(w2)} strokeWidth={edgeWidth(w2)} strokeOpacity={edgeOpacity(w2)} strokeLinecap="round" />
+            {w1 !== 0 && x1 > 0 && <line className="w-flow" x1="86" y1="92" x2="188" y2="138" strokeWidth={Math.max(1, edgeWidth(w1) * 0.42)} />}
+            {w2 !== 0 && x2 > 0 && <line className="w-flow" x1="86" y1="208" x2="188" y2="162" strokeWidth={Math.max(1, edgeWidth(w2) * 0.42)} />}
             <text x="128" y="100" textAnchor="middle" fontSize="12" fontWeight="700" fill={edgeColor(w1)}>w₁ = {fmt1(w1)}</text>
             <text x="128" y="202" textAnchor="middle" fontSize="12" fontWeight="700" fill={edgeColor(w2)}>w₂ = {fmt1(w2)}</text>
 
@@ -339,6 +341,7 @@ function NeuronDemo({ c }) {
             <text x="214" y="213" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="var(--fg-0)">z = {fmt2(z)}</text>
 
             <line x1="242" y1="150" x2="274" y2="150" stroke="var(--fg-2)" strokeWidth="1.5" />
+            <line className="w-flow dark" x1="242" y1="150" x2="274" y2="150" strokeWidth="1.5" />
             <polygon points="272,145 281,150 272,155" fill="var(--fg-2)" />
 
             <rect x="284" y="124" width="52" height="52" rx="12" fill="var(--amber-bg)" stroke="var(--amber)" strokeWidth="1.5" />
@@ -346,10 +349,11 @@ function NeuronDemo({ c }) {
             <text x="310" y="194" textAnchor="middle" fontSize="11" fill="var(--fg-2)">{c.actCap}</text>
 
             <line x1="336" y1="150" x2="364" y2="150" stroke="var(--fg-2)" strokeWidth="1.5" />
+            {go && <line className="w-flow dark" x1="336" y1="150" x2="364" y2="150" strokeWidth="1.5" />}
             <polygon points="360,145 369,150 360,155" fill="var(--fg-2)" />
 
             <circle className="soft" cx="398" cy="146" r="26" fill="var(--amber)" opacity={go ? 0.35 : 0} />
-            <g className="soft" stroke="var(--amber)" strokeWidth="2.5" strokeLinecap="round" opacity={go ? 1 : 0}>
+            <g className={`soft bulb-rays${go ? ' on' : ''}`} stroke="var(--amber)" strokeWidth="2.5" strokeLinecap="round" opacity={go ? 1 : 0}>
               <line x1="398" y1="121" x2="398" y2="112" />
               <line x1="380" y1="128" x2="373" y2="121" />
               <line x1="416" y1="128" x2="423" y2="121" />
@@ -402,11 +406,11 @@ function ActivationBendDiagram({ c }) {
         </defs>
         <text x="24" y="34" fontSize="17" fontWeight="800" fill="var(--fg-0)">{c.title}</text>
 
-        <g>
+        <g className="seq-in" style={{ '--n': 0 }}>
           <rect x="24" y="62" width="292" height="214" rx="16" fill="var(--bg-inset)" stroke="var(--hairline-strong)" strokeWidth="1.5" />
           <text x="44" y="94" fontSize="15" fontWeight="800" fill="var(--fg-0)">{c.leftTitle}</text>
           <text x="44" y="116" fontSize="12.5" fill="var(--fg-1)">{c.leftSub}</text>
-          <line x1="74" y1="226" x2="272" y2="112" stroke="var(--terracotta)" strokeWidth="3" strokeLinecap="round" />
+          <line className="draw-in" pathLength="1" style={{ '--n': 1 }} x1="74" y1="226" x2="272" y2="112" stroke="var(--terracotta)" strokeWidth="3" strokeLinecap="round" />
           <circle cx="112" cy="204" r="5" fill="var(--terracotta)" />
           <circle cx="160" cy="176" r="5" fill="var(--terracotta)" />
           <circle cx="216" cy="144" r="5" fill="var(--terracotta)" />
@@ -416,11 +420,11 @@ function ActivationBendDiagram({ c }) {
           <text x="218" y="126" fontSize="12.5" fill="var(--fg-1)">{c.yes}</text>
         </g>
 
-        <g>
+        <g className="seq-in" style={{ '--n': 2 }}>
           <rect x="364" y="62" width="292" height="214" rx="16" fill="var(--sage-bg)" stroke="var(--sage)" strokeWidth="1.5" />
           <text x="384" y="94" fontSize="15" fontWeight="800" fill="var(--fg-0)">{c.rightTitle}</text>
           <text x="384" y="116" fontSize="12.5" fill="var(--fg-1)">{c.rightSub}</text>
-          <path d="M 408 226 C 454 232, 474 204, 486 178 C 504 138, 546 124, 612 112" fill="none" stroke="var(--sage)" strokeWidth="3" strokeLinecap="round" />
+          <path className="draw-in" pathLength="1" style={{ '--n': 4 }} d="M 408 226 C 454 232, 474 204, 486 178 C 504 138, 546 124, 612 112" fill="none" stroke="var(--sage)" strokeWidth="3" strokeLinecap="round" />
           <path d="M 414 224 L 468 204 L 510 164 L 552 132 L 614 112" fill="none" stroke="var(--amber)" strokeWidth="2" strokeLinecap="round" strokeDasharray="6 5" opacity="0.9" />
           <circle cx="438" cy="220" r="5" fill="var(--terracotta)" />
           <circle cx="474" cy="202" r="5" fill="var(--terracotta)" />

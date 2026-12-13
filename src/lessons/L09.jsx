@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Lsec, Pill, QuizItem } from '../components/ui.jsx'
+import { Swap } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 // 词块居中布局：返回 [{x, w, cx}]
@@ -58,7 +59,7 @@ const C = {
         desc: '注意力把“接力”改成“圆桌”：「他」想找主人，直接回头看「小明」—— 中间隔 3 个词还是 3 万个词，都是一步直达、零磨损。并且每个词的环顾互不等待、同时开工 —— 正合 GPU 的胃口，大模型训得动全靠这一点。',
         tags: ['距离不衰减', '全员并行'] },
     },
-    relayDemoTitle: '🎛️ 交互演示 · 「他」是谁？两种读法的命运',
+    relayDemoTitle: '交互演示 · 「他」是谁？两种读法的命运',
     relayDemoHint: '点按钮切换读法 · 数值为教学示意',
     relayAria: '对比演示：老方法逐词传递信息逐渐衰减，注意力让「他」直接连线「小明」',
     relayDotLabel: '圆点 = 纸条里「小明」信息的残留浓度',
@@ -75,7 +76,7 @@ const C = {
       c: ['主角在确认自己的动作：重点看「追」—— 我在干什么；也分一份给「它」，因为后半句还会再提到自己。', '动词照例找搭档：左手「小猫」（谁在追），右手「蝴蝶」（追什么）—— 各拉一条粗线，句子骨架就立住了。', '被追的一方紧盯「追」—— 确认自己在这个动作里当宾语。', '本句的明星：「它」把最重的 42% 压回「小猫」—— 跑得飞快的是小猫。注意「蝴蝶」也分到 14%：指代有歧义时，权重也会犹豫着分裂，不会全押一边。这就是 Q/K/V 那场“图书馆借书”的最终账单。', '动作在找主人：看「它」，再顺着「它」回看「小猫」—— 一层层叠起来，远亲也能连上。', '程度词看着「跑得」—— 我修饰的是跑的速度；顺带看一眼「它」，确认这速度属于谁。'],
     },
     lensSelf: '自己',
-    lensDemoTitle: '🎛️ 同一个「苹果」，两种眼神；一个「它」，当场认主',
+    lensDemoTitle: '同一个「苹果」，两种眼神；一个「它」，当场认主',
     lensDemoHint: '点击词块切换视角 · 权重为教学示意值',
     lensAria: '注意力权重示意图：从选中的词向句中所有词画弧线，线越粗表示注意力权重越大',
     lensWordAria: (word) => `选中「${word}」，查看它的注意力分布`,
@@ -93,12 +94,12 @@ const C = {
       all: { title: '三个头拼起来 = 多头注意力',
         desc: '三个头各画各的线、互不商量，各得一份小笔记；最后拼接、融合成这一层的输出。真实大模型一层往往就有几十个头、再叠几十层 —— 没有哪个头看见全貌，拼起来才是“理解”。', tags: ['语法头', '指代头', '语义头', '拼接融合'] },
     },
-    headDemoTitle: '🎭 交互演示 · 一句话，三种划重点的方式',
+    headDemoTitle: '交互演示 · 一句话，三种划重点的方式',
     headDemoHint: '点按钮切换“头” · 连线为教学示意',
     headAria: '多头注意力演示：同一句话，语法头、指代头、语义头各自画出不同的关注连线',
     headChips: [['syntax', '语法头'], ['coref', '指代头'], ['sem', '语义头'], ['all', '三头拼起来']],
 
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       '一句话说清注意力在干什么：每个词环顾四周，按相关性加权吸收邻居的信息',
       '明白它为什么非存在不可：在“传话游戏 vs 圆桌会议”演示里，亲眼看老方法怎么把长句忘光',
@@ -108,7 +109,7 @@ const C = {
       '能解释你在 ChatGPT / Claude 里的日常体验：为什么长对话记得住开头、为什么聊得越久越慢越贵',
     ],
 
-    conceptTitle: '💡 核心概念：固定的坐标，装不下流动的语义',
+    conceptTitle: '核心概念：固定的坐标，装不下流动的语义',
     conceptLead: '第 8 课给了每个词一个向量坐标，但那个坐标是固定的——像印进字典就不再改动。可「苹果发布了新手机」和「这个苹果真甜」里，分明是两个“苹果”：一家公司、一种水果。一个点装不下两个意思。注意力机制（attention）的使命，就是把“字典坐标”升级成“现场坐标”。',
     concept8Tag: '第 8 课的困境',
     concept8Big: <>「苹果」永远停在<span className="gap">同一个点</span>上</>,
@@ -125,7 +126,7 @@ const C = {
     ],
     conceptOutro: <>就这么多。所谓“划重点”，本质是一次<b>按相关性混合信息</b>的操作：比例大的词，在新表示里占的份额就大。你发给 ChatGPT 的每一句话，里面的每个词都要过这道工序 —— 而且是几十层、每层几十遍地反复过。</>,
 
-    whyTitle: '🧗 为什么非它不可：从“传话游戏”到“圆桌会议”',
+    whyTitle: '为什么非它不可：从“传话游戏”到“圆桌会议”',
     whyLead: '在注意力出现之前（2017 年以前），主流方法（RNN，循环神经网络）是从左到右逐词读的：整句话的记忆被压缩在一张“小纸条”上，一棒一棒往右传。这个设计有两处致命伤，恰好都被注意力一次治好 —— 点下面两个按钮对比：',
     whyMid: <>把两处治好的地方说透 ——</>,
     whyCard1Label: '致命伤一 · 远距离失忆',
@@ -145,7 +146,7 @@ const C = {
       </>
     ),
 
-    qkvTitle: '📚 Q、K、V：到图书馆借一次书',
+    qkvTitle: 'Q、K、V：到图书馆借一次书',
     qkvLead: '前面的“打分”具体怎么打？工程上，每个词的向量会分别过三道训练学出来的“变身工序”，分裂成三个角色 —— 就像同一个人在图书馆里可以既是提问的读者、又是被检索的藏书。想象你走进一座图书馆：',
     qkvRole1Label: 'Q · 我想找什么',
     qkvRole1En: <>Query <b>提问单</b></>,
@@ -180,10 +181,10 @@ const C = {
     ],
     qkvFootnote: '为什么要把一个词拆成三个角色？因为“我想找什么”和“我能提供什么”经常不是一回事：「它」最想找的是别人（主语），自己能提供的信息却很少。拆开 Q 和 K，模型才能学会这种不对称的眼神。',
 
-    lensSecTitle: '🎛️ 注意力透视镜：点一个词，看它在看谁',
+    lensSecTitle: '注意力透视镜：点一个词，看它在看谁',
     lensSecLead: '三句话任你拆。点击任意词块，弧线会从它伸向句中所有词（含一条绕回自己的小环）——线越粗越深，注意力权重越大，词下方标出百分比，总和为 100%。建议的玩法：先对比前两句里的「苹果」，再到第三句点「它」，亲眼看刚才那场“图书馆借书”的结果。',
 
-    headSecTitle: '🎭 多头注意力（multi-head attention）：几十位编辑，各划各的重点',
+    headSecTitle: '多头注意力（multi-head attention）：几十位编辑，各划各的重点',
     headSecLead: '一次注意力 = 一种“看法”。可语言里值得关注的关系远不止一种：语法上谁搭配谁、指代上谁是谁、语义上谁和谁一伙……一个头忙不过来，于是把向量切成若干份，让多个“头”并行各看各的，比如：',
     headCard1Label: '有的头 · 盯语法搭配',
     headCard1En: '谁修饰谁',
@@ -198,7 +199,7 @@ const C = {
     headOutro: <>每个头独立做一遍“打分 → 换算比例 → 吸收”，各得一份小笔记，最后<b>拼接起来</b>再融合成完整的新表示。GPT 级别的模型每层往往有几十个头、再叠几十层 —— 一句话被翻来覆去“划重点”的次数，远超任何人类读者。</>,
     headFootnote: '诚实备注：头的分工是训练中自己“长”出来的，没有人规定“3 号头管指代”。研究者只是在事后分析里观察到，确实有不少头呈现出这类清晰可辨的职能 —— 也有大量头的职能至今没人看得懂。',
 
-    chatTitle: '📖 深入展开｜在 ChatGPT 体内：你看到的“灵性瞬间”，多半是注意力在干活',
+    chatTitle: '深入展开｜在 ChatGPT 体内：你看到的“灵性瞬间”，多半是注意力在干活',
     chatLead: '先记住一个事实：模型生成回答时，每吐一个新词，都要让它对前文的全部内容做一遍本课的“环顾” —— 你的提问、它自己刚说过的话、几十轮之前的闲聊，统统在被打分的名单上。懂了这一点，很多日常体验就有了解释：',
     chatTableHead: ['你在 ChatGPT / Claude 里看到的现象', '背后的注意力机制'],
     chatTableRows: [
@@ -211,7 +212,7 @@ const C = {
     chatExEn: <>一个对话现场的小推论：<span className="hl">“重要的话放最后说”为什么常常有效</span></>,
     chatExZh: '注意力虽然能直连任意距离，但权重终究是分出来的 —— 上下文越长，每个词分到的关注越稀。把关键指令放在提示词的开头或结尾、而不是埋在中段，往往更容易被“划中重点”。这条提示词技巧的原理（lost in the middle 现象），第 16、17 课会专门展开。',
 
-    limitTitle: '📖 深入展开｜它的局限：每对词都要握手，账单按平方涨',
+    limitTitle: '深入展开｜它的局限：每对词都要握手，账单按平方涨',
     limitLead: '圆桌会议的代价是握手次数。每个词都要和每个词打一遍分：10 个词的句子要打 100 次分，100 个词要打 1 万次，10 万词的长文要打 100 亿次 —— 词数翻倍，握手账单翻四倍。这是注意力与生俱来的体质，也是你能在产品里实实在在摸到的三堵墙：',
     limitCard1Label: '你摸到的墙 ①',
     limitCard1En: <>上下文窗口<b>有上限</b></>,
@@ -225,7 +226,7 @@ const C = {
     limitExEn: <>边界提醒：注意力<span className="hl">只负责搬运，不负责消化</span></>,
     limitExZh: '它做的事是“把相关的信息按比例搬到一起”，搬完之后真正的加工 —— 提炼、变换、记忆 —— 要靠每层后面跟着的另一个部件（前馈网络，feed-forward network）完成。注意力是大模型的心脏，但心脏不是全身。零件怎么组装成完整的 Transformer，下一课见。',
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       { bad: '注意力机制 = 人类的注意力，模型在“有意识地聚焦”',
         good: '它只是按相似度混合信息 —— 一套机械的打分加权流程，没有意识，也没有“聚焦”的主观体验',
@@ -251,7 +252,7 @@ const C = {
       </>
     ),
 
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       { q: '1. 「苹果发布了新手机」和「这个苹果真甜」—— 两个「苹果」在第 8 课的 embedding 层输出相同吗？经过注意力层之后呢？为什么？',
         a: <><b>embedding 层相同，注意力层之后不同。</b>静态 embedding 一词一坐标，两个「苹果」拿到同一个向量；注意力层让它们各自按比例吸收邻居 —— 一个重点吸收了「发布」「手机」，另一个重点吸收了「甜」，于是得到两个不同的上下文化向量。这正是注意力存在的意义。</> },
@@ -262,7 +263,7 @@ const C = {
       { q: '4. 朋友抱怨：“跟 AI 聊到第 200 轮，它回复越来越慢，听说费用还按对话长度涨 —— 是服务器不行吧？” 用本课的“握手账单”替 AI 喊个冤。',
         a: <>不是服务器的锅，是注意力的天性：<b>每生成一个新词，都要跟前文所有词握一遍手打分</b>。对话越长，每一步要握的手越多 —— 而且词数翻倍、握手次数大约翻四倍，速度和费用按平方恶化。这也是上下文窗口有上限的根本原因（第 17 课细讲），各家的“长上下文”竞赛，比的就是谁更会在这张账单上省钱。</> },
     ],
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '这一课你拆开了大模型的心脏：注意力让每个词环顾全场、按相关性重新定位自己，多头让它同时从语法、指代、语义多个角度看。但心脏不是全身 —— 注意力只负责“搬运信息”，搬来之后怎么加工、词的顺序怎么补、几十个零件怎么拼成一台能跑的引擎？下一课就把这些零件组装起来，看 2017 年那篇《Attention Is All You Need》造出的完整架构：Transformer。',
     bridgeSteps: ['注意力 = 心脏', '但只负责搬运', '还缺顺序 / 加工 / 堆叠', '下一课：Transformer'],
   },
@@ -276,7 +277,7 @@ const C = {
         desc: 'Attention turns the “relay” into a “round table”: 「他」 wants its owner and simply looks straight back at 「小明」 — whether 3 words or 30,000 words apart, it’s one direct step with zero wear. And every word’s scan waits for no one, all firing at once — exactly to a GPU’s taste, and the only reason big models can be trained at all.',
         tags: ['No decay with distance', 'Everyone in parallel'] },
     },
-    relayDemoTitle: '🎛️ Interactive · Who is 「他」? Two readings, two fates',
+    relayDemoTitle: 'Interactive · Who is 「他」? Two readings, two fates',
     relayDemoHint: 'Click a button to switch readings · values are illustrative',
     relayAria: 'Comparison demo: the old method passes information word by word and it gradually decays, while attention links 「他」 directly to 「小明」',
     relayDotLabel: 'Dot = remaining concentration of 「小明」’s info on the note',
@@ -293,7 +294,7 @@ const C = {
       c: ['The protagonist confirms its own action: it focuses on 「追」 — what I’m doing; it also gives a share to 「它」, since the second half will mention it again.', 'The verb looks for its partners as usual: 「小猫」 on its left (who is chasing), 「蝴蝶」 on its right (chasing what) — a thick line each, and the sentence’s skeleton stands up.', 'The one being chased stares at 「追」 — confirming it plays the object in this action.', 'The star of this sentence: 「它」 puts its heaviest 42% back on 「小猫」 — it’s the kitten that runs fast. Note that 「蝴蝶」 also gets 14%: when reference is ambiguous, the weights hesitate and split rather than betting everything on one side. This is the final tab from that “borrowing books at the library” trip through Q/K/V.', 'The action looks for its owner: it looks at 「它」, then follows 「它」 back to 「小猫」 — stacking layer on layer, even distant relations connect.', 'The degree word watches 「跑得」 — I modify the speed of running; it also glances at 「它」 to confirm whose speed this is.'],
     },
     lensSelf: 'self',
-    lensDemoTitle: '🎛️ One 「苹果」, two looks; one 「它」, identifying its owner on the spot',
+    lensDemoTitle: 'One 「苹果」, two looks; one 「它」, identifying its owner on the spot',
     lensDemoHint: 'Click a word block to switch viewpoints · weights are illustrative',
     lensAria: 'Attention-weight diagram: arcs are drawn from the selected word to every word in the sentence; thicker lines mean greater attention weight',
     lensWordAria: (word) => `Select 「${word}」 to see its attention distribution`,
@@ -311,12 +312,12 @@ const C = {
       all: { title: 'Three heads combined = multi-head attention',
         desc: 'The three heads each draw their own lines without consulting one another, each getting its own little notes; in the end they’re concatenated and fused into this layer’s output. A real big model often has dozens of heads per layer, stacked over dozens of layers — no single head sees the whole picture; putting them together is what “understanding” is.', tags: ['Syntax head', 'Coreference head', 'Semantic head', 'Concatenate & fuse'] },
     },
-    headDemoTitle: '🎭 Interactive · One sentence, three ways of marking what matters',
+    headDemoTitle: 'Interactive · One sentence, three ways of marking what matters',
     headDemoHint: 'Click a button to switch “heads” · lines are illustrative',
     headAria: 'Multi-head attention demo: for the same sentence, the syntax head, coreference head, and semantic head each draw different attention links',
     headChips: [['syntax', 'Syntax head'], ['coref', 'Coreference head'], ['sem', 'Semantic head'], ['all', 'All three combined']],
 
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       'State in one sentence what attention does: each word scans its surroundings and absorbs neighbors’ information, weighted by relevance',
       'Understand why it absolutely had to exist: in the “telephone game vs round table” demo, watch with your own eyes how the old method forgets a long sentence',
@@ -326,7 +327,7 @@ const C = {
       'Be able to explain your everyday experience in ChatGPT / Claude: why a long chat remembers the beginning, and why the longer you chat the slower and pricier it gets',
     ],
 
-    conceptTitle: '💡 Core Idea: a fixed coordinate can’t hold flowing meaning',
+    conceptTitle: 'Core Idea: a fixed coordinate can’t hold flowing meaning',
     conceptLead: 'Lesson 8 gave each word a vector coordinate, but that coordinate is fixed — like being printed in a dictionary and never changed again. Yet in 「苹果发布了新手机」 and 「这个苹果真甜」 there are clearly two “apples”: a company and a fruit. One point can’t hold two meanings. The mission of the attention mechanism is to upgrade that “dictionary coordinate” into an “on-the-spot coordinate.”',
     concept8Tag: 'The dilemma of Lesson 8',
     concept8Big: <>「苹果」 forever stays at <span className="gap">the same point</span></>,
@@ -343,7 +344,7 @@ const C = {
     ],
     conceptOutro: <>That’s all. So-called “marking what matters” is essentially one operation of <b>mixing information by relevance</b>: a word with a larger ratio takes a larger share in the new representation. Every sentence you send to ChatGPT has each of its words go through this process — and over dozens of layers, dozens of times per layer, again and again.</>,
 
-    whyTitle: '🧗 Why it had to be: from “telephone game” to “round table”',
+    whyTitle: 'Why it had to be: from “telephone game” to “round table”',
     whyLead: 'Before attention appeared (before 2017), the mainstream method (the RNN, the recurrent neural network) read left to right, word by word: the whole sentence’s memory was compressed onto a “tiny note” and handed down the line, hop by hop. This design has two fatal flaws, both happening to be cured by attention in one stroke — click the two buttons below to compare:',
     whyMid: <>Let’s spell out both cures —</>,
     whyCard1Label: 'Fatal flaw one · long-distance amnesia',
@@ -363,7 +364,7 @@ const C = {
       </>
     ),
 
-    qkvTitle: '📚 Q, K, V: borrowing a book at the library',
+    qkvTitle: 'Q, K, V: borrowing a book at the library',
     qkvLead: 'How exactly is the earlier “scoring” done? In engineering, each word’s vector passes separately through three trained “transformation steps,” splitting into three roles — just as one person in a library can be both a reader asking questions and a book on the shelf being searched. Imagine walking into a library:',
     qkvRole1Label: 'Q · what I’m looking for',
     qkvRole1En: <>Query <b>the request slip</b></>,
@@ -398,10 +399,10 @@ const C = {
     ],
     qkvFootnote: 'Why split one word into three roles? Because “what I’m looking for” and “what I can offer” are often not the same thing: 「它」 most wants to find someone else (the subject), yet has very little of its own to offer. Only by separating Q and K can the model learn this asymmetric gaze.',
 
-    lensSecTitle: '🎛️ Attention scope: click a word, see who it’s looking at',
+    lensSecTitle: 'Attention scope: click a word, see who it’s looking at',
     lensSecLead: 'Three sentences, yours to take apart. Click any word block and arcs reach out from it to every word in the sentence (including a small loop back to itself) — the thicker and darker the line, the greater the attention weight; a percentage is marked under each word, summing to 100%. Suggested play: first compare the 「苹果」 in the first two sentences, then go to the third sentence and click 「它」 to see, with your own eyes, the result of that “borrowing books at the library” trip just now.',
 
-    headSecTitle: '🎭 Multi-head attention: dozens of editors, each marking their own highlights',
+    headSecTitle: 'Multi-head attention: dozens of editors, each marking their own highlights',
     headSecLead: 'One round of attention = one “view.” But the relationships worth noticing in language are far more than one kind: in syntax, who pairs with whom; in reference, who is whom; in semantics, who belongs with whom… One head can’t handle it all, so the vector is sliced into several parts and multiple “heads” run in parallel, each looking at its own thing — for example:',
     headCard1Label: 'Some heads · watch syntactic pairing',
     headCard1En: 'Who modifies whom',
@@ -416,7 +417,7 @@ const C = {
     headOutro: <>Each head independently runs one “score → convert into ratios → absorb,” each getting its own little notes, and in the end they’re <b>concatenated</b> and fused into the complete new representation. A GPT-class model often has dozens of heads per layer, stacked over dozens of layers — the number of times one sentence is “marked for what matters,” over and over, far exceeds any human reader.</>,
     headFootnote: 'Honest note: a head’s division of labor “grows” out of training on its own; no one prescribes that “head #3 handles reference.” Researchers merely observed, in post-hoc analysis, that quite a few heads do exhibit such clearly identifiable functions — while plenty of other heads’ functions remain something no one can make sense of to this day.',
 
-    chatTitle: '📖 Going Deeper｜Inside ChatGPT: the “spark moments” you see are mostly attention at work',
+    chatTitle: 'Going Deeper｜Inside ChatGPT: the “spark moments” you see are mostly attention at work',
     chatLead: 'First, remember one fact: when the model generates a reply, every new word it produces makes it run this lesson’s “scan” over the entire preceding content — your question, what it just said itself, small talk from dozens of turns ago, all on the list to be scored. Understand this, and many everyday experiences become explainable:',
     chatTableHead: ['What you see in ChatGPT / Claude', 'The attention mechanism behind it'],
     chatTableRows: [
@@ -429,7 +430,7 @@ const C = {
     chatExEn: <>A small inference from a live conversation: <span className="hl">why “save the important words for last” often works</span></>,
     chatExZh: 'Although attention can connect across any distance directly, the weights are, after all, divided up — the longer the context, the thinner the attention each word gets. Putting key instructions at the beginning or end of the prompt, rather than buried in the middle, tends to make them more likely to “get marked.” The principle behind this prompting tip (the lost-in-the-middle phenomenon) will be covered specifically in Lessons 16 and 17.',
 
-    limitTitle: '📖 Going Deeper｜Its limits: every pair of words must shake hands, and the bill grows by the square',
+    limitTitle: 'Going Deeper｜Its limits: every pair of words must shake hands, and the bill grows by the square',
     limitLead: 'The price of the round table is the number of handshakes. Every word must score with every other word: a 10-word sentence needs 100 scorings, 100 words need 10,000, a 100,000-word document needs 10 billion — double the words, and the handshake bill quadruples. This is attention’s innate constitution, and also the three walls you can really feel in products:',
     limitCard1Label: 'A wall you feel ①',
     limitCard1En: <>The context window <b>has a ceiling</b></>,
@@ -443,7 +444,7 @@ const C = {
     limitExEn: <>A boundary reminder: attention <span className="hl">only moves things around, it doesn’t digest</span></>,
     limitExZh: 'What it does is “move related information together by ratio”; after the moving, the real processing — refining, transforming, remembering — is done by another component that follows each layer (the feed-forward network). Attention is the heart of a big model, but the heart isn’t the whole body. How the parts assemble into a complete Transformer — see you next lesson.',
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       { bad: 'The attention mechanism = human attention; the model is “consciously focusing”',
         good: 'It merely mixes information by similarity — a mechanical scoring-and-weighting process, with no consciousness and no subjective experience of “focusing”',
@@ -469,7 +470,7 @@ const C = {
       </>
     ),
 
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       { q: '1. In 「苹果发布了新手机」 and 「这个苹果真甜」 — do the two 「苹果」 produce the same output at Lesson 8’s embedding layer? What about after the attention layer? Why?',
         a: <><b>The same at the embedding layer, different after the attention layer.</b> A static embedding gives one word one coordinate, so both 「苹果」 get the same vector; the attention layer makes each absorb its neighbors by ratio — one mainly absorbs 「发布」 and 「手机」, the other mainly absorbs 「甜」, yielding two different contextualized vectors. This is precisely why attention exists.</> },
@@ -480,7 +481,7 @@ const C = {
       { q: '4. A friend complains: “Chatting with the AI to turn 200, its replies get slower and slower, and I hear the cost rises with conversation length — isn’t the server just bad?” Use this lesson’s “handshake bill” to clear the AI’s name.',
         a: <>It’s not the server’s fault, it’s attention’s nature: <b>every new word generated must shake hands and score with every word in the preceding text</b>. The longer the conversation, the more handshakes each step needs — and double the words, roughly quadruple the handshakes, so speed and cost worsen by the square. This is also the fundamental reason the context window has a ceiling (detailed in Lesson 17), and what every vendor’s “long context” race competes on is who can scrimp more out of this bill.</> },
     ],
-    bridgeTitle: '➡️ How This Leads to Lesson 10',
+    bridgeTitle: 'How This Leads to Lesson 10',
     bridgeLead: 'This lesson took apart the heart of a large model: attention lets every word scan the whole scene and re-position itself by relevance, and multiple heads let it look from syntactic, coreference, and semantic angles at once. But the heart isn’t the whole body — attention only "moves information around," so how is it processed afterward, how is word order added back, and how do dozens of parts assemble into a running engine? The next lesson puts these parts together into the complete architecture that the 2017 "Attention Is All You Need" built: the Transformer.',
     bridgeSteps: ['Attention = the heart', 'But it only moves things', 'Still missing order / processing / stacking', 'Next: Transformer'],
   },
@@ -509,8 +510,8 @@ function RelayDemo({ c }) {
               <>
                 <text x={VIEW_W / 2} y="22" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--fg-2)">{c.relayDotLabel}</text>
                 {boxes.map((box, i) => (
-                  <g key={'d' + i}>
-                    <circle className="attn-arc" cx={box.cx} cy={WORD_Y - 56} r="10" fill="var(--terracotta)" fillOpacity={(DECAY[i] / 100).toFixed(2)} stroke="var(--terracotta)" strokeOpacity="0.5" />
+                  <g key={'d' + i} className="relay-hop" style={{ animationDelay: `${i * 0.22}s` }}>
+                    <circle cx={box.cx} cy={WORD_Y - 56} r="10" fill="var(--terracotta)" fillOpacity={(DECAY[i] / 100).toFixed(2)} stroke="var(--terracotta)" strokeOpacity="0.5" />
                     <text x={box.cx} y={WORD_Y - 34} textAnchor="middle" fontSize="11" fontWeight={i === RELAY_FOCUS ? 700 : 500} fill={i === RELAY_FOCUS ? 'var(--terracotta)' : 'var(--fg-2)'}>{DECAY[i]}%</text>
                   </g>
                 ))}
@@ -518,9 +519,9 @@ function RelayDemo({ c }) {
                   const y = WORD_Y + WORD_H / 2
                   const x1 = box.x + box.w + 2, x2 = boxes[i + 1].x - 2
                   return (
-                    <g key={'a' + i}>
-                      <line className="attn-arc" x1={x1} y1={y} x2={x2 - 6} y2={y} stroke="var(--fg-2)" strokeWidth="2" />
-                      <path className="attn-arc" d={`M ${x2 - 7} ${y - 5} L ${x2} ${y} L ${x2 - 7} ${y + 5} Z`} fill="var(--fg-2)" />
+                    <g key={'a' + i} className="relay-hop" style={{ animationDelay: `${i * 0.22 + 0.11}s` }}>
+                      <line x1={x1} y1={y} x2={x2 - 6} y2={y} stroke="var(--fg-2)" strokeWidth="2" />
+                      <path d={`M ${x2 - 7} ${y - 5} L ${x2} ${y} L ${x2 - 7} ${y + 5} Z`} fill="var(--fg-2)" />
                     </g>
                   )
                 })}
@@ -532,7 +533,7 @@ function RelayDemo({ c }) {
                   const op = Math.min(0.95, 0.2 + w * 1.6).toFixed(2)
                   const d = j === RELAY_FOCUS ? selfArc(boxes[j].cx, WORD_Y, 38)
                     : qArc(boxes[RELAY_FOCUS].cx, boxes[j].cx, WORD_Y, 32 + Math.abs(boxes[j].cx - boxes[RELAY_FOCUS].cx) * 0.32)
-                  return <path key={j} className="attn-arc" d={d} fill="none" stroke="var(--sky)" strokeWidth={sw} strokeLinecap="round" opacity={op} />
+                  return <path key={j} className="attn-arc draw" pathLength="1" style={{ animationDelay: `${j * 0.05}s` }} d={d} fill="none" stroke="var(--sky)" strokeWidth={sw} strokeLinecap="round" opacity={op} />
                 })}
                 {boxes.map((box, j) => (
                   <text key={'p' + j} x={box.cx} y={PCT_Y} textAnchor="middle" fontSize="11" fontWeight={RELAY_ATTN[j] === maxA ? 700 : 500} fill={RELAY_ATTN[j] === maxA ? 'var(--fg-0)' : 'var(--fg-2)'}>{Math.round(RELAY_ATTN[j] * 100)}%</text>
@@ -557,9 +558,11 @@ function RelayDemo({ c }) {
               <button key={k} className={`chip${k === mode ? ' active' : ''}`} onClick={() => setMode(k)}>{label}</button>
             ))}
           </div>
-          <h4 style={{ marginTop: 14 }}>{m.title}</h4>
-          <p>{m.desc}</p>
-          <div className="tags">{m.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          <Swap id={mode}>
+            <h4 style={{ marginTop: 14 }}>{m.title}</h4>
+            <p>{m.desc}</p>
+            <div className="tags">{m.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          </Swap>
         </div>
       </div>
     </div>
@@ -595,7 +598,7 @@ function AttnLensDemo({ c }) {
               const op = Math.min(0.95, 0.2 + w * 1.6).toFixed(2)
               const d = j === curIdx ? selfArc(boxes[j].cx, WORD_Y, 40)
                 : qArc(boxes[curIdx].cx, boxes[j].cx, WORD_Y, 36 + Math.abs(boxes[j].cx - boxes[curIdx].cx) * 0.34)
-              return <path key={j} className="attn-arc" d={d} fill="none" stroke="var(--sky)" strokeWidth={sw} strokeLinecap="round" opacity={op} />
+              return <path key={`${curKey}-${curIdx}-${j}`} className="attn-arc draw" pathLength="1" style={{ animationDelay: `${Math.abs(j - curIdx) * 0.05}s` }} d={d} fill="none" stroke="var(--sky)" strokeWidth={sw} strokeLinecap="round" opacity={op} />
             })}
             {sent.words.map((word, i) => {
               const box = boxes[i]
@@ -618,10 +621,12 @@ function AttnLensDemo({ c }) {
               <button key={k} className={`chip${k === curKey ? ' active' : ''}`} onClick={() => select(k)}>{label}</button>
             ))}
           </div>
-          <h4 style={{ marginTop: 14 }}>{c.lensWhoTitle(sent.words[curIdx])}</h4>
-          <div className="period">{c.sentNames[curKey]}</div>
-          <p>{c.sentDesc[curKey][curIdx]}</p>
-          <div className="tags">{ranked.map((t, k) => <Pill key={k} type={k === 0 ? 'sage' : 'ink'}>{t.label} {Math.round(t.w * 100)}%</Pill>)}</div>
+          <Swap id={`${curKey}-${curIdx}`}>
+            <h4 style={{ marginTop: 14 }}>{c.lensWhoTitle(sent.words[curIdx])}</h4>
+            <div className="period">{c.sentNames[curKey]}</div>
+            <p>{c.sentDesc[curKey][curIdx]}</p>
+            <div className="tags">{ranked.map((t, k) => <Pill key={k} type={k === 0 ? 'sage' : 'ink'}>{t.label} {Math.round(t.w * 100)}%</Pill>)}</div>
+          </Swap>
           <p className="footnote">{c.lensFootnote}</p>
         </div>
       </div>
@@ -666,8 +671,8 @@ function MultiHeadDemo({ c }) {
       <div className="demo-body">
         <div className="demo-stage">
           <svg id="head-svg" viewBox="0 0 480 200" width="460" aria-label={c.headAria}>
-            {arcPaths.map((p) => (
-              <path key={p.key} className="attn-arc" d={p.d} fill="none" stroke={p.color} strokeWidth={p.sw} strokeLinecap="round" opacity={p.op} />
+            {arcPaths.map((p, i) => (
+              <path key={key + p.key} className="attn-arc draw" pathLength="1" style={{ animationDelay: `${i * 0.06}s` }} d={p.d} fill="none" stroke={p.color} strokeWidth={p.sw} strokeLinecap="round" opacity={p.op} />
             ))}
             {HEAD_WORDS.map((word, i) => {
               const box = boxes[i]
@@ -687,9 +692,11 @@ function MultiHeadDemo({ c }) {
               <button key={k} className={`chip${k === key ? ' active' : ''}`} onClick={() => setKey(k)}>{label}</button>
             ))}
           </div>
-          <h4 style={{ marginTop: 14 }}>{head.title}</h4>
-          <p>{head.desc}</p>
-          <div className="tags">{head.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          <Swap id={key}>
+            <h4 style={{ marginTop: 14 }}>{head.title}</h4>
+            <p>{head.desc}</p>
+            <div className="tags">{head.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          </Swap>
         </div>
       </div>
     </div>

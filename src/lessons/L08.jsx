@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lsec, QuizItem } from '../components/ui.jsx'
 import { createCosmos } from './viz/cosmos.js'
+import { Swap, usePlayer, Stepper } from '../components/motion.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -22,7 +23,7 @@ const C = {
     cosmosKeys: { all: '全部', animal: '动物', food: '食物', emotion: '情感', job: '职业', relation: '关系向量' },
     fallback: '3D 演示未能加载（浏览器不支持 WebGL，或资源加载失败）。文字版结论照样成立：36 个词按语义聚成 6 个群落 —— 动物、食物、情感、职业各自抱团；而「男人→女人」与「国王→女王」两支箭头互相平行，「中国→北京」与「日本→东京」也互相平行。把「女人 − 男人」这支箭头加到「国王」上，落点就在「女王」附近。',
     cosmosFallTitle: '3D 演示未能加载',
-    cosmosDemoTitle: '🌌 交互演示 · 漫游词向量空间',
+    cosmosDemoTitle: '交互演示 · 漫游词向量空间',
     cosmosDemoHint: '拖动旋转 · 滚轮缩放 · 点胶囊高亮群落',
     cosmosAria: '3D 词向量星空：36 个中文词按语义聚成动物、食物、情感、职业等群落，可旋转缩放',
     cosmosPlay: '▶ 演示：国王 − 男人 + 女人',
@@ -38,11 +39,11 @@ const C = {
       { t: '第 5 轮 ·「____ 趁热吃，配可乐绝了」', d: <>披萨滑进食物区。三个群落边界已清晰可见 —— 而我们做的只是反复填空、错了就推一把。</> },
       { t: '第 6 轮 · 亿万道题做完', d: <>群落自己浮现了 —— 这就是“坐标不是人标的”的完整含义：聚类是统计的副产品。真实训练是几十亿句话、几百维坐标、万亿次做题，但原理与你刚才看到的一模一样。</> },
     ],
-    trainDemoTitle: '🧪 交互演示 · 亲手把坐标“推”出来',
+    trainDemoTitle: '交互演示 · 亲手把坐标“推”出来',
     trainDemoHint: '点「训练一步」· 看群落自己浮现',
     trainAria: '训练演示：十个词从随机位置出发，随训练轮次逐步聚成动物、食物、情感三个群落',
-    trainStep: '▶ 训练一步',
-    trainAll: '⏩ 一键训完',
+    trainStep: '训练一步 ›',
+    trainAll: '一键训完',
     trainReset: '⟲ 重置',
     trainErr: '猜错程度',
 
@@ -54,7 +55,7 @@ const C = {
     },
     appleDot: { 香蕉: '香蕉', 桃子: '桃子', 甜: '甜', 手机: '手机', 电脑: '电脑', 发布会: '发布会' },
     appleWord: '苹果',
-    ctxDemoTitle: '🍎 交互演示 · 同一个「苹果」，两个灵魂',
+    ctxDemoTitle: '交互演示 · 同一个「苹果」，两个灵魂',
     ctxDemoHint: '点句子 · 看上下文拽动坐标',
     ctxAria: '语境演示：左侧水果群落、右侧科技群落，「苹果」的点随所选句子在两个群落之间移动',
     ctxFruitCluster: '水果群落',
@@ -62,7 +63,7 @@ const C = {
     ctxKeys: { none: '「苹果」孤零零一个词', fruit: '「苹果真甜，再买两斤」', tech: '「苹果发布了新款手机」' },
 
     // 正文
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       <>一句话说清什么是 embedding：给每个词在空间里安排一个坐标，意思越近、坐得越近</>,
       <>看懂明星算式 国王 − 男人 + 女人 ≈ 女王 —— 词与词的“关系”也变成了方向一致的箭头</>,
@@ -72,7 +73,7 @@ const C = {
       <>知道“万物皆可 embedding”：语义搜索、推荐系统、RAG 检索共用的同一块地基</>,
     ],
 
-    conceptTitle: '💡 核心概念：把词钉进空间，“意思”第一次能算了',
+    conceptTitle: '核心概念：把词钉进空间，“意思”第一次能算了',
     conceptLead: '上一课 CNN 吃的是像素 —— 图片天生就是数字。可文字不是：计算机看「猫」这个字，只看到一个字符编号，编号挨着的两个字意思可以毫不相干。Embedding（嵌入）干的事就一件：给每个词在一个空间里安排一个坐标点，并且保证 —— 意思越近的词，坐得越近。这个坐标，就是这个词的 embedding。',
     humanTag: '人类的方式 · 查词典',
     humanBig: <>「猫」= <span className="gap">“一种哺乳动物，善捕鼠，会喵喵叫……”</span></>,
@@ -84,7 +85,7 @@ const C = {
     distZh: <>猫和狗离得近，猫和披萨离得远，猫和“民法典”几乎在两个星系。意义（meaning）这种最虚无缥缈的东西，<b>第一次变成了可以计算的对象</b> —— 后面的注意力、Transformer、第 18 课的 RAG（检索增强生成），全部踩在这块地基上。</>,
     conceptTail: '所以当你给 ChatGPT 发一句话时，它做的第一件事不是“读”，而是把每个词换成这样一串数字 —— 词先变成向量，神经网络才有的吃。Embedding 是文字世界和数字世界之间唯一的海关。',
 
-    formulaTitle: '🧭 明星算式：国王 − 男人 + 女人 ≈ 女王',
+    formulaTitle: '明星算式：国王 − 男人 + 女人 ≈ 女王',
     formulaLead: '坐标既然是数字，就能加减。2013 年 word2vec 论文里的一个发现让全世界惊掉下巴：对词向量做小学算术，结果居然有意义。',
     formula: <>国王 <span className="op">−</span> 男人 <span className="op">+</span> 女人 <span className="op">≈</span> <span className="res">女王</span></>,
     formulaZh: <>人话拆解：<b>女人 − 男人</b> 这两点之间的箭头，捕捉到的正是“性别”这层关系；把这支箭头原样平移到「国王」头上，落点离「女王」最近。换句话说 —— <b>词与词的“关系”，在这个空间里是一个可以搬运的方向。</b></>,
@@ -106,7 +107,7 @@ const C = {
       </>
     ),
 
-    clarifyTitle: '🔬 两个关键澄清：别被星空图骗了',
+    clarifyTitle: '两个关键澄清：别被星空图骗了',
     clarifyLead: '下面马上要看 3D 演示，但先打两针预防针 —— 这两点恰恰是 embedding 最容易被误解的地方。',
     clarify1Label: '澄清一 · 关于维度',
     clarify1En: <>3D 星空只是<b>降维示意</b></>,
@@ -117,11 +118,11 @@ const C = {
     firthEn: '“看一个词总跟谁作伴，你就懂了它。” —— 语言学家 J.R. Firth，1957',
     firthZh: <>这叫<b>分布假设（distributional hypothesis）</b>。“猫”和“狗”都能填进“____ 在沙发上睡觉”“带 ____ 去打疫苗”，于是它们被推到一起。Embedding 学到的“意思”，本质是亿万条语境的统计压缩。</>,
 
-    cosmosSecTitle: '🎛️ 交互演示：词向量星空',
+    cosmosSecTitle: '交互演示：词向量星空',
     cosmosSecLead: '下面是一片手工设计的 3D 教学星空：36 个中文词、6 个语义群落。拖动旋转、滚轮缩放，先看“抱团”，再点红色按钮看类比算式动起来。',
     cosmosSecTail: '再次提醒：这些坐标是作者为教学手工摆放的 3D 示意。真实模型里它们是几百上千维、由训练自动确定的 —— 但“近 = 像、关系 = 方向”这两条直觉，原封不动地成立。',
 
-    trainSecTitle: '📖 深入展开｜坐标是怎么被“推”出来的：一道做了亿万遍的填空题',
+    trainSecTitle: '深入展开｜坐标是怎么被“推”出来的：一道做了亿万遍的填空题',
     trainSecLead: '前面反复说“坐标是学出来的”，这一节把“学”字拆开看。你会发现整个过程朴素得近乎离谱：模型从头到尾只在做一件事 —— 填空题。没有语言学家参与，没有人批改过一份“语义标准答案”。',
     trainCardA: { label: '是什么 · 一句话', en: <>训练 = 亿万道<b>填空题</b></>, zh: <>把一句正常的话挖掉一个词 ——「猫在沙发上 ____」—— 让模型用周围的词去猜被挖掉的是什么。word2vec 干的就是这件事；今天大模型预训练的“猜下一个词”（第 12 课），是同一招的放大版。</> },
     trainCardB: { label: '为什么非它不可', en: <>因为“意思”<b>没法人工标</b></>, zh: <>汉语几十万词，每个词上千个坐标值，没有任何团队填得完；更要命的是，“意思”本来就没有标准答案，唯一可靠的线索是<b>用法</b>。而互联网恰好免费提供了亿万句“自带答案的填空题”—— 一个标注员都不用雇。</> },
@@ -136,7 +137,7 @@ const C = {
     trainDeadEn: <>这个办法的死穴：<span className="hl">一个词只有一个点</span></>,
     trainDeadZh: <>「苹果真甜」和「苹果发布会」里的“苹果”明明是两个意思，老式词向量却只能发给它一个坐标 —— 多义词被压扁成了平均值。另外，语料里的偏见也会原样压进空间：如果文本里“医生”总和“他”作伴，空间里就会留下这道歪箭头。多义的难题怎么破？接着往下看 —— 这正是大模型对老词向量的关键跃迁。</>,
 
-    bodySecTitle: '📖 深入展开｜在 ChatGPT 体内：embedding 是第一站，而且是“活”的',
+    bodySecTitle: '深入展开｜在 ChatGPT 体内：embedding 是第一站，而且是“活”的',
     bodySecLead: 'word2vec 是 2013 年的技术，为什么今天用 ChatGPT、Claude 的你还必须懂它？因为每个大模型体内都装着它的继承者，而且完成了一次关键升级：坐标从“死”的变成了“活”的。先看它在大模型流水线里的位置 ——',
     pipeCards: [
       { label: '入口 · 第一站', en: <>每个 token 先<b>查表领坐标</b></>, zh: <>你发出的话先被切成 token（第 11 课细讲），模型做的第一件事就是到体内那张 embedding 表里，把每个 token 换成一个向量。从这一刻起，所有计算只见数字，再也见不到文字。</> },
@@ -155,7 +156,7 @@ const C = {
     boundEn: <>边界提醒：距离近 = <span className="hl">语境像</span>，不等于“事实对”</>,
     boundZh: <>「我爱你」和「我恨你」的向量相当近 —— 句式、场景几乎一样。所以语义检索偶尔会捞回“长得像但答非所问”的段落；向量空间也分不清真话和谣言，它压缩的是语言的统计规律，不是世界的真相。这条边界，第 18 课（RAG 的坑）和第 29 课（幻觉与评估）还会反复用到。</>,
 
-    everySecTitle: '🌐 万物皆可 embedding',
+    everySecTitle: '万物皆可 embedding',
     everySecLead: '这套“压成向量、按距离办事”的思路完全不挑对象。只要能定义“谁和谁应该相近”，任何东西都能被嵌进同一种空间 —— 这正是它成为现代 AI 基础设施的原因。',
     everyCards: [
       { label: '不止是词', en: <>句子与文档 <b>→ 一个点</b></>, zh: <>整段话也能压成一个向量：“今天股市大跌”和“A 股全线重挫”用词不同，点却紧挨着 —— 比对关键词的老办法看不出这层关系。</> },
@@ -170,21 +171,21 @@ const C = {
     ],
     everyTail: <>业界甚至把这件事做成了独立的产品形态：专门的 <b>embedding 模型</b>（输入文字、吐出向量，不聊天）和<b>向量数据库（vector database）</b>（专门按距离检索的仓库）。第 18、28 课，你会亲手把这两块积木拼成一个能回答内部问题的系统 —— 到那时回头看，会发现整套系统的灵魂就是本课这一句：距离 = 语义相似度。</>,
 
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       { bad: <>每个维度都有明确含义，比如第 7 维代表“性别”、第 42 维代表“大小”</>, good: <>绝大多数维度没有人能读懂的含义，“性别”这类概念散落在几百个维度的组合方向里</>, why: <><b>病因：</b>把 embedding 想象成一张人设计的表格 —— 身高一栏、性别一栏。实际上坐标系是训练自动形成的，单独抽出某一维看，几乎全是噪声；像“性别方向”这种可解释的箭头，是研究者<b>事后</b>从整体里挖出来的维度组合，不是某一根坐标轴。</> },
       { bad: <>embedding 是查一本巨大的“词→数字”词典查出来的固定数值</>, good: <>它是模型在海量文本上训练出来的统计产物 —— 换一批语料、换一个模型，坐标就完全不同</>, why: <><b>病因：</b>“词变数字”听起来像查表。早期 word2vec 训练完确实能存成一张静态表，但表里的数值是<b>学</b>出来的，不是谁规定的；而现代大模型里，同一个词的向量还会随上下文实时变化 ——「苹果发布会」和「苹果真甜」里的“苹果”不是同一个点，怎么变的，正是下一课注意力机制的故事。</> },
       { bad: <>两句话向量距离近，说明它们意思相同、内容可信</>, good: <>距离近只说明“语境相似”—— 反义句、立场相反的句子常常是近邻</>, why: <><b>病因：</b>把“语义相似度”听成了“等价”。embedding 来自“看谁总出现在同款语境”，而「股价大涨」和「股价大跌」恰恰共享同款语境，距离反而很近。做语义搜索和 RAG 时务必记住这一条 —— 否则会把“看起来像”的错误答案当成正确答案。</> },
     ],
 
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       { q: '1. 用本课的概念解释：为什么在向量搜索里，搜“便宜的住处”能找到“经济型酒店”，哪怕两句话没有一个字相同？', a: <>因为搜索比对的不是文字而是 <b>embedding 之间的距离</b>。“便宜的住处”和“经济型酒店”在海量文本里出现的语境高度相似（订房、价格、评价……），训练后它们的向量被推得很近 —— 距离近就会被检索出来，字面重不重合根本不参与计算。</> },
       { q: '2. 仿照明星算式做一道题：巴黎 − 法国 + 日本 ≈ ？，并说出每一步在“搬运”什么。', a: <><b>≈ 东京。</b>「巴黎 − 法国」这支箭头捕捉的是“首都”关系；把它平移加到「日本」上，落点自然在「东京」附近 —— 和性别箭头一样，首都箭头在空间里也是近似平行的。</> },
       { q: '3. 朋友兴奋地说：“我发现模型向量的第 42 维存的就是词的褒贬！”这个说法有什么问题？', a: <>问题在于<b>把“方向”当成了“坐标轴”</b>。绝大多数单个维度不可解读，褒贬这类语义通常是几百个维度的组合方向；就算他真在数据里找到了一个与褒贬相关的方向，那也是事后挖掘的产物，且换个模型、换批语料就会变 —— 没有任何机制保证它恰好落在第 42 根轴上。</> },
       { q: '4. 在 word2vec 里「苹果」只有一个固定向量，在 ChatGPT 这类大模型里它却“会动”。用本课概念解释这个区别，并说明“动”的动力来自哪里。', a: <>word2vec 是<b>静态词向量</b>：一词一点，「苹果」的水果义和公司义被压成一个平均位置。大模型里 token 先查 embedding 表领到初始向量，随后被几十层网络按上下文反复改写成<b>语境化向量</b> ——「苹果真甜」里它漂向水果群落，「苹果发布会」里漂向科技群落。“动力”来自周围的词：每个词参考邻居来更新自己，至于具体怎么参考，就是下一课注意力机制的内容。</> },
     ],
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead: '这一课你拿到了 AI 的地基：每个词是空间里的一个坐标，距离 = 语义相似度。但也看到了关键缺口 —— 查表领到的只是“死”的字典义，「苹果」在两个句子里往哪漂，得靠上下文把它改写成“活”向量。每个词究竟怎么“参考”周围的词来更新自己？下一课的注意力机制（attention）就是这台改写引擎。',
     bridgeSteps: ['查表领到死坐标', '一词多义压成平均', '让每个词参考邻居', '下一课：注意力'],
   },
@@ -203,7 +204,7 @@ const C = {
     cosmosKeys: { all: 'All', animal: 'Animals', food: 'Food', emotion: 'Emotions', job: 'Occupations', relation: 'Relation vectors' },
     fallback: 'The 3D demo failed to load (your browser lacks WebGL support, or assets failed to load). The text version of the conclusion still holds: 36 words cluster by meaning into 6 groups — animals, food, emotions, occupations each huddle together; and the "man→woman" and "king→queen" arrows are parallel to each other, as are "China→Beijing" and "Japan→Tokyo." Add the "woman − man" arrow onto "king" and the landing point is right near "queen."',
     cosmosFallTitle: 'The 3D demo failed to load',
-    cosmosDemoTitle: '🌌 Interactive · Roam the Word-Vector Cosmos',
+    cosmosDemoTitle: 'Interactive · Roam the Word-Vector Cosmos',
     cosmosDemoHint: 'Drag to rotate · scroll to zoom · tap a chip to highlight a cluster',
     cosmosAria: '3D word-vector cosmos: 36 words clustered by meaning into animals, food, emotions, occupations and more; rotatable and zoomable',
     cosmosPlay: '▶ Demo: king − man + woman',
@@ -219,11 +220,11 @@ const C = {
       { t: 'Round 5 · "Eat the ____ while it’s hot; with cola it’s amazing"', d: <>pizza slides into the food zone. The three clusters’ boundaries are now clearly visible — and all we did was fill in blanks over and over, nudging things whenever we got one wrong.</> },
       { t: 'Round 6 · Billions of problems done', d: <>the clusters emerged on their own — this is the full meaning of "coordinates aren’t labeled by humans": clustering is a byproduct of statistics. Real training is billions of sentences, hundreds of dimensions, and trillions of problems, but the principle is exactly what you just saw.</> },
     ],
-    trainDemoTitle: '🧪 Interactive · Push the Coordinates Out by Hand',
+    trainDemoTitle: 'Interactive · Push the Coordinates Out by Hand',
     trainDemoHint: 'Click "Train one step" · watch the clusters emerge on their own',
     trainAria: 'Training demo: ten words start from random positions and gradually cluster into animals, food, and emotions over training rounds',
-    trainStep: '▶ Train one step',
-    trainAll: '⏩ Train all at once',
+    trainStep: 'Train one step ›',
+    trainAll: 'Train all at once',
     trainReset: '⟲ Reset',
     trainErr: 'How wrong the guess is',
 
@@ -235,7 +236,7 @@ const C = {
     },
     appleDot: { 香蕉: 'banana', 桃子: 'peach', 甜: 'sweet', 手机: 'phone', 电脑: 'computer', 发布会: 'launch event' },
     appleWord: 'apple',
-    ctxDemoTitle: '🍎 Interactive · The Same "Apple," Two Souls',
+    ctxDemoTitle: 'Interactive · The Same "Apple," Two Souls',
     ctxDemoHint: 'Tap a sentence · watch context drag the coordinate',
     ctxAria: 'Context demo: a fruit cluster on the left, a tech cluster on the right; the "apple" point moves between the two clusters depending on the chosen sentence',
     ctxFruitCluster: 'Fruit cluster',
@@ -243,7 +244,7 @@ const C = {
     ctxKeys: { none: '"apple" all by itself', fruit: '"The apple is so sweet, buy two more pounds"', tech: '"Apple launched a new phone"' },
 
     // Body
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       <>Explain in one sentence what an embedding is: give every word a coordinate in a space, where closer meaning means closer seating</>,
       <>Read the famous equation king − man + woman ≈ queen — the "relation" between words also becomes arrows pointing the same way</>,
@@ -253,7 +254,7 @@ const C = {
       <>Know that "everything can be embedded": semantic search, recommendation systems, and RAG retrieval share the very same foundation</>,
     ],
 
-    conceptTitle: '💡 Core Idea: Pin Words Into a Space, and "Meaning" Becomes Computable for the First Time',
+    conceptTitle: 'Core Idea: Pin Words Into a Space, and "Meaning" Becomes Computable for the First Time',
     conceptLead: 'Last lesson the CNN ate pixels — images are inherently numbers. But text isn’t: when a computer looks at the character "cat," it only sees a character code, and two adjacent codes can mean utterly unrelated things. Embedding does just one thing: assign every word a coordinate point in a space, and guarantee that — the closer two words are in meaning, the closer they sit. That coordinate is the word’s embedding.',
     humanTag: 'The human way · look it up in a dictionary',
     humanBig: <>"cat" = <span className="gap">"a mammal, good at catching mice, goes meow…"</span></>,
@@ -265,7 +266,7 @@ const C = {
     distZh: <>cat and dog are close, cat and pizza are far, and cat and "civil code" are practically in two different galaxies. Meaning, the most ethereal thing of all, <b>becomes a computable object for the first time</b> — the attention, Transformer, and Lesson 18’s RAG to come all stand on this foundation.</>,
     conceptTail: 'So when you send ChatGPT a sentence, the first thing it does isn’t "read" — it turns each word into a string of numbers like this. Words become vectors first, only then can the neural network eat them. Embedding is the one and only customs checkpoint between the world of text and the world of numbers.',
 
-    formulaTitle: '🧭 The Famous Equation: king − man + woman ≈ queen',
+    formulaTitle: 'The Famous Equation: king − man + woman ≈ queen',
     formulaLead: 'Since coordinates are numbers, you can add and subtract them. A finding in the 2013 word2vec paper dropped jaws worldwide: do grade-school arithmetic on word vectors, and the result actually means something.',
     formula: <>king <span className="op">−</span> man <span className="op">+</span> woman <span className="op">≈</span> <span className="res">queen</span></>,
     formulaZh: <>In plain terms: the arrow between the two points <b>woman − man</b> captures exactly the "gender" relation; translate that arrow as-is onto "king" and the landing point is closest to "queen." In other words — <b>the "relation" between words is, in this space, a direction you can carry around.</b></>,
@@ -287,7 +288,7 @@ const C = {
       </>
     ),
 
-    clarifyTitle: '🔬 Two Key Clarifications: Don’t Be Fooled by the Cosmos Diagram',
+    clarifyTitle: 'Two Key Clarifications: Don’t Be Fooled by the Cosmos Diagram',
     clarifyLead: 'We’re about to see the 3D demo, but first two vaccinations — these are precisely the points where embedding is most easily misunderstood.',
     clarify1Label: 'Clarification 1 · About dimensions',
     clarify1En: <>The 3D cosmos is just a <b>dimension-reduced illustration</b></>,
@@ -298,11 +299,11 @@ const C = {
     firthEn: '"You shall know a word by the company it keeps." — linguist J.R. Firth, 1957',
     firthZh: <>This is called the <b>distributional hypothesis</b>. Both "cat" and "dog" can fill "____ sleeps on the sofa" and "take the ____ to get vaccinated," so they get pushed together. The "meaning" an embedding learns is, at its core, a statistical compression of billions of contexts.</>,
 
-    cosmosSecTitle: '🎛️ Interactive Demo: The Word-Vector Cosmos',
+    cosmosSecTitle: 'Interactive Demo: The Word-Vector Cosmos',
     cosmosSecLead: 'Below is a hand-designed 3D teaching cosmos: 36 words, 6 semantic clusters. Drag to rotate, scroll to zoom; first watch the "huddling," then click the red button to see the analogy equation come to life.',
     cosmosSecTail: 'A reminder once more: these coordinates are a 3D illustration hand-placed by the author for teaching. In a real model they’re hundreds to thousands of dimensions, determined automatically by training — but the two intuitions, "close = similar, relation = direction," hold exactly as-is.',
 
-    trainSecTitle: '📖 Going Deeper｜How the Coordinates Get "Pushed" Out: A Fill-in-the-Blank Done Billions of Times',
+    trainSecTitle: 'Going Deeper｜How the Coordinates Get "Pushed" Out: A Fill-in-the-Blank Done Billions of Times',
     trainSecLead: 'We’ve said over and over that "the coordinates are learned"; this section takes the word "learn" apart. You’ll find the whole process almost absurdly humble: from start to finish the model does just one thing — fill in blanks. No linguist takes part, and no one ever graded a "semantic answer key."',
     trainCardA: { label: 'What it is · in one sentence', en: <>Training = billions of <b>fill-in-the-blank problems</b></>, zh: <>Take a normal sentence and remove one word — "the cat is ____ on the sofa" — and have the model use the surrounding words to guess what was removed. That’s exactly what word2vec does; today’s large-model pretraining of "guess the next word" (Lesson 12) is the scaled-up version of the same trick.</> },
     trainCardB: { label: 'Why it has to be this', en: <>Because "meaning" <b>can’t be labeled by hand</b></>, zh: <>Chinese has hundreds of thousands of words, each with thousands of coordinate values — no team could ever fill them all in; worse, "meaning" has no answer key to begin with, and the only reliable clue is <b>usage</b>. And the internet happens to provide, for free, billions of "fill-in-the-blank problems that come with their own answers" — without hiring a single annotator.</> },
@@ -317,7 +318,7 @@ const C = {
     trainDeadEn: <>This method’s fatal flaw: <span className="hl">a word has only one point</span></>,
     trainDeadZh: <>The "apple" in "the apple is so sweet" and in "Apple’s launch event" clearly mean two different things, yet old-style word vectors can only issue it a single coordinate — polysemy gets flattened into an average. On top of that, biases in the corpus get compressed into the space as-is: if "doctor" always keeps company with "he" in the text, a crooked arrow gets left behind in the space. How do we crack polysemy? Read on — this is exactly the key leap from old word vectors to large models.</>,
 
-    bodySecTitle: '📖 Going Deeper｜Inside ChatGPT: Embedding Is the First Stop, and It’s "Alive"',
+    bodySecTitle: 'Going Deeper｜Inside ChatGPT: Embedding Is the First Stop, and It’s "Alive"',
     bodySecLead: 'word2vec is 2013 tech, so why must you, using ChatGPT and Claude today, still understand it? Because every large model carries its heir inside, and it completed one key upgrade: the coordinates went from "dead" to "alive." First see where it sits in the large-model pipeline —',
     pipeCards: [
       { label: 'Entrance · the first stop', en: <>Each token first <b>looks up the table for its coordinate</b></>, zh: <>The sentence you send is first cut into tokens (detailed in Lesson 11), and the first thing the model does is go to that embedding table inside it and turn each token into a vector. From this moment on, all computation sees only numbers and never sees text again.</> },
@@ -336,7 +337,7 @@ const C = {
     boundEn: <>A boundary reminder: close distance = <span className="hl">similar context</span>, not "factually correct"</>,
     boundZh: <>The vectors of "I love you" and "I hate you" are quite close — nearly identical in sentence pattern and scene. So semantic retrieval occasionally fetches back passages that "look alike but miss the point"; vector space also can’t tell truth from rumor, since it compresses the statistical regularities of language, not the truth of the world. This boundary comes up repeatedly in Lesson 18 (the pitfalls of RAG) and Lesson 29 (hallucination and evaluation).</>,
 
-    everySecTitle: '🌐 Everything Can Be Embedded',
+    everySecTitle: 'Everything Can Be Embedded',
     everySecLead: 'This "compress into a vector, do business by distance" idea is utterly indifferent to its subject. As long as you can define "who should be close to whom," anything can be embedded into the same kind of space — which is exactly why it became modern AI’s infrastructure.',
     everyCards: [
       { label: 'Not just words', en: <>Sentences and documents <b>→ a point</b></>, zh: <>A whole paragraph can also be compressed into one vector: "the stock market crashed today" and "A-shares plunged across the board" use different words yet their points sit right next to each other — the old keyword-matching approach can’t see this connection.</> },
@@ -351,21 +352,21 @@ const C = {
     ],
     everyTail: <>The industry has even turned this into standalone product forms: dedicated <b>embedding models</b> (input text, output a vector, no chatting) and <b>vector databases</b> (warehouses built to retrieve by distance). In Lessons 18 and 28, you’ll assemble these two building blocks by hand into a system that can answer internal questions — and looking back then, you’ll find the soul of the whole system is this one line from today’s lesson: distance = semantic similarity.</>,
 
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       { bad: <>Every dimension has a clear meaning — say, dimension 7 stands for "gender," dimension 42 for "size"</>, good: <>The vast majority of dimensions have no human-readable meaning; concepts like "gender" are scattered across combined directions of hundreds of dimensions</>, why: <><b>Cause:</b> imagining an embedding as a human-designed spreadsheet — a column for height, a column for gender. In reality the coordinate system forms automatically through training, and pulling out any single dimension is almost all noise; an interpretable arrow like the "gender direction" is a combination of dimensions that researchers dug out of the whole <b>after the fact</b>, not any single coordinate axis.</> },
       { bad: <>An embedding is a fixed value looked up from a giant "word → numbers" dictionary</>, good: <>It’s a statistical product trained on massive text — swap the corpus or swap the model and the coordinates are completely different</>, why: <><b>Cause:</b> "words become numbers" sounds like a table lookup. Early word2vec really could be saved as a static table after training, but the values in that table are <b>learned</b>, not decreed by anyone; and in modern large models, the same word’s vector also changes in real time with context — the "apple" in "Apple’s launch event" and in "the apple is so sweet" aren’t the same point, and how it changes is exactly the next lesson’s attention-mechanism story.</> },
       { bad: <>If two sentences’ vectors are close in distance, their meaning is the same and the content is trustworthy</>, good: <>Close distance only means "similar context" — opposite sentences and sentences with opposing stances are often near neighbors</>, why: <><b>Cause:</b> hearing "semantic similarity" as "equivalence." Embedding comes from "see who keeps appearing in the same kind of context," and "the stock price soared" and "the stock price plunged" happen to share the same kind of context, so they’re actually close in distance. When doing semantic search and RAG, be sure to remember this — otherwise you’ll take a "looks alike" wrong answer for a correct one.</> },
     ],
 
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       { q: '1. Using this lesson’s concepts, explain: why can a vector search for "a cheap place to stay" find "budget hotel," even though the two phrases don’t share a single character?', a: <>Because the search compares not the words but the <b>distance between embeddings</b>. "A cheap place to stay" and "budget hotel" appear in highly similar contexts across massive text (booking, price, reviews…), so after training their vectors get pushed very close — close distance means it gets retrieved, and whether the literal characters overlap doesn’t enter the computation at all.</> },
       { q: '2. Do a problem in the style of the famous equation: Paris − France + Japan ≈ ?, and say what each step is "carrying."', a: <><b>≈ Tokyo.</b> The arrow "Paris − France" captures the "capital" relation; translate and add it onto "Japan" and the landing point naturally falls near "Tokyo" — just like the gender arrow, the capital arrow is also roughly parallel in the space.</> },
       { q: '3. A friend excitedly says: "I discovered that dimension 42 of the model’s vectors stores a word’s positive/negative sentiment!" What’s wrong with this claim?', a: <>The problem is <b>mistaking a "direction" for a "coordinate axis."</b> The vast majority of single dimensions can’t be interpreted, and sentiment like positive/negative is usually a combined direction of hundreds of dimensions; even if they really found a direction in the data correlated with sentiment, that’s a product of after-the-fact digging, and it changes when you swap models or swap corpora — there’s no mechanism guaranteeing it happens to land on axis number 42.</> },
       { q: '4. In word2vec "apple" has only one fixed vector, but in large models like ChatGPT it "moves." Use this lesson’s concepts to explain the difference, and say where the "movement"’s driving force comes from.', a: <>word2vec is a <b>static word vector</b>: one word, one point, with "apple"’s fruit sense and company sense compressed into one average position. In a large model, the token first looks up the embedding table to get an initial vector, then dozens of layers rewrite it according to context into a <b>contextualized vector</b> — in "the apple is so sweet" it drifts toward the fruit cluster, in "Apple’s launch event" toward the tech cluster. The "driving force" comes from the surrounding words: each word refers to its neighbors to update itself, and exactly how it refers to them is the content of the next lesson’s attention mechanism.</> },
     ],
-    bridgeTitle: '➡️ How This Leads to Lesson 9',
+    bridgeTitle: 'How This Leads to Lesson 9',
     bridgeLead: 'This lesson handed you AI’s foundation: every word is a coordinate in a space, and distance = semantic similarity. But you also saw the key gap — a table lookup only gives the "dead" dictionary meaning, and which way "apple" drifts in two different sentences depends on context rewriting it into a "living" vector. How exactly does each word "refer to" its neighbors to update itself? The next lesson’s attention mechanism is that rewriting engine.',
     bridgeSteps: ['Lookup gives a dead coordinate', 'Polysemy flattened to an average', 'Let each word consult its neighbors', 'Next: Attention'],
   },
@@ -426,8 +427,10 @@ function CosmosDemo({ c }) {
           <div className="chips" style={{ marginTop: 14 }}>
             <button className="chip chip-play" disabled={failed} onClick={analogy}>{c.cosmosPlay}</button>
           </div>
-          <h4 style={{ marginTop: 14 }}>{text.title}</h4>
-          <p>{text.desc}</p>
+          <Swap id={textKey}>
+            <h4 style={{ marginTop: 14 }}>{text.title}</h4>
+            <p>{text.desc}</p>
+          </Swap>
         </div>
       </div>
     </div>
@@ -452,11 +455,12 @@ const progress = (feat, step) => {
 }
 
 function TrainDemo({ c }) {
-  const [step, setStep] = useState(() => (reduceMotion() ? 6 : 0))
+  const player = usePlayer({ count: 6, interval: 1700 })
+  const { step } = player
   const s = c.trainSteps[step]
   const errPct = [100, 78, 61, 45, 30, 16, 7][step]
   return (
-    <div className="card demo">
+    <div className="card demo" ref={player.ref}>
       <div className="demo-head">
         <span className="demo-title">{c.trainDemoTitle}</span>
         <span className="demo-hint">{c.trainDemoHint}</span>
@@ -478,13 +482,11 @@ function TrainDemo({ c }) {
           </svg>
         </div>
         <div className="demo-side">
-          <div className="chips">
-            <button className="chip chip-play" onClick={() => setStep((v) => Math.min(6, v + 1))}>{c.trainStep}</button>
-            <button className="chip" onClick={() => setStep(6)}>{c.trainAll}</button>
-            <button className="chip" onClick={() => setStep(0)}>{c.trainReset}</button>
-          </div>
-          <h4 style={{ marginTop: 14 }}>{s.t}</h4>
-          <p>{s.d}</p>
+          <Stepper player={player} nextLabel={c.trainStep} />
+          <Swap id={step}>
+            <h4 style={{ marginTop: 14 }}>{s.t}</h4>
+            <p>{s.d}</p>
+          </Swap>
           <div className="errbar-row">
             <span>{c.trainErr}</span>
             <div className="errbar"><i style={{ width: errPct + '%' }} /></div>
@@ -530,6 +532,7 @@ function CtxDemo({ c }) {
               </g>
             ))}
             <g id="apple-g" style={{ transform: `translate(${x}px,${y}px)` }}>
+              {key !== 'none' && <circle key={key} className="apple-ring" r="9" />}
               <circle r="9" style={{ fill: 'var(--terracotta)' }} />
               <text y="-16" textAnchor="middle" style={{ fill: 'var(--fg-0)', fontSize: 14, fontWeight: 700 }}>{c.appleWord}</text>
             </g>
@@ -541,8 +544,10 @@ function CtxDemo({ c }) {
               <button key={k} className={`chip${k === key ? ' active' : ''}`} onClick={() => setKey(k)}>{c.ctxKeys[k]}</button>
             ))}
           </div>
-          <h4 style={{ marginTop: 14 }}>{txt.t}</h4>
-          <p>{txt.d}</p>
+          <Swap id={key}>
+            <h4 style={{ marginTop: 14 }}>{txt.t}</h4>
+            <p>{txt.d}</p>
+          </Swap>
         </div>
       </div>
     </div>

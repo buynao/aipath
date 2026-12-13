@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lsec, SliderRow, Pill, QuizItem } from '../components/ui.jsx'
-import { useLang } from '../i18n/LangContext.jsx'
+import { Swap, useInView } from '../components/motion.jsx'
+import { useLang, useUI } from '../i18n/LangContext.jsx'
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -22,7 +23,7 @@ const C = {
         out: { title: '输出：下结论', period: '零件 → 物体',
           desc: '尖耳朵、竖瞳、胡须同时出现，“猫”的输出神经元被强烈激活：92%。如果这次答错了，接下来就轮到反向传播登场。', tags: ['猫 92%', '逐层投票'] },
       },
-      demoTitle: '🔍 图解 · 识猫网络的逐层抽象之旅',
+      demoTitle: '图解 · 识猫网络的逐层抽象之旅',
       demoHint: '悬停或点击任意一层查看说明',
       svgAria: '识猫网络逐层抽象示意图',
       box: {
@@ -34,7 +35,7 @@ const C = {
       },
       outLabels: { cat: '猫', dog: '狗', rabbit: '兔' },
       chips: [['input', '照片'], ['l1', '第 1 层'], ['l2', '第 2 层'], ['l3', '第 3 层'], ['out', '输出']],
-      playStop: '⏸ 停止',
+      playStop: '‖ 停止',
       playStart: '▶ 自动走一遍',
     },
     llm: {
@@ -47,7 +48,7 @@ const C = {
           desc: '深层在做最抽象的事：串起「因为饿 → 所以追」的因果链，调用学到的世界知识，为预测下一个词做最后准备。层越深，概念越抽象。', tags: ['因果链', '世界知识', '准备输出'] },
       },
       tokens: ['猫', '追', '老鼠', '，', '因为', '它', '饿了'],
-      demoTitle: '🎛️ 交互演示 · 给大模型做一次“脑部扫描”',
+      demoTitle: '交互演示 · 给大模型做一次“脑部扫描”',
       demoHint: '拖动深度滑块，或点按钮直达某一段',
       svgAria: '大模型逐层扫描示意图',
       layerLabel: (n) => `第 ${n} / 32 层`,
@@ -74,7 +75,7 @@ const C = {
         { t: '第 ④ 幕 · 按责任微调', p: '公司剧情：责任大的大改，责任小的微调', d: '梯度下降登场（第 4 课的老朋友）：每个权重朝着减小损失的方向挪一小步。谁影响大，谁改得多 —— 反向传播的全部精神。' },
         { t: '第 ⑤ 幕 · 重复亿万次', p: '公司剧情：无数次复盘之后，团队成了行家', d: '一批批数据反复走这套流程，权重一点点成形：网络从瞎猜变成识猫高手（92%）。ChatGPT 的上万亿参数，也是被这同一套机械流程挨个调出来的。' },
       ],
-      demoTitle: '🎛️ 交互演示 · 追责现场：一次完整的训练步',
+      demoTitle: '交互演示 · 追责现场：一次完整的训练步',
       demoHint: '点「下一步」逐幕看，或直接自动播放',
       svgAria: '四层小网络的训练过程演示',
       colInput: '输入', colInputSub: '像素',
@@ -87,7 +88,7 @@ const C = {
       lossLabel: '损失',
       lossSmall: '很小', lossHuge: '巨大',
       prev: '◀ 上一步', next: '下一步 ▶',
-      pause: '⏸ 暂停', play: '▶ 自动播放',
+      pause: '‖ 暂停', play: '▶ 自动播放',
       stepGroupAria: '选择步骤',
       stepAria: (i) => `跳到第 ${i} 步`,
     },
@@ -98,7 +99,7 @@ const C = {
         res: { title: '残差连接：给信号修高速路', period: '大模型的标配', factor: 0.96,
           desc: (n, pct) => `误差沿“跳层高速路”绕过中间层直达底层，${n} 层之后仍有 <b>${pct}</b>。Transformer 的每一层都内置残差连接 —— 没有这条高速路，就没有上百层的大模型。` },
       },
-      demoTitle: '🎛️ 交互演示 · 追责的声音，传到底层还剩多少？',
+      demoTitle: '交互演示 · 追责的声音，传到底层还剩多少？',
       demoHint: '拖动深度滑块，再给网络装上残差连接',
       svgAria: '梯度消失演示',
       highway: '跳层高速路（残差连接）',
@@ -110,17 +111,17 @@ const C = {
       sliderLabel: '网络深度',
       sliderFormat: (v) => `${Math.round(v)} 层`,
     },
-    goalsTitle: '🎯 你将学会',
+    goalsTitle: '你将学会',
     goals: [
       '说清“深度学习”的“深度”指什么：一条逐层抽象的流水线 —— 看图时是 像素 → 边缘 → 部件 → 物体，大模型读句子时是 文字 → 语法 → 语义 → 推理',
       '用“公司追责”的比喻把反向传播讲给任何人听，并且知道：ChatGPT 的上万亿参数，全是这套机械流程一遍遍调出来的',
       '理解为什么同样多的神经元“叠得深”赢过“铺得宽”，以及大模型为什么清一色选了“深”',
       '玩转本课 4 个交互演示：识猫流水线、大模型“脑部扫描”、追责现场步进器、梯度消失实验台 —— 顺便混熟 ReLU 与残差连接两个名词',
     ],
-    sec1Title: '💡 核心概念一：“深度”二字，指的是逐层抽象',
+    sec1Title: '核心概念一：“深度”二字，指的是逐层抽象',
     sec1Lead: '第 3 课说过：单个神经元只是一道“加权打分题”，画出的分界线永远是直线 —— 它连“圆形”都认不出来，更别提一只猫。深度学习的解法不是把单个神经元变聪明，而是叠层：每一层都站在上一层的肩膀上，把简单的发现组合成更抽象的概念。悬停或点击下图的每一层，看一张猫的照片如何被一步步“翻译”成结论。',
     sec1After: <>最妙的一点：<b>没有人告诉网络“第 1 层该学边缘、第 3 层该学耳朵”</b>。这套分工是训练中自己长出来的。“深度学习”的“深度”，说的就是这条抽象流水线的长度。这条流水线不只在识猫网络里 —— 接下来，我们把“扫描仪”对准 ChatGPT。</>,
-    sec2Title: '🤖 把扫描仪对准大模型：它也在层层抽象',
+    sec2Title: '把扫描仪对准大模型：它也在层层抽象',
     sec2Lead: 'ChatGPT 这类大语言模型，本质是几十到上百层网络模块的堆叠（具体长什么样，第 10 课 Transformer 细讲）。研究者像做“脑部扫描”一样逐层观察它处理句子的过程，发现了和识猫网络惊人相似的分工：浅层把字读顺，中层把话读懂，深层把理想通。拖动滑块，沿着深度往里看 —— 注意每一层“看到”的关系是怎么一步步变抽象的。',
     sec2After: <>两点说明：① 这套分工同样<b>不是工程师设计的</b>，是训练中自己长出来的 —— 和识猫网络一模一样；② 层与层的边界是研究者事后“解剖”模型观察到的大致趋势（这门手艺叫可解释性（interpretability）研究，第 29 课再见），不是精确的楼层图。但大方向非常稳定：<b>层越深，处理的概念越抽象</b>。所以“深度”对大模型是命根子 —— 层数不够，就盖不出“推理”那层楼。</>,
     sec2SourceNote: (
@@ -132,7 +133,7 @@ const C = {
         。
       </>
     ),
-    sec3Title: '💡 核心概念二：反向传播 —— 考砸了，往回追责',
+    sec3Title: '核心概念二：反向传播 —— 考砸了，往回追责',
     sec3Lead: '网络刚出厂时，权重全是随机数，把猫认成狗是常态。它怎么从错误中改进？靠一套固定流程，名叫反向传播（Backpropagation），分三步走：',
     sec3Cards: [
       { label: '第 ① 步 · 向前', en: <>前向传播（forward pass），<b>算出预测</b></>, zh: '数据从输入层一路流到输出层，网络给出答卷：“狗 71%”。' },
@@ -151,7 +152,7 @@ const C = {
     ],
     sec3After1: <><b>谁影响大，谁改得多</b> —— 这就是反向传播的全部精神。数学上，“逐层把责任算清楚”靠的是<b>链式法则（chain rule）</b>：复合函数求导的链条，一层一层往回乘，仅此而已，本课不展开。你只需记住两点：① 它是<b>纯机械的求导计算</b>，全自动，没有任何“思考”；② 它和第 4 课的梯度下降是一对搭档 —— 反向传播负责算出每个参数脚下的坡度，梯度下降负责照着坡度往下走一步。</>,
     sec3After2: <>放到大模型上，这套流程<b>一字不改</b>：ChatGPT 的训练就是亿万道「预测下一个词」的填空题（第 12 课细讲）—— 预测错了，误差就从最后一层一路回传到第 1 层，上万亿个参数人手一份责任、各自微调。你看到的每一句流畅回答，背后都是这套机械流程跑了无数遍的结果。训练大模型烧掉的天价算力，大头正是烧在这一来一回上：几万张 GPU 连转几个月，干的就是「前向 → 对答案 → 回传 → 微调」这一件事。</>,
-    sec4Title: '📖 深一点：同样多的神经元，为什么“深”赢过“宽”',
+    sec4Title: '深一点：同样多的神经元，为什么“深”赢过“宽”',
     sec4Lead: '一个自然的疑问：既然神经元多本事就大，那把 1000 个神经元铺成又宽又浅的一层，和叠成 10 层、每层 100 个，有区别吗？区别大到出乎意料。',
     contrastWide: { tag: '宽而浅', big: <>1 层 × <span className="gap">1000</span> 个神经元</>, note: '没有中间层可复用，每个概念都得直接从像素学起。多认一种动物，就要再砌一批全新的神经元 —— 神经元需求随任务复杂度爆炸式增长。' },
     contrastDeep: { tag: '窄而深', big: <>10 层 × <span className="hl">100</span> 个神经元</>, note: '底层零件全员共享：“斜线”既能拼猫耳朵，也能拼狗耳朵和屋顶。复用让表达效率指数级提升 —— 这是理论与实践共同的结论。' },
@@ -172,7 +173,7 @@ const C = {
         ）。
       </>
     ),
-    sec5Title: '📖 留个伏笔：追责的声音会越传越小',
+    sec5Title: '留个伏笔：追责的声音会越传越小',
     sec5Lead: '深有深的代价：误差往回传时每过一层就衰减一截，层数一多，底层只能听到一丝耳语 —— 收不到调整信号，学不动了。这就是梯度消失（vanishing gradient），它曾让“很深的网络”多年训练不出来。在下面的实验台上亲手感受一下，再看工程师怎么修路救场：',
     sec5BeforeExamples: '救场的是两件工程神器 —— 点到为止，混个脸熟即可：',
     sec5ExampleEn1: 'ReLU 激活函数',
@@ -180,7 +181,7 @@ const C = {
     sec5ExampleEn2: '残差连接 Residual Connection',
     sec5ExampleZh2: <>就是演示里那条“跳层高速路”：让误差绕过中间层直达底层。从上百层的 ResNet 到大模型的 Transformer（第 10 课），现代深网络几乎无它不立 —— Transformer 的每一层都内置残差连接，<b>没有这条高速路，就没有上百层的大模型</b>。</>,
     sec5After: '这两个名词后面的课程里会一再出现 —— 现在你已经知道它们是为谁、为什么而生的了。',
-    pitfallsTitle: '⚠️ 常见误区',
+    pitfallsTitle: '常见误区',
     pitfalls: [
       {
         bad: '反向传播 = AI 在“反思自己错在哪”',
@@ -193,7 +194,7 @@ const C = {
         why: <><b>病因：</b>把“深度学习”误读成“越深越好”。盲目加层，轻则训练不动（梯度消失），重则把训练集背得滚瓜烂熟、一上考场就露馅（第 5 课的过拟合），算力账单还会先把你劝退。大模型动辄上百层不假，但那是海量数据、残差连接和天价算力一起撑起来的 —— 合适的深度是试出来的工程活，不是越大越光荣。</>,
       },
     ],
-    quizTitle: '✍️ 小练习',
+    quizTitle: '小练习',
     quiz: [
       {
         q: '1. 排序题：把这五个词按识猫网络“从输入到输出”的抽象顺序排好 —— 部件 / 像素 / 物体 / 边缘 / 纹理。再试试给大模型排一遍：推理 / 文字 / 语义 / 语法。',
@@ -212,7 +213,7 @@ const C = {
         a: <>因为这套分工<b>没有人设计，是训练中自己长出来的</b>：反向传播在亿万道“预测下一个词”的考题里反复微调参数，而“分层复用、逐层抽象”恰好是把这件事做好的最省力方案 —— 和识猫网络自发学出“边缘 → 部件”是同一个道理。</>,
       },
     ],
-    bridgeTitle: '➡️ 下一课怎么接上',
+    bridgeTitle: '下一课怎么接上',
     bridgeLead:
       '这一课你看清了深度的两件事：逐层抽象（像素 → 边缘 → 部件 → 物体）和反向传播（考砸了往回追责）。但有个问题没细说：识猫网络第 1 层那些“边缘探测器”，凭什么不用海量神经元就能铺满整张图？下一课的卷积神经网络（CNN）给出答案 —— 一个 3×3 的小窗口在图上滑动，就能复用同一套零件扫遍全图。',
     bridgeSteps: ['逐层抽象已理解', '但视觉怎么高效实现', '3×3 卷积核滑动复用', '下一课：CNN'],
@@ -233,7 +234,7 @@ const C = {
         out: { title: 'Output: reach a conclusion', period: 'Components → object',
           desc: 'Pointed ears, slit pupils, and whiskers all appear at once, and the “cat” output neuron fires strongly: 92%. If this answer is wrong, backpropagation steps in next.', tags: ['Cat 92%', 'Layered voting'] },
       },
-      demoTitle: '🔍 Illustration · A cat-recognizing network’s layer-by-layer abstraction',
+      demoTitle: 'Illustration · A cat-recognizing network’s layer-by-layer abstraction',
       demoHint: 'Hover or click any layer to see its explanation',
       svgAria: 'Diagram of layer-by-layer abstraction in a cat-recognizing network',
       box: {
@@ -245,7 +246,7 @@ const C = {
       },
       outLabels: { cat: 'Cat', dog: 'Dog', rabbit: 'Rabbit' },
       chips: [['input', 'Photo'], ['l1', 'Layer 1'], ['l2', 'Layer 2'], ['l3', 'Layer 3'], ['out', 'Output']],
-      playStop: '⏸ Stop',
+      playStop: '‖ Stop',
       playStart: '▶ Auto-play once',
     },
     llm: {
@@ -258,7 +259,7 @@ const C = {
           desc: 'The deep layers do the most abstract work: stringing together the causal chain “because hungry → therefore chases,” calling on learned world knowledge, making the final preparations to predict the next word. The deeper the layer, the more abstract the concept.', tags: ['Causal chain', 'World knowledge', 'Preparing output'] },
       },
       tokens: ['cat', 'chases', 'mouse', ',', 'because', 'it', 'is hungry'],
-      demoTitle: '🎛️ Interactive · Give a large model a “brain scan”',
+      demoTitle: 'Interactive · Give a large model a “brain scan”',
       demoHint: 'Drag the depth slider, or click a button to jump to a section',
       svgAria: 'Diagram of layer-by-layer scanning of a large model',
       layerLabel: (n) => `Layer ${n} / 32`,
@@ -285,7 +286,7 @@ const C = {
         { t: 'Act ④ · Fine-tune by blame', p: 'Company storyline: big offenders change a lot, small ones tweak a little', d: 'Gradient descent enters (an old friend from Lesson 4): every weight takes a small step in the direction that reduces the loss. The more influence, the bigger the change — the entire spirit of backpropagation.' },
         { t: 'Act ⑤ · Repeat billions of times', p: 'Company storyline: after countless post-mortems, the team becomes expert', d: 'Batch after batch of data runs through this process repeatedly, and the weights gradually take shape: the network goes from wild guessing to a cat-recognizing master (92%). ChatGPT’s trillions of parameters were also tuned one by one by this very same mechanical process.' },
       ],
-      demoTitle: '🎛️ Interactive · Blame scene: one complete training step',
+      demoTitle: 'Interactive · Blame scene: one complete training step',
       demoHint: 'Click “Next” to step through the acts, or just auto-play',
       svgAria: 'Demonstration of the training process for a small four-layer network',
       colInput: 'Input', colInputSub: 'Pixels',
@@ -298,7 +299,7 @@ const C = {
       lossLabel: 'Loss',
       lossSmall: 'tiny', lossHuge: 'huge',
       prev: '◀ Previous', next: 'Next ▶',
-      pause: '⏸ Pause', play: '▶ Auto-play',
+      pause: '‖ Pause', play: '▶ Auto-play',
       stepGroupAria: 'Select a step',
       stepAria: (i) => `Jump to step ${i}`,
     },
@@ -309,7 +310,7 @@ const C = {
         res: { title: 'Residual connections: build a highway for the signal', period: 'Standard kit for large models', factor: 0.96,
           desc: (n, pct) => `The error takes a “skip-layer highway” past the middle layers straight to the bottom, so after ${n} layers there’s still <b>${pct}</b>. Every layer of the Transformer has a built-in residual connection — without this highway, there would be no hundred-layer large models.` },
       },
-      demoTitle: '🎛️ Interactive · How much of the blame’s voice reaches the bottom?',
+      demoTitle: 'Interactive · How much of the blame’s voice reaches the bottom?',
       demoHint: 'Drag the depth slider, then add residual connections to the network',
       svgAria: 'Vanishing gradient demonstration',
       highway: 'Skip-layer highway (residual connection)',
@@ -321,17 +322,17 @@ const C = {
       sliderLabel: 'Network depth',
       sliderFormat: (v) => `${Math.round(v)} layers`,
     },
-    goalsTitle: '🎯 What You’ll Learn',
+    goalsTitle: 'What You’ll Learn',
     goals: [
       'Spell out what the “deep” in “deep learning” means: a layer-by-layer abstraction pipeline — for images it’s pixels → edges → parts → object, and when a large model reads a sentence it’s text → grammar → meaning → reasoning',
       'Explain backpropagation to anyone using the “company blame” analogy, and know that ChatGPT’s trillions of parameters were all tuned by this mechanical process, run over and over',
       'Understand why, with the same number of neurons, “stacking deep” beats “spreading wide,” and why large models uniformly chose “deep”',
       'Master this lesson’s 4 interactive demos: the cat-recognizing pipeline, the large-model “brain scan,” the blame-scene stepper, and the vanishing-gradient lab — and get acquainted with the terms ReLU and residual connection along the way',
     ],
-    sec1Title: '💡 Core Idea 1: “Depth” means layer-by-layer abstraction',
+    sec1Title: 'Core Idea 1: “Depth” means layer-by-layer abstraction',
     sec1Lead: 'Lesson 3 said: a single neuron is just a “weighted scoring problem,” and the boundary it draws is always a straight line — it can’t even recognize a “circle,” let alone a cat. Deep learning’s fix isn’t to make a single neuron smarter, but to stack layers: each layer stands on the shoulders of the one below, combining simple findings into more abstract concepts. Hover or click each layer below to see how a photo of a cat is “translated” step by step into a conclusion.',
     sec1After: <>The neatest part: <b>nobody told the network “layer 1 should learn edges, layer 3 should learn ears.”</b> This division of labor grows out of training on its own. The “deep” in “deep learning” refers precisely to the length of this abstraction pipeline. And this pipeline isn’t only in the cat network — next, let’s point the “scanner” at ChatGPT.</>,
-    sec2Title: '🤖 Point the scanner at a large model: it abstracts layer by layer too',
+    sec2Title: 'Point the scanner at a large model: it abstracts layer by layer too',
     sec2Lead: 'Large language models like ChatGPT are essentially stacks of tens to hundreds of layers of network modules (Lesson 10 on the Transformer covers exactly what they look like). Researchers observe it processing sentences layer by layer, much like a “brain scan,” and have found a division of labor strikingly similar to the cat network: the shallow layers get the words straight, the middle layers understand the sentence, the deep layers connect the reasoning. Drag the slider and look deeper along the depth — notice how the relations each layer “sees” grow more abstract step by step.',
     sec2After: <>Two notes: ① this division of labor likewise <b>was not designed by engineers</b>, but grew out of training on its own — exactly like the cat network; ② the boundaries between layers are rough trends researchers observed by “dissecting” the model afterward (this craft is called interpretability research, see you in Lesson 29), not a precise floor plan. But the big picture is very stable: <b>the deeper the layer, the more abstract the concept it handles</b>. So “depth” is the lifeblood of a large model — without enough layers, you can’t build the “reasoning” floor.</>,
     sec2SourceNote: (
@@ -343,7 +344,7 @@ const C = {
         .
       </>
     ),
-    sec3Title: '💡 Core Idea 2: Backpropagation — flunked the test, so trace the blame back',
+    sec3Title: 'Core Idea 2: Backpropagation — flunked the test, so trace the blame back',
     sec3Lead: 'Fresh from the factory, a network’s weights are all random numbers, and mistaking a cat for a dog is the norm. How does it improve from its mistakes? Through a fixed procedure called backpropagation, in three steps:',
     sec3Cards: [
       { label: 'Step ① · Forward', en: <>Forward pass, <b>compute the prediction</b></>, zh: 'Data flows all the way from the input layer to the output layer, and the network hands in its answer: “Dog 71%.”' },
@@ -362,7 +363,7 @@ const C = {
     ],
     sec3After1: <><b>The more influence, the bigger the change</b> — this is the entire spirit of backpropagation. Mathematically, “computing the blame layer by layer” relies on the <b>chain rule</b>: the chain of derivatives for composite functions, multiplied back one layer at a time, nothing more — we won’t expand on it in this lesson. You only need to remember two things: ① it is <b>purely mechanical derivative computation</b>, fully automatic, with no “thinking” at all; ② it pairs up with gradient descent from Lesson 4 — backpropagation computes the slope under each parameter, and gradient descent takes a step downhill following that slope.</>,
     sec3After2: <>Applied to large models, this process is <b>unchanged, word for word</b>: training ChatGPT is billions of “predict the next word” fill-in-the-blanks (Lesson 12 covers it in detail) — predict wrong, and the error is passed all the way back from the last layer to layer 1, with each of the trillions of parameters getting its share of blame and tuning itself. Behind every fluent reply you see is this mechanical process having run countless times. The astronomical compute burned to train a large model goes mostly into this back-and-forth: tens of thousands of GPUs running for months, doing just this one thing: “forward → check the answer → send it back → fine-tune.”</>,
-    sec4Title: '📖 A little deeper: with the same neurons, why “deep” beats “wide”',
+    sec4Title: 'A little deeper: with the same neurons, why “deep” beats “wide”',
     sec4Lead: 'A natural question: since more neurons means more power, is there any difference between spreading 1000 neurons into one wide, shallow layer versus stacking them into 10 layers of 100 each? The difference is surprisingly large.',
     contrastWide: { tag: 'Wide and shallow', big: <>1 layer × <span className="gap">1000</span> neurons</>, note: 'No intermediate layers to reuse, so every concept has to be learned straight from pixels. Recognizing one more animal means laying down a whole new batch of neurons — the neuron requirement explodes with task complexity.' },
     contrastDeep: { tag: 'Narrow and deep', big: <>10 layers × <span className="hl">100</span> neurons</>, note: 'The low-level components are shared by all: a “diagonal stroke” can build a cat’s ear, a dog’s ear, and a rooftop alike. Reuse makes expressive efficiency grow exponentially — a conclusion shared by both theory and practice.' },
@@ -383,7 +384,7 @@ const C = {
         ).
       </>
     ),
-    sec5Title: '📖 A teaser: the blame’s voice fades the further back it travels',
+    sec5Title: 'A teaser: the blame’s voice fades the further back it travels',
     sec5Lead: 'Depth has its price: as the error is passed back, it decays a bit at every layer, and once there are many layers, the bottom can only hear a faint whisper — receiving no adjustment signal, it can’t learn. This is the vanishing gradient, and it kept “very deep networks” untrainable for years. Feel it for yourself on the lab below, then see how engineers paved a road to the rescue:',
     sec5BeforeExamples: 'The rescuers are two pieces of engineering magic — just a quick introduction, enough to get acquainted:',
     sec5ExampleEn1: 'ReLU activation function',
@@ -391,7 +392,7 @@ const C = {
     sec5ExampleEn2: 'Residual Connection',
     sec5ExampleZh2: <>It’s exactly that “skip-layer highway” in the demo: letting the error bypass the middle layers and reach the bottom directly. From the hundred-layer ResNet to the large model’s Transformer (Lesson 10), modern deep networks barely stand without it — every layer of the Transformer has a built-in residual connection, and <b>without this highway, there would be no hundred-layer large models</b>.</>,
     sec5After: 'These two terms will keep appearing in later lessons — and now you already know whom and what they were born for.',
-    pitfallsTitle: '⚠️ Common Misconceptions',
+    pitfallsTitle: 'Common Misconceptions',
     pitfalls: [
       {
         bad: 'Backpropagation = the AI is “reflecting on where it went wrong”',
@@ -404,7 +405,7 @@ const C = {
         why: <><b>Cause:</b> misreading “deep learning” as “the deeper the better.” Blindly adding layers, at best fails to train (vanishing gradients), at worst memorizes the training set cold and falls apart on the exam (overfitting, from Lesson 5), and the compute bill will scare you off first. Large models do routinely run hundreds of layers, but that’s held up by massive data, residual connections, and astronomical compute together — the right depth is engineering you find by trial, not a “bigger is more glorious” contest.</>,
       },
     ],
-    quizTitle: '✍️ Quick Quiz',
+    quizTitle: 'Quick Quiz',
     quiz: [
       {
         q: '1. Ordering: arrange these five words in the cat network’s order of abstraction “from input to output” — parts / pixels / object / edges / textures. Then try ordering them for a large model: reasoning / text / meaning / grammar.',
@@ -423,7 +424,7 @@ const C = {
         a: <>Because this division of labor <b>was designed by no one; it grew out of training on its own</b>: across billions of “predict the next word” questions, backpropagation repeatedly fine-tuned the parameters, and “layered reuse, layer-by-layer abstraction” happens to be the most effortless way to do that well — the same reason the cat network spontaneously learned “edges → parts.”</>,
       },
     ],
-    bridgeTitle: '➡️ How This Leads to Lesson 7',
+    bridgeTitle: 'How This Leads to Lesson 7',
     bridgeLead:
       'This lesson made two things about depth clear: layer-by-layer abstraction (pixels → edges → parts → object) and backpropagation (flunk the test, trace the blame back). But one question went unaddressed: those “edge detectors” in layer 1 of the cat network — how do they blanket an entire image without a vast army of neurons? The next lesson’s convolutional neural network (CNN) gives the answer — a tiny 3×3 window sliding over the image reuses one set of components to sweep the whole thing.',
     bridgeSteps: ['Abstraction understood', 'But how is vision done efficiently', 'A 3×3 kernel slides and reuses', 'Next: CNN'],
@@ -458,13 +459,17 @@ function AbstractionDemo({ c }) {
     timerRef.current = setInterval(tick, 1300)
   }
   useEffect(() => () => { if (timerRef.current) clearInterval(timerRef.current) }, [])
+  const rootRef = useRef(null)
+  const visible = useInView(rootRef)
+  useEffect(() => { if (!visible && timerRef.current) stop() }, [visible])
 
   const cls = (k) => `abs-layer${k === key ? ' active' : ' dim'}`
-  const on = (k) => ({ onClick: () => { stop(); setKey(k) }, onMouseEnter: () => setKey(k) })
+  // 自动播放时不响应悬停，避免鼠标停在图上把播放“拽”回去
+  const on = (k) => ({ onClick: () => { stop(); setKey(k) }, onMouseEnter: () => { if (!timerRef.current) setKey(k) } })
   const d = c.data[key]
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -492,7 +497,7 @@ function AbstractionDemo({ c }) {
               <line x1="247" y1="16" x2="247" y2="64" stroke="var(--hairline-strong)" />
               <line x1="268" y1="16" x2="268" y2="64" stroke="var(--hairline-strong)" />
             </g>
-            <line x1="160" y1="76" x2="160" y2="90" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#arr6)" />
+            <line className={`abs-arrow${key === 'l1' ? ' on' : ''}`} x1="160" y1="76" x2="160" y2="90" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#arr6)" />
             <g className={cls('l1')} {...on('l1')}>
               <rect className="layer-box" x="18" y="96" width="284" height="64" rx="12" fill="var(--bg-inset)" stroke="var(--hairline-strong)" />
               <text x="34" y="124" fontSize="13" fontWeight="700" fill="var(--fg-0)">{c.box.l1.t}</text>
@@ -502,7 +507,7 @@ function AbstractionDemo({ c }) {
               <line x1="248" y1="128" x2="270" y2="128" stroke="var(--sky)" strokeWidth="3.5" strokeLinecap="round" />
               <line x1="282" y1="114" x2="282" y2="142" stroke="var(--sky)" strokeWidth="3.5" strokeLinecap="round" />
             </g>
-            <line x1="160" y1="164" x2="160" y2="178" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#arr6)" />
+            <line className={`abs-arrow${key === 'l2' ? ' on' : ''}`} x1="160" y1="164" x2="160" y2="178" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#arr6)" />
             <g className={cls('l2')} {...on('l2')}>
               <rect className="layer-box" x="18" y="184" width="284" height="64" rx="12" fill="var(--bg-inset)" stroke="var(--hairline-strong)" />
               <text x="34" y="212" fontSize="13" fontWeight="700" fill="var(--fg-0)">{c.box.l2.t}</text>
@@ -513,7 +518,7 @@ function AbstractionDemo({ c }) {
               <line x1="266" y1="219" x2="288" y2="219" stroke="var(--sage)" strokeWidth="3" strokeLinecap="round" />
               <line x1="266" y1="228" x2="288" y2="228" stroke="var(--sage)" strokeWidth="3" strokeLinecap="round" />
             </g>
-            <line x1="160" y1="252" x2="160" y2="266" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#arr6)" />
+            <line className={`abs-arrow${key === 'l3' ? ' on' : ''}`} x1="160" y1="252" x2="160" y2="266" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#arr6)" />
             <g className={cls('l3')} {...on('l3')}>
               <rect className="layer-box" x="18" y="272" width="284" height="64" rx="12" fill="var(--bg-inset)" stroke="var(--hairline-strong)" />
               <text x="34" y="300" fontSize="13" fontWeight="700" fill="var(--fg-0)">{c.box.l3.t}</text>
@@ -525,7 +530,7 @@ function AbstractionDemo({ c }) {
               <line x1="268" y1="311" x2="294" y2="311" stroke="var(--fg-2)" strokeWidth="2" strokeLinecap="round" />
               <line x1="268" y1="318" x2="292" y2="324" stroke="var(--fg-2)" strokeWidth="2" strokeLinecap="round" />
             </g>
-            <line x1="160" y1="340" x2="160" y2="354" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#arr6)" />
+            <line className={`abs-arrow${key === 'out' ? ' on' : ''}`} x1="160" y1="340" x2="160" y2="354" stroke="var(--fg-2)" strokeWidth="1.5" markerEnd="url(#arr6)" />
             <g className={cls('out')} {...on('out')}>
               <rect className="layer-box" x="18" y="360" width="284" height="80" rx="12" fill="var(--bg-inset)" stroke="var(--hairline-strong)" />
               <text x="34" y="392" fontSize="13" fontWeight="700" fill="var(--fg-0)">{c.box.out.t}</text>
@@ -556,10 +561,12 @@ function AbstractionDemo({ c }) {
               <button className={`chip${playing ? ' active' : ''}`} onClick={play}>{playing ? c.playStop : c.playStart}</button>
             </div>
           )}
-          <h4 style={{ marginTop: 14 }}>{d.title}</h4>
-          <div className="period">{d.period}</div>
-          <p>{d.desc}</p>
-          <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          <Swap id={key}>
+            <h4 style={{ marginTop: 14 }}>{d.title}</h4>
+            <div className="period">{d.period}</div>
+            <p>{d.desc}</p>
+            <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          </Swap>
         </div>
       </div>
     </div>
@@ -580,11 +587,30 @@ const TOKEN_GEO = [
 const zoneOf = (n) => (n <= 10 ? 'shallow' : n <= 22 ? 'mid' : 'deep')
 
 function LLMScanDemo({ c }) {
+  const ui = useUI().ui
   const [n, setN] = useState(() => (reduceMotion() ? 28 : 3))
+  const [playing, setPlaying] = useState(false)
+  const rootRef = useRef(null)
+  const visible = useInView(rootRef)
+  // 自动扫描：探针从第 1 层匀速扫到第 32 层
+  useEffect(() => {
+    if (!playing || !visible) return
+    const tm = setInterval(() => {
+      setN((x) => {
+        if (x >= TOTAL) { setPlaying(false); return TOTAL }
+        return x + 1
+      })
+    }, 260)
+    return () => clearInterval(tm)
+  }, [playing, visible])
+  const togglePlay = () => {
+    if (!playing && n >= TOTAL) setN(1)
+    setPlaying((p) => !p)
+  }
   const zone = zoneOf(n)
   const d = c.zones[zone]
   return (
-    <div className="card demo">
+    <div className="card demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -630,18 +656,23 @@ function LLMScanDemo({ c }) {
           </svg>
         </div>
         <div className="demo-side">
-          <SliderRow label={c.sliderLabel} min={1} max={32} step={1} value={n} onChange={(v) => setN(Math.round(v))} format={(v) => c.sliderFormat(v)} />
+          <SliderRow label={c.sliderLabel} min={1} max={32} step={1} value={n} onChange={(v) => { setPlaying(false); setN(Math.round(v)) }} format={(v) => c.sliderFormat(v)} />
           <div className="chips">
             {ZONE_KEYS.map((z) => (
-              <button key={z} className={`chip${z === zone ? ' active' : ''}`} onClick={() => setN(ZONE_JUMP[z])}>
+              <button key={z} className={`chip${z === zone ? ' active' : ''}`} onClick={() => { setPlaying(false); setN(ZONE_JUMP[z]) }}>
                 {z === 'shallow' ? c.chipShallow : z === 'mid' ? c.chipMid : c.chipDeep}
               </button>
             ))}
+            <button className={`chip${playing ? ' active' : ''}`} onClick={togglePlay}>
+              {playing ? ui.pause : n >= TOTAL ? ui.replay : ui.play}
+            </button>
           </div>
-          <h4 style={{ marginTop: 14 }}>{d.title}</h4>
-          <div className="period">{d.period}</div>
-          <p>{d.desc}</p>
-          <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          <Swap id={zone}>
+            <h4 style={{ marginTop: 14 }}>{d.title}</h4>
+            <div className="period">{d.period}</div>
+            <p>{d.desc}</p>
+            <div className="tags">{d.tags.map((t) => <Pill key={t} type="ink">{t}</Pill>)}</div>
+          </Swap>
         </div>
       </div>
     </div>
@@ -707,6 +738,10 @@ function BackpropDemo({ c }) {
     }, 1800)
   }
 
+  const rootRef = useRef(null)
+  const visible = useInView(rootRef)
+  useEffect(() => { if (!visible && timerRef.current) stopPlay() }, [visible])
+
   const s = cur
   const d = c.steps[s]
   const catPct = s === 0 ? '—' : s === 5 ? '92%' : '23%'
@@ -715,7 +750,7 @@ function BackpropDemo({ c }) {
   const outCatWin = s === 5
 
   return (
-    <div className="card demo">
+    <div className="card demo" ref={rootRef}>
       <div className="demo-head">
         <span className="demo-title">{c.demoTitle}</span>
         <span className="demo-hint">{c.demoHint}</span>
@@ -731,7 +766,7 @@ function BackpropDemo({ c }) {
             <text x="224" y="48" textAnchor="middle" fontSize="10" fill="var(--fg-2)">{c.colH2Sub}</text>
             <text x="318" y="34" textAnchor="middle" fontSize="12" fill="var(--fg-2)">{c.colOut}</text>
             <text x="318" y="48" textAnchor="middle" fontSize="10" fill="var(--fg-2)">{c.colOutSub}</text>
-            <g id="bp-edges">
+            <g id="bp-edges" className={s === 1 ? 'flow-f' : s === 3 ? 'flow-b' : undefined}>
               {BP_EDGES.map((e, i) => {
                 const st = edgeStyle(e, s, reduced)
                 return <line key={i} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke={st.stroke} strokeWidth={st.strokeWidth} opacity={st.opacity} style={{ transitionDelay: st.transitionDelay }} />
@@ -774,9 +809,11 @@ function BackpropDemo({ c }) {
               <button key={i} type="button" className={i === cur ? 'on' : ''} aria-label={c.stepAria(i)} onClick={() => { stopPlay(); go(i) }}>{i}</button>
             ))}
           </div>
-          <h4>{d.t}</h4>
-          <div className="period">{d.p}</div>
-          <p>{d.d}</p>
+          <Swap id={cur}>
+            <h4>{d.t}</h4>
+            <div className="period">{d.p}</div>
+            <p>{d.d}</p>
+          </Swap>
         </div>
       </div>
     </div>
@@ -818,12 +855,12 @@ function VanishingGradientDemo({ c }) {
           <svg id="vg" viewBox="0 0 340 232" width="340" aria-label={c.svgAria}>
             <g id="vg-bars">
               {bars.map((b, i) => (
-                <rect key={i} x={b.x.toFixed(1)} y={b.y.toFixed(1)} width={b.w.toFixed(1)} height={b.h.toFixed(1)} rx="3" fill={b.fill} fillOpacity="0.85" />
+                <rect key={i} x={b.x.toFixed(1)} y={b.y.toFixed(1)} width={b.w.toFixed(1)} height={b.h.toFixed(1)} rx="3" fill={b.fill} fillOpacity="0.85" style={{ transitionDelay: `${i * 35}ms` }} />
               ))}
             </g>
             {mode === 'res' && (
               <>
-                <path fill="none" stroke="var(--sage)" strokeWidth="2" strokeDasharray="6 4"
+                <path className="vg-highway" fill="none" stroke="var(--sage)" strokeWidth="2" strokeDasharray="6 4"
                   d={`M${firstCx.toFixed(1)},52 Q170,18 ${lastCx.toFixed(1)},${(VG_BASE_Y - lastH - 22).toFixed(1)}`} />
                 <text x="170" y="14" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--sage)">{c.highway}</text>
               </>
@@ -840,9 +877,11 @@ function VanishingGradientDemo({ c }) {
             <button className={`chip${mode === 'res' ? ' active' : ''}`} onClick={() => setMode('res')}>{c.chipRes}</button>
           </div>
           <SliderRow label={c.sliderLabel} min={6} max={16} step={1} value={n} onChange={(v) => setN(Math.round(v))} format={(v) => c.sliderFormat(v)} />
-          <h4 style={{ marginTop: 14 }}>{m.title}</h4>
-          <div className="period">{m.period}</div>
-          <p dangerouslySetInnerHTML={{ __html: m.desc(n, fmtPct(lastPct)) }} />
+          <Swap id={mode}>
+            <h4 style={{ marginTop: 14 }}>{m.title}</h4>
+            <div className="period">{m.period}</div>
+            <p dangerouslySetInnerHTML={{ __html: m.desc(n, fmtPct(lastPct)) }} />
+          </Swap>
         </div>
       </div>
     </div>
